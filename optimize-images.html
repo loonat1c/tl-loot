@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Оптимизация картинок предметов — разовый скрипт</title>
+  <link rel="stylesheet" href="../css/main.css" />
+  <style>
+    body { padding: 2rem; max-width: 760px; margin: 0 auto; }
+    #log { white-space: pre-wrap; font-family: var(--font-mono); font-size: 0.82rem; background: var(--bg-card2);
+           border: 1px solid var(--glass-line); border-radius: 12px; padding: 1rem; margin-top: 1rem; max-height: 60vh; overflow-y: auto; }
+    .ok { color: var(--success); } .err { color: var(--danger); } .warn { color: var(--warning); }
+    .row { display: flex; gap: 1rem; align-items: center; margin: 1.25rem 0; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <h2>Оптимизация картинок предметов</h2>
+  <p class="text-muted">
+    Картинки предметов лежат прямо в Firestore (base64) и скачиваются при каждой загрузке каталога.
+    Скрипт перекодирует старые PNG/JPEG в WebP и записывает обратно только если стало заметно меньше (минимум на 25%).
+    Сначала запустите «Пробный прогон» — он ничего не меняет.
+  </p>
+  <div class="row">
+    <button class="btn btn-ghost" id="dry">Пробный прогон</button>
+    <button class="btn btn-primary" id="run">Применить</button>
+  </div>
+  <div id="log">Ожидание…</div>
+
+  <script type="module">
+    import { initAuth, authReady, isAdmin, currentUser } from "../js/modules/auth.js";
+    import { db } from "../js/firebase.js";
+    import { collection, getDocs, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { invalidate } from "../js/modules/cache.js";
+
+    initAuth(); await authReady;
+    const log = document.getElementById("log");
+    const say = (m, c = "") => { log.insertAdjacentHTML("beforeend", `<div class="${c}">${m}</div>`); log.scrollTop = log.scrollHeight; };
+    log.textContent = "";
+    if (!currentUser || !isAdmin()) { say("Нужны права администратора.", "err"); throw new Error("forbidden"); }
+
+    const kb = (s) => (s.length * 0.75 / 1024).toFixed(1) + " КБ";
+
+    function toWebp(dataUrl) {
+      return new Promise((res, rej) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas");
+          const k = Math.min(1, 128 / Math.max(img.width, img.height));
+          c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          res(c.toDataURL("image/webp", 0.82));
+        };
+        img.onerror = rej;
+        img.src = dataUrl;
+      });
+    }
+
+    async function go(apply) {
+      document.getElementById("dry").disabled = document.getElementById("run").disabled = true;
+      let before = 0, after = 0, changed = 0;
+      const snap = await getDocs(collection(db, "items"));
+      say(`Предметов: ${snap.size}`);
+      for (const d of snap.docs) {
+        const { name, image } = d.data();
+        if (!image || !image.startsWith("data:image/") || image.startsWith("data:image/webp")) continue;
+        try {
+          const out = await toWebp(image);
+          if (!out.startsWith("data:image/webp") || out.length > image.length * 0.75) { say(`пропуск: ${name} (выигрыш мал)`, "warn"); continue; }
+          before += image.length; after += out.length; changed++;
+          say(`${name}: ${kb(image)} → ${kb(out)}`, "ok");
+          if (apply) await updateDoc(doc(db, "items", d.id), { image: out });
+        } catch (e) { say(`ошибка: ${name}: ${e.message}`, "err"); }
+      }
+      if (apply) invalidate("items:all");
+      say(`${apply ? "Готово" : "Пробный прогон"}: ${changed} шт., ${(before * 0.75 / 1024).toFixed(0)} КБ → ${(after * 0.75 / 1024).toFixed(0)} КБ`, "ok");
+      document.getElementById("dry").disabled = document.getElementById("run").disabled = false;
+    }
+    document.getElementById("dry").onclick = () => go(false);
+    document.getElementById("run").onclick = () => { if (confirm("Перезаписать картинки в базе?")) go(true); };
+  </script>
+</body>
+</html>
