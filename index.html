@@ -3,6 +3,9 @@
 <head>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js" />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js" />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js" />
   <meta name="theme-color" content="#060913" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -22,7 +25,7 @@
     .reveal.in { opacity: 1; transform: none; }
 
     /* ── Hero ── */
-    .hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr); align-items: center; gap: 2rem; padding: 2.5rem 0 3rem; min-height: 520px; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr); align-items: center; gap: 2rem; padding: 2.5rem 0 4.5rem; min-height: 520px; }
 
     .hero-status {
       display: inline-flex; align-items: center; gap: 0.6rem;
@@ -37,11 +40,11 @@
     .hero-title {
       margin: 1.4rem 0 0; font-size: clamp(3.4rem, 8.5vw, 6.4rem); line-height: 0.98; letter-spacing: 0.01em;
       background: linear-gradient(100deg, var(--text) 28%, var(--accent-soft) 48%, var(--text) 68%);
-      background-size: 260% 100%;
+      background-size: 260% 100%; background-position: 100% 0;
       -webkit-background-clip: text; background-clip: text; color: transparent;
-      animation: title-sheen 7s ease-in-out infinite;
+      animation: title-sheen 2.6s var(--ease) 0.4s 1 both;   /* один проход вместо бесконечной перерисовки текста */
     }
-    @keyframes title-sheen { 0%,100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
+    @keyframes title-sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
     .hero-sub { max-width: 31rem; margin-top: 1.3rem; font-size: 1.12rem; color: var(--text-muted); }
     .hero-cta { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 2.2rem; }
@@ -51,7 +54,7 @@
     .orbit { position: relative; width: min(100%, 440px); aspect-ratio: 1; justify-self: center; transform: translate(var(--px, 0), var(--py, 0)); transition: transform 0.5s var(--ease); }
     .orbit::before { /* свечение под линзой */
       content: ''; position: absolute; inset: 12%; border-radius: 50%;
-      background: radial-gradient(closest-side, rgba(var(--accent-rgb), 0.5), transparent 72%); filter: blur(26px);
+      background: radial-gradient(closest-side, rgba(var(--accent-rgb), 0.5), transparent 72%);
       animation: breathe 5s ease-in-out infinite;
     }
     @keyframes breathe { 50% { transform: scale(1.12); opacity: 0.75; } }
@@ -65,7 +68,6 @@
         var(--glass-fill);
       border: 1px solid var(--glass-line);
       box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), inset 0 -18px 40px rgba(var(--accent-rgb), 0.18), 0 40px 80px -30px rgba(var(--accent-rgb), 0.7);
-      -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%);
       animation: bob 7s ease-in-out infinite;
     }
     @keyframes bob { 50% { transform: translateY(-10px); } }
@@ -85,15 +87,14 @@
     }
     .sat-in {
       transform: translate(-50%, -50%);
-      display: flex; flex-direction: column; align-items: center; min-width: 76px;
+      display: flex; flex-direction: column; align-items: center; min-width: 84px; text-align: center;
       padding: 0.55rem 0.9rem; border-radius: 18px;
-      background: var(--glass-fill), color-mix(in srgb, var(--solid) 55%, transparent);
+      background: var(--glass-fill), color-mix(in srgb, var(--solid) 82%, transparent);
       border: 1px solid var(--glass-line); box-shadow: var(--glass-edge), var(--shadow-sm);
-      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
     }
     .sat-spin { animation: spin 48s linear infinite reverse; }
     .sat-in b { font-size: 1.25rem; line-height: 1.1; }
-    .sat-in span { font-size: 0.7rem; color: var(--text-muted); }
+    .sat-in span { font-size: 0.68rem; line-height: 1.25; color: var(--text-muted); max-width: 92px; }
 
     /* ── Бенто ── */
     .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.25rem; }
@@ -167,19 +168,27 @@
     .loot-lucent.zero { color: var(--text-faint); }
     .empty { display: grid; justify-items: center; gap: 0.7rem; padding: 2.5rem 1rem; color: var(--text-muted); font-size: 0.9rem; text-align: center; }
 
-    /* Баланс лута */
-    .board { display: grid; gap: 0.85rem; }
-    .brow { display: grid; grid-template-columns: 34px minmax(80px, 150px) 1fr auto; align-items: center; gap: 0.9rem; }
-    .brow-ava { width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 0.9rem; color: var(--accent-text); background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4); }
-    .brow-name { font-weight: 600; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .brow-track { height: 10px; border-radius: 999px; background: var(--bg-card2); overflow: hidden; }
-    .brow-fill { height: 100%; width: var(--w, 0%); border-radius: inherit; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #fff)); }
+    /* Список везунчиков */
+    .lucky { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+    .lucky-h { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 1rem; }
+    .board { display: grid; gap: 0.35rem; }
+    .brow { --hl: var(--accent); display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 0.85rem; padding: 0.6rem 0.7rem; border-radius: 16px; }
+    .brow.first { --hl: #d99a0b; background: linear-gradient(90deg, rgba(217,154,11,0.16), rgba(217,154,11,0.02)); box-shadow: inset 0 0 0 1px rgba(217,154,11,0.28); }
+    [data-theme="tl"] .brow { --hl: #6f95e8; }
+    [data-theme="tl"] .brow.first { --hl: #ecc66e; background: linear-gradient(90deg, rgba(236,198,110,0.16), rgba(236,198,110,0.02)); box-shadow: inset 0 0 0 1px rgba(236,198,110,0.3); }
+    .brow-ava { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 0.9rem; color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--hl) 70%, #fff), var(--hl)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4); }
+    .brow.first .brow-ava { color: #2a1c00; }
+    .brow-main { min-width: 0; }
+    .brow-nick { display: flex; align-items: flex-start; gap: 0.2rem; }
+    .brow-name { min-width: 0; font-weight: 600; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .crown { flex: none; width: 21px; height: 21px; margin-top: -9px; color: var(--hl); transform: rotate(14deg); filter: drop-shadow(0 2px 4px rgba(217,154,11,0.45)); }
+    .brow-track { height: 6px; margin-top: 0.45rem; border-radius: 999px; background: var(--bg-card2); overflow: hidden; }
+    .brow-fill { height: 100%; border-radius: inherit; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, var(--hl), color-mix(in srgb, var(--hl) 60%, #fff)); }
     .in .brow-fill { animation: growx 1.1s var(--ease) forwards; animation-delay: calc(0.25s + var(--i) * 0.08s); }
     @keyframes growx { to { transform: scaleX(1); } }
-    .brow-val { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; min-width: 64px; justify-content: flex-end; }
+    .brow-val { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 700; justify-content: flex-end; }
+    .brow.first .brow-val { color: var(--hl); }
     .brow-val img { width: 14px; height: 14px; }
-    .board-foot { margin-top: 1.3rem; padding-top: 1rem; border-top: 1px solid var(--glass-line); display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; font-size: 0.82rem; color: var(--text-muted); }
-    .board-foot b { color: var(--text); }
 
     /* Навигация */
     .t-nav { display: flex; flex-direction: column; gap: 1rem; color: var(--text); text-decoration: none; font-weight: 600; padding: 1.3rem 1.4rem; }
@@ -196,6 +205,7 @@
       .orbit { width: min(100%, 360px); }
       .t-stat { grid-column: span 6; }
       .t-chart, .t-last, .t-board { grid-column: span 12; grid-row: auto; }
+      .lucky { gap: 1.5rem; }
       .t-nav { grid-column: span 6; }
     }
     @media (max-width: 640px) {
@@ -203,9 +213,8 @@
       .tile { padding: 1.25rem; }
       .spark { width: calc(100% + 2.5rem); margin: 0.6rem -1.25rem 0; }
       .stat-value { font-size: 2rem; }
-      .brow { grid-template-columns: 30px 1fr auto; }
-      .brow-track { grid-column: 1 / -1; grid-row: 2; }
       .bars { gap: 0.4rem; }
+      .lucky { grid-template-columns: 1fr; }
     }
     @media (prefers-reduced-motion: reduce) {
       .reveal { opacity: 1; transform: none; }
@@ -247,12 +256,12 @@
         <div class="orbit-ring"></div>
         <div class="orbit-ring r2"></div>
         <div class="orb">
-          <div class="orb-value" id="orb-lucent">—</div>
-          <div class="orb-label"><img src="/assets/img/lucenticon.webp" alt="" />люцентов роздано</div>
+          <div class="orb-value" id="orb-winners">—</div>
+          <div class="orb-label">уникальных победителей</div>
         </div>
         <div class="orbit-ring" style="border:0">
           <div class="sat" style="--a:-90deg"><div class="sat-spin"><div class="sat-in"><b id="sat-items">—</b><span>дропов</span></div></div></div>
-          <div class="sat" style="--a:30deg"><div class="sat-spin"><div class="sat-in"><b id="sat-winners">—</b><span>игроков</span></div></div></div>
+          <div class="sat" style="--a:30deg"><div class="sat-spin"><div class="sat-in"><b id="sat-rollers">—</b><span>участвовали в роллах</span></div></div></div>
           <div class="sat" style="--a:150deg"><div class="sat-spin"><div class="sat-in"><b id="sat-raids">—</b><span>рейдов</span></div></div></div>
         </div>
       </div>
@@ -295,7 +304,7 @@
             <div class="tile-title">Динамика по рейдам</div>
             <div class="tile-hint" id="chart-hint">Последние рейды гильдии</div>
           </div>
-          <div class="seg" id="seg"><button class="on" data-m="lucent">Люценты</button><button data-m="items">Дропы</button></div>
+          <div class="seg" id="seg"><button class="on" data-m="items">Дропы</button><button data-m="lucent">Люценты</button></div>
         </div>
         <div class="bars" id="bars"></div>
       </article>
@@ -313,12 +322,14 @@
       <article class="tile card t-board reveal">
         <div class="tile-head">
           <div>
-            <div class="tile-title">Баланс лута</div>
-            <div class="tile-hint">Чем ровнее полосы, тем честнее идёт распределение</div>
+            <div class="tile-title">Список везунчиков</div>
+            <div class="tile-hint">Кто забрал больше всего лута: по стоимости и по числу предметов</div>
           </div>
         </div>
-        <div class="board" id="board"><span class="skel" style="width:100%;height:34px"></span></div>
-        <div class="board-foot" id="board-foot"></div>
+        <div class="lucky">
+          <div><div class="lucky-h">Больше всего по стоимости</div><div class="board" id="board-lucent"><span class="skel" style="width:100%;height:34px"></span></div></div>
+          <div><div class="lucky-h">Больше всего предметов</div><div class="board" id="board-items"><span class="skel" style="width:100%;height:34px"></span></div></div>
+        </div>
       </article>
 
       <a class="tile card t-nav reveal" href="pages/raids.html" style="--d:.0s"><span class="ic"><svg viewBox="0 0 24 24"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M14.5 6.5L18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="M7 17l-3 3"/><path d="M3 19l2 2"/></svg></span><span>Рейды<small>Лут-логи и ролы</small></span></a>
@@ -381,7 +392,7 @@
       el.innerHTML = `<path class="area" d="${d} L${W} ${H} L0 ${H} Z"/><path pathLength="1" d="${d}"/>`;
     }
 
-    let series = [], mode = 'lucent';
+    let series = [], mode = 'items';
     function bars() {
       const box = $('bars');
       if (!series.length) { box.innerHTML = `<div class="empty" style="width:100%">Пока нет данных по рейдам</div>`; return; }
@@ -403,7 +414,7 @@
     function paint(d, images = {}) {
       const s = d.stats;
       setNum('s-tries', s.tries); setNum('s-items', s.items); setNum('s-winners', s.winners); setNum('s-lucent', s.lucent);
-      setNum('orb-lucent', s.lucent); setNum('sat-items', s.items); setNum('sat-winners', s.winners); setNum('sat-raids', s.raids);
+      setNum('orb-winners', s.winners); setNum('sat-items', s.items); setNum('sat-rollers', s.rollers ?? 0); setNum('sat-raids', s.raids);
       $('s-tries-sub').textContent   = `за ${s.raids} ${plural(s.raids, 'рейд', 'рейда', 'рейдов')}`;
       $('s-items-sub').textContent   = s.raids ? `≈ ${(s.items / s.raids).toFixed(1)} за рейд` : 'пока пусто';
       $('s-winners-sub').textContent = 'уникальных игроков с лутом';
@@ -441,33 +452,37 @@
         }).join('') : `<div class="empty">Лут-лог пуст</div>`;
       }
 
-      // Баланс лута
-      const top = d.top || [];
-      if (!top.length) { $('board').innerHTML = `<div class="empty">Лут ещё не распределялся</div>`; $('board-foot').innerHTML = ''; }
-      else {
-        const max = Math.max(...top.map(p => p.lucent), 1);
-        $('board').innerHTML = top.map((p, i) => `
-          <div class="brow" style="--i:${i}">
-            <div class="brow-ava">${esc((p.name || '?').trim().charAt(0).toUpperCase())}</div>
-            <div class="brow-name" title="${esc(p.name)}">${esc(p.name)}</div>
-            <div class="brow-track"><div class="brow-fill" style="--w:${Math.max(3, (p.lucent / max) * 100)}%;width:${Math.max(3, (p.lucent / max) * 100)}%"></div></div>
-            <div class="brow-val">${LUC}${fmt(p.lucent)}</div>
-          </div>`).join('');
-        const vals = top.map(p => p.lucent), avg = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
-        $('board-foot').innerHTML = `<span>Среднее: <b>${fmt(avg)}</b></span><span>Разброс между первым и последним: <b>${fmt(Math.max(...vals) - Math.min(...vals))}</b></span><span>Показано игроков: <b>${top.length}</b></span>`;
-      }
+      lucky('board-lucent', d.topLucent, (p) => LUC + fmt(p.lucent), 'lucent');
+      lucky('board-items', d.topItems, (p) => `${p.count} ${plural(p.count, 'предмет', 'предмета', 'предметов')}`, 'count');
     }
 
-    // ── Кэш: при повторном заходе всё видно сразу ──
-    const KEY = 'tl_home_v3';
-    const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
-    const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} };
+    const CROWN = `<svg class="crown" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 18.5L1.2 7.4l5.6 4.6L12 4l5.2 8 5.6-4.6-1.3 11.1z"/><rect x="2.5" y="20" width="19" height="2.2" rx="1"/></svg>`;
+    function lucky(id, list, valueHtml, key) {
+      const box = $(id);
+      if (!list?.length) { box.innerHTML = `<div class="empty">Лут ещё не распределялся</div>`; return; }
+      const max = Math.max(...list.map(p => p[key]), 1);
+      box.innerHTML = list.map((p, i) => `
+        <div class="brow${i === 0 ? ' first' : ''}" style="--i:${i}">
+          <div class="brow-ava">${esc((p.name || '?').trim().charAt(0).toUpperCase())}</div>
+          <div class="brow-main">
+            <div class="brow-nick"><span class="brow-name" title="${esc(p.name)}">${esc(p.name)}</span>${i === 0 ? CROWN : ''}</div>
+            <div class="brow-track"><div class="brow-fill" style="width:${Math.max(4, (p[key] / max) * 100)}%"></div></div>
+          </div>
+          <div class="brow-val">${valueHtml(p)}</div>
+        </div>`).join('');
+    }
+
+    // ── Кэш: повторный заход не ходит в сеть, пока данным меньше 5 минут ──
+    const KEY = 'tl_home_v4', IMG_KEY = 'tl_home_img_v4', FRESH_MS = 5 * 60 * 1000;
+    const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+    const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
     async function fetchFresh() {
-      const [raidsSnap, lootSnap, triesSnap] = await Promise.all([
+      const [raidsSnap, lootSnap, triesSnap, dropsSnap] = await Promise.all([
         getDocs(query(collection(db, 'raids'), orderBy('date', 'desc'))),
         getDocs(collection(db, 'loot_history')),
         getDocs(collectionGroup(db, 'tries')).catch(() => null),
+        getDocs(collectionGroup(db, 'drops')).catch(() => null),
       ]);
       const raids = raidsSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => !r.deleted);
       const ids = new Set(raids.map(r => r.id));
@@ -475,9 +490,16 @@
       const triesBy = {};
       triesSnap?.docs.forEach(d => { const rid = d.ref.parent.parent?.id; if (ids.has(rid)) triesBy[rid] = (triesBy[rid] || 0) + 1; });
       const tries = triesSnap ? Object.values(triesBy).reduce((a, b) => a + b, 0) : raids.reduce((s, r) => s + (Number(r.drop_count) || 0), 0);
+      // Уникальные участники роллов: игроки, попавшие в participants хотя бы одного дропа (не заблокированные)
+      const rollers = new Set();
+      dropsSnap?.docs.forEach(d => {
+        const rid = d.ref.parent.parent?.parent?.parent?.id;
+        if (!ids.has(rid)) return;
+        (d.data().participants || []).forEach(p => { if (p?.playerId && !p.isBlocked) rollers.add(p.playerId); });
+      });
       const lv = (x) => Number(x.lucent_value_snapshot) || 0;
 
-      const stats = { raids: raids.length, tries, items: loot.length, winners: new Set(loot.map(d => d.player_id).filter(Boolean)).size, lucent: loot.reduce((s, d) => s + lv(d), 0) };
+      const stats = { raids: raids.length, tries, items: loot.length, winners: new Set(loot.map(d => d.player_id).filter(Boolean)).size, rollers: rollers.size, lucent: loot.reduce((s, d) => s + lv(d), 0) };
 
       // по рейдам: последние 8, от старых к новым
       const series = raids.slice(0, 8).reverse().map(r => {
@@ -487,8 +509,10 @@
 
       // баланс по игрокам
       const by = {};
-      loot.forEach(d => { const k = d.player_id || d.player_nickname; if (!k) return; (by[k] ||= { name: d.player_nickname || '—', lucent: 0 }).lucent += lv(d); });
-      const top = Object.values(by).sort((a, b) => b.lucent - a.lucent).slice(0, 8);
+      loot.forEach(d => { const k = d.player_id || d.player_nickname; if (!k) return; const r = (by[k] ||= { name: d.player_nickname || '—', lucent: 0, count: 0 }); r.lucent += lv(d); r.count++; });
+      const all = Object.values(by);
+      const topLucent = [...all].sort((a, b) => b.lucent - a.lucent).slice(0, 5);
+      const topItems  = [...all].sort((a, b) => b.count - a.count || b.lucent - a.lucent).slice(0, 5);
 
       let last = null; const images = {};
       const l = raids[0];
@@ -505,21 +529,27 @@
           if (!last.loot[i].slot && byId[r.itemId]?.slot) last.loot[i].slot = byId[r.itemId].slot;
         });
       }
-      return { data: { stats, series, top, last }, images };
+      return { data: { stats, series, topLucent, topItems, last, t: Date.now() }, images };
     }
 
-    const cached = read();
-    if (cached) paint(cached);
-    try {
-      const { data, images } = await fetchFresh();
-      paint(data, images);
-      write(data);
-    } catch (e) {
-      console.error('Ошибка загрузки статистики:', e);
-      if (!cached) {
-        $('hero-status').textContent = 'Не удалось загрузить данные';
-        ['s-tries','s-items','s-winners','s-lucent'].forEach(id => $(id).textContent = '—');
-        $('last-name').textContent = 'Нет данных';
+    const cached = read(KEY);
+    if (cached) paint(cached, read(IMG_KEY) || {});
+
+    if (!cached || Date.now() - (cached.t || 0) > FRESH_MS) {
+      try {
+        const { data, images } = await fetchFresh();
+        paint(data, images);
+        write(KEY, data);
+        // в кэш — только небольшие картинки, чтобы не упереться в лимит localStorage
+        const small = {}; Object.entries(images).forEach(([k, v]) => { if (v.length < 40_000) small[k] = v; });
+        write(IMG_KEY, small);
+      } catch (e) {
+        console.error('Ошибка загрузки статистики:', e);
+        if (!cached) {
+          $('hero-status').textContent = 'Не удалось загрузить данные';
+          ['s-tries','s-items','s-winners','s-lucent'].forEach(id => $(id).textContent = '—');
+          $('last-name').textContent = 'Нет данных';
+        }
       }
     }
   </script>
