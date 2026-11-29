@@ -20,19 +20,11 @@ const SPHERES = [
   ["54%", "6%",  "clamp(46px,6vmax,96px)",    "",    "13s", "-4s",  "-30px,25px", 2],
 ];
 
-// Вращающаяся стеклянная сфера: каркас из меридианов, которые «поворачиваются» за счёт сжатия по X
-const GLOBE = `<svg class="gate-globe" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
-  <defs><radialGradient id="gg" cx="35%" cy="28%" r="80%">
-    <stop offset="0" style="stop-color:#fff;stop-opacity:.85"/><stop offset=".35" style="stop-color:var(--accent);stop-opacity:.28"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:.06"/>
-  </radialGradient></defs>
-  <circle cx="24" cy="24" r="19" fill="url(#gg)"/>
-  <ellipse class="mer m1" cx="24" cy="24" rx="19" ry="19"/>
-  <ellipse class="mer m2" cx="24" cy="24" rx="19" ry="19"/>
-  <ellipse class="mer m3" cx="24" cy="24" rx="19" ry="19"/>
-  <ellipse cx="24" cy="24" rx="19" ry="6"/>
-  <path d="M7.5 15.5Q24 21 40.5 15.5M7.5 32.5Q24 27 40.5 32.5" opacity=".55"/>
-  <ellipse class="shine" cx="17" cy="14" rx="4.5" ry="2.4" transform="rotate(-35 17 14)" fill="#fff" stroke="none" opacity=".7"/>
-</svg>`;
+const POT = `<svg class="gate-pot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M12 21a9 9 0 009-9H3a9 9 0 009 9z"/><path d="M7 21h10"/><path d="M19.5 12L22 6"/>
+  <path class="steam" d="M16.25 3c.27.1.8.53.75 1.36-.06.83-.93 1.2-1 2.02-.05.78.34 1.24.73 1.62"/>
+  <path class="steam" d="M11.25 3c.27.1.8.53.74 1.36-.05.83-.93 1.2-.98 2.02-.06.78.33 1.24.72 1.62"/>
+  <path class="steam" d="M6.25 3c.27.1.8.53.75 1.36-.06.83-.93 1.2-1 2.02-.05.78.34 1.24.74 1.62"/></svg>`;
 
 function markup(user) {
   const spheres = SPHERES.map(([x, y, d, alt, t, dl, off, k]) => {
@@ -45,14 +37,14 @@ function markup(user) {
        <p class="gate-sub">Зайдите позже: как только всё будет готово, сайт снова откроется.</p>
        <div class="gate-who">Вы вошли как ${esc(user.email)}</div>
        <div class="gate-actions"><button class="btn btn-ghost" id="gate-switch">Войти в другой аккаунт</button></div>`
-    : `<h1 class="gate-title">Готовим сферическое обновление</h1>
+    : `<h1 class="gate-title">Готовим вкусное обновление</h1>
        <p class="gate-sub">Скоро здесь станет ещё красивее и быстрее. Если вы из команды, войдите в аккаунт.</p>
        <div class="gate-actions"><a class="btn btn-primary" href="/pages/login.html">Войти</a></div>`;
 
   return `<div class="spheres" aria-hidden="true">${spheres}</div>
     <div class="gate-card">
       <div class="gate-brand"><img src="/assets/img/logo.webp" alt="" />DVScorp</div>
-      ${GLOBE}${body}
+      ${POT}${body}
       <div class="gate-progress" aria-hidden="true"><i></i></div>
     </div>`;
 }
