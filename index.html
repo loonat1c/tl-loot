@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+  <meta name="theme-color" content="#07090f" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DVScorp — Гильдейский трекер</title>
+  <link rel="preload" href="/assets/fonts/headerfont.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="icon" type="image/png" href="/assets/img/favicon.png" />
+  <style>
+    /* ══════════════════════════════════════════════
+       ГЛАВНАЯ  ·  Liquid Glass
+       Базовые поверхности (стекло, кнопки, фон) — в main.css.
+       Здесь только раскладка и то, что есть только на главной.
+    ══════════════════════════════════════════════ */
+
+    /* ── Hero ── */
+    .home-hero { position: relative; padding: 3.5rem 0 3.25rem; }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 3rem;
+    }
+
+    .hero-eyebrow {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      margin-bottom: 0.9rem;
+    }
+
+    .hero-title {
+      font-size: clamp(3rem, 7.5vw, 5.4rem);
+      line-height: 1;
+      letter-spacing: 0.01em;
+      color: var(--text);
+      text-shadow: 0 0 60px rgba(var(--accent-rgb), 0.35);
+    }
+
+    .hero-sub {
+      max-width: 34rem;
+      margin-top: 1.25rem;
+      font-size: 1.12rem;
+      color: var(--text-muted);
+    }
+
+    .hero-badge-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 2rem; }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem 0.5rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--glass-fill);
+      border: 1px solid var(--glass-line);
+      box-shadow: var(--glass-edge);
+    }
+    .hero-tag svg { width: 15px; height: 15px; }
+    .hero-tag.purple svg { color: var(--accent-soft); }
+    .hero-tag.green  svg { color: var(--success); }
+    .hero-tag.amber  svg { color: var(--warning); }
+
+    /* Герб: линзa из стекла с медленно вращающимся кольцом */
+    .hero-crest { position: relative; width: 168px; height: 168px; flex-shrink: 0; }
+    .hero-crest-ring {
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, transparent 0 55%, rgba(var(--accent-rgb), 0.9) 85%, transparent 100%);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+              mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+      animation: crest-spin 9s linear infinite;
+    }
+    .hero-crest-ring::before { content: none; }
+    .hero-crest-inner {
+      position: absolute; inset: 14px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--glass-fill);
+      border: 1px solid var(--glass-line);
+      box-shadow: var(--glass-edge), 0 24px 50px -20px rgba(var(--accent-rgb), 0.6);
+    }
+    .hero-crest-inner svg { width: 46px; height: 46px; }
+    @keyframes crest-spin { to { transform: rotate(360deg); } }
+
+    /* ── Раскладка ── */
+    .home-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 2.5rem;
+      align-items: start;
+    }
+
+    .section-label {
+      font-family: 'HeaderFont', var(--font);
+      font-size: 1.25rem;
+      color: var(--text);
+      margin-bottom: 1.1rem;
+    }
+
+    /* ── Статистика ── */
+    .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; }
+
+    .stat-card { padding: 1.5rem 1.6rem 1.4rem; display: flex; flex-direction: column; gap: 0.35rem; }
+    .stat-card-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .stat-card-label { font-size: 0.9rem; color: var(--text-muted); font-weight: 500; }
+
+    .stat-card-icon {
+      width: 38px; height: 38px;
+      display: grid; place-items: center;
+      border-radius: 12px;
+      color: var(--accent-soft);
+      background: rgba(var(--accent-rgb), 0.14);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.14);
+    }
+    .stat-card.green .stat-card-icon { color: var(--success); background: var(--success-bg); }
+    .stat-card.amber .stat-card-icon { color: var(--warning); background: var(--warning-bg); }
+    .stat-card.blue  .stat-card-icon { color: #7db4ff;        background: rgba(90,150,255,0.14); }
+
+    .stat-card-value {
+      margin-top: 0.7rem;
+      font-size: 2.7rem;
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.01em;
+      min-height: 2.8rem;
+    }
+    .stat-card-sub { font-size: 0.82rem; color: var(--text-muted); }
+
+    .stat-loading { width: 74px; height: 30px; vertical-align: middle; }
+
+    /* ── Последний рейд ── */
+    .last-raid-panel { position: sticky; top: 104px; overflow: hidden; }
+    .last-raid-header { padding: 1.6rem 1.6rem 1.25rem; border-bottom: 1px solid var(--glass-line); }
+    .last-raid-title { display: flex; align-items: center; gap: 0.55rem; font-size: 0.85rem; color: var(--text-muted); font-weight: 600; }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 0 0 rgba(61,220,154,0.55);
+      animation: live 2.2s ease-out infinite;
+    }
+    @keyframes live { 70% { box-shadow: 0 0 0 9px rgba(61,220,154,0); } 100% { box-shadow: 0 0 0 0 rgba(61,220,154,0); } }
+
+    .last-raid-name { margin-top: 0.7rem; font-family: 'HeaderFont', var(--font); font-size: 1.7rem; line-height: 1.15; }
+    .last-raid-meta { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.9rem; font-size: 0.8rem; color: var(--text-muted); }
+    .last-raid-meta-item { display: inline-flex; align-items: center; gap: 0.4rem; }
+    .last-raid-meta-item .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--text-faint); }
+    .last-raid-meta-item.is-open   { color: var(--success); }
+    .last-raid-meta-item.is-closed { color: var(--text-muted); }
+
+    .last-raid-body { padding: 1.25rem 1.6rem 1.6rem; max-height: 480px; overflow-y: auto; }
+    .loot-sublabel { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.9rem; font-weight: 600; }
+
+    .loot-item-row {
+      display: flex; align-items: center; gap: 0.9rem;
+      padding: 0.7rem 0;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .loot-item-row:last-child { border-bottom: none; }
+
+    .loot-item-img-wrap, .loot-item-img-placeholder {
+      width: 46px; height: 46px; flex-shrink: 0;
+      border-radius: 13px;
+      display: grid; place-items: center;
+      background: var(--bg-card2);
+      border: 1px solid var(--glass-line);
+      overflow: hidden;
+    }
+    .loot-item-img-wrap.quality-epic    { border-color: rgba(168,85,247,0.55); box-shadow: 0 0 18px -6px rgba(168,85,247,0.7); }
+    .loot-item-img-wrap.quality-epic_ii { border-color: rgba(192,110,255,0.7);  box-shadow: 0 0 20px -5px rgba(192,110,255,0.8); }
+    .loot-item-img { width: 100%; height: 100%; object-fit: contain; }
+    .loot-item-img-placeholder svg { width: 20px; height: 20px; stroke: var(--text-faint); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+    .loot-item-info { min-width: 0; flex: 1; }
+    .loot-item-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-size: 0.92rem; font-weight: 600; }
+    .slot-badge { font-size: 0.68rem; font-weight: 600; color: var(--text-muted); padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--bg-card2); border: 1px solid var(--border-soft); }
+    .loot-item-winner { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.2rem; font-size: 0.78rem; color: var(--text-muted); }
+    .winner-name { color: var(--accent-soft); font-weight: 600; }
+
+    .loot-item-lucent { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; color: #7db4ff; flex-shrink: 0; }
+    .loot-item-lucent img { width: 15px; height: 15px; }
+    .loot-item-lucent.zero { color: var(--text-faint); }
+    [data-theme="light"] .loot-item-lucent { color: #2563eb; }
+
+    .panel-empty { display: grid; justify-items: center; gap: 0.8rem; padding: 2.5rem 1rem; color: var(--text-muted); font-size: 0.9rem; text-align: center; }
+    .empty-icon { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 18px; background: var(--bg-card2); border: 1px solid var(--glass-line); }
+    .empty-icon svg { width: 24px; height: 24px; stroke: var(--text-faint); fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ── Быстрая навигация ── */
+    .quick-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.1rem; }
+    .quick-nav-link {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 1.1rem;
+      padding: 1.35rem 1.4rem;
+      color: var(--text); text-decoration: none; font-weight: 600; font-size: 0.95rem;
+    }
+    .quick-nav-link .nav-icon {
+      width: 42px; height: 42px;
+      display: grid; place-items: center;
+      border-radius: 14px;
+      color: var(--text-muted);
+      background: var(--bg-card2);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
+      transition: color 0.3s, background-color 0.3s, transform 0.45s var(--spring);
+    }
+    .quick-nav-link .nav-icon svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .quick-nav-link:hover .nav-icon { color: var(--accent-soft); background: rgba(var(--accent-rgb), 0.16); transform: translateY(-2px) rotate(-6deg); }
+
+    /* Каскад появления карточек: один скоординированный вход */
+    .stat-grid > .stat-card, .quick-nav > .quick-nav-link, .last-raid-panel {
+      animation: enter 0.8s var(--ease) both;
+    }
+    .stat-grid > .stat-card:nth-child(1) { animation-delay: 0.12s; }
+    .stat-grid > .stat-card:nth-child(2) { animation-delay: 0.19s; }
+    .stat-grid > .stat-card:nth-child(3) { animation-delay: 0.26s; }
+    .stat-grid > .stat-card:nth-child(4) { animation-delay: 0.33s; }
+    .quick-nav > .quick-nav-link:nth-child(1) { animation-delay: 0.38s; }
+    .quick-nav > .quick-nav-link:nth-child(2) { animation-delay: 0.43s; }
+    .quick-nav > .quick-nav-link:nth-child(3) { animation-delay: 0.48s; }
+    .quick-nav > .quick-nav-link:nth-child(4) { animation-delay: 0.53s; }
+    .last-raid-panel { animation-delay: 0.2s; }
+
+    /* ── Адаптивность ── */
+    @media (max-width: 1100px) {
+      .home-layout { grid-template-columns: 1fr; gap: 2.25rem; }
+      .last-raid-panel { position: static; order: -1; }
+      .last-raid-body { max-height: 360px; }
+      .quick-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 768px) {
+      .home-hero { padding: 2rem 0 2rem; }
+      .hero-grid { grid-template-columns: 1fr; }
+      .hero-crest { display: none; }
+      .stat-card-value { font-size: 2.2rem; }
+    }
+    @media (max-width: 480px) {
+      .stat-grid { gap: 0.7rem; }
+      .stat-card { padding: 1.1rem; }
+      .stat-card-value { font-size: 1.85rem; }
+      .quick-nav { gap: 0.7rem; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ═══════════════ НАВБАР ═══════════════ -->
+  <nav class="navbar" id="main-nav"></nav>
+  <script src="/js/boot.js"></script>
+
+  <!-- ═══════════════ MAIN ═══════════════ -->
+  <main class="container">
+
+    <!-- HERO -->
+    <section class="home-hero">
+      <div class="hero-grid">
+        <div>
+          <div class="hero-eyebrow">Throne &amp; Liberty</div>
+          <h1 class="hero-title">DVScorp</h1>
+          <p class="hero-sub">Гильдейский трекер лута — прозрачное распределение, честная статистика</p>
+
+          <div class="hero-badge-row">
+            <span class="hero-tag purple">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 17.5L3 6V3h3l11.5 11.5"/>
+                <path d="M13 19l6-6"/>
+                <path d="M16 16l4 4"/>
+                <path d="M19 21l2-2"/>
+              </svg>
+              Рейды
+            </span>
+            <span class="hero-tag green">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                <line x1="3" y1="6" x2="21" y2="6"/>
+                <path d="M16 10a4 4 0 0 1-8 0"/>
+              </svg>
+              Лут-логи
+            </span>
+            <span class="hero-tag amber">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+              </svg>
+              Люценты
+            </span>
+          </div>
+        </div>
+
+        <div class="hero-crest">
+          <div class="hero-crest-ring"></div>
+          <div class="hero-crest-inner">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--accent-soft)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.5 17.5L3 6V3h3l11.5 11.5"/>
+              <path d="M13 19l6-6"/>
+              <path d="M16 16l4 4"/>
+              <path d="M19 21l2-2"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ОСНОВНОЙ GRID: СТАТИСТИКА + ПАНЕЛЬ РЕЙДА -->
+    <div class="home-layout">
+
+      <!-- ЛЕВАЯ ЧАСТЬ: СТАТИСТИКА -->
+      <div class="stats-section">
+        <div class="section-label">Общая статистика гильдии</div>
+
+        <div class="stat-grid">
+          <!-- Траев боссов -->
+          <div class="stat-card purple">
+            <div class="stat-card-header">
+              <span class="stat-card-label">Траев боссов</span>
+              <span class="stat-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+                </svg>
+              </span>
+            </div>
+            <div class="stat-card-value" id="stat-tries">
+              <span class="stat-loading"></span>
+            </div>
+            <div class="stat-card-sub" id="stat-tries-sub">загрузка...</div>
+          </div>
+
+          <!-- Предметов выбито -->
+          <div class="stat-card green">
+            <div class="stat-card-header">
+              <span class="stat-card-label">Предметов выбито</span>
+              <span class="stat-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                  <line x1="3" y1="6" x2="21" y2="6"/>
+                  <path d="M16 10a4 4 0 0 1-8 0"/>
+                </svg>
+              </span>
+            </div>
+            <div class="stat-card-value" id="stat-items">
+              <span class="stat-loading"></span>
+            </div>
+            <div class="stat-card-sub" id="stat-items-sub">загрузка...</div>
+          </div>
+
+          <!-- Победителей лута -->
+          <div class="stat-card amber">
+            <div class="stat-card-header">
+              <span class="stat-card-label">Победителей лута</span>
+              <span class="stat-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                </svg>
+              </span>
+            </div>
+            <div class="stat-card-value" id="stat-winners">
+              <span class="stat-loading"></span>
+            </div>
+            <div class="stat-card-sub" id="stat-winners-sub">загрузка...</div>
+          </div>
+
+          <!-- Люцентов -->
+          <div class="stat-card blue">
+            <div class="stat-card-header">
+              <span class="stat-card-label">Всего люцентов</span>
+              <span class="stat-card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/>
+                  <line x1="12" y1="22" x2="12" y2="15.5"/>
+                  <polyline points="22 8.5 12 15.5 2 8.5"/>
+                  <polyline points="2 15.5 12 8.5 22 15.5"/>
+                  <line x1="12" y1="2" x2="12" y2="8.5"/>
+                </svg>
+              </span>
+            </div>
+            <div class="stat-card-value" id="stat-lucent">
+              <span class="stat-loading"></span>
+            </div>
+            <div class="stat-card-sub" id="stat-lucent-sub">загрузка...</div>
+          </div>
+        </div>
+
+        <!-- БЫСТРАЯ НАВИГАЦИЯ -->
+        <div class="section-label" style="margin-top: 1.75rem;">Навигация</div>
+        <div class="quick-nav">
+          <a href="pages/raids.html" class="quick-nav-link">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24">
+                <path d="M14.5 17.5L3 6V3h3l11.5 11.5"/>
+                <path d="M13 19l6-6"/>
+                <path d="M16 16l4 4"/>
+                <path d="M19 21l2-2"/>
+              </svg>
+            </span>
+            <span>Рейды</span>
+          </a>
+          <a href="pages/bosses.html" class="quick-nav-link">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"/>
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+              </svg>
+            </span>
+            <span>Боссы</span>
+          </a>
+          <a href="pages/items.html" class="quick-nav-link">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24">
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                <line x1="3" y1="6" x2="21" y2="6"/>
+                <path d="M16 10a4 4 0 0 1-8 0"/>
+              </svg>
+            </span>
+            <span>Предметы</span>
+          </a>
+          <a href="pages/profile.html" class="quick-nav-link">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+            </span>
+            <span>Профиль</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- ПРАВАЯ ЧАСТЬ: ПОСЛЕДНИЙ РЕЙД -->
+      <div class="last-raid-panel">
+        <div class="last-raid-header">
+          <div class="last-raid-title">
+            <span class="live-dot"></span>
+            Последний рейд
+          </div>
+          <div class="last-raid-name" id="last-raid-name">
+            <span class="stat-loading" style="width:160px;height:24px;"></span>
+          </div>
+          <div class="last-raid-meta" id="last-raid-meta"></div>
+        </div>
+
+        <div class="last-raid-body" id="last-raid-body">
+          <div class="loot-sublabel">Лут и победители</div>
+          <div id="last-raid-loot">
+            <!-- скелетоны -->
+            <div class="loot-item-row">
+              <div class="loot-item-img-placeholder">
+                <svg viewBox="0 0 24 24">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                  <line x1="3" y1="6" x2="21" y2="6"/>
+                  <path d="M16 10a4 4 0 0 1-8 0"/>
+                </svg>
+              </div>
+              <div class="loot-item-info">
+                <div class="stat-loading" style="width:110px;height:12px;margin-bottom:5px;"></div>
+                <div class="stat-loading" style="width:70px;height:10px;"></div>
+              </div>
+            </div>
+            <div class="loot-item-row">
+              <div class="loot-item-img-placeholder">
+                <svg viewBox="0 0 24 24">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                  <line x1="3" y1="6" x2="21" y2="6"/>
+                  <path d="M16 10a4 4 0 0 1-8 0"/>
+                </svg>
+              </div>
+              <div class="loot-item-info">
+                <div class="stat-loading" style="width:90px;height:12px;margin-bottom:5px;"></div>
+                <div class="stat-loading" style="width:55px;height:10px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /home-layout -->
+  </main>
+
+  <script type="module">
+    import { initNavbar } from "./js/modules/navbar.js";
+    import { db } from "./js/firebase.js";
+    import { countUp } from "./js/modules/fx.js";
+    import {
+      collection, collectionGroup, getDocs, getDoc, doc, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    // Навбар грузится сам; данные главной читаются без авторизации
+    // (правила Firestore разрешают чтение), поэтому ничего не ждём.
+    initNavbar();
+
+    // ──────────────────────────────────────────────
+    // Утилиты
+    // ──────────────────────────────────────────────
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+
+    function fmt(n) {
+      if (n >= 1_000_000) return (n / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'M';
+      if (n >= 1_000)     return (n / 1_000).toFixed(1).replace(/\.0$/, '') + 'k';
+      return String(n);
+    }
+    const fmtDate = (str) => str
+      ? new Date(str).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })
+      : '—';
+    const fmtRollType = (t) => ({ main: 'Основная', open: 'Дополнительная' }[t] ?? t ?? '');
+    const SLOT_RU = {
+      weapon: 'Оружие', head: 'Шлем', helmet: 'Шлем', chest: 'Нагрудник', legs: 'Поножи', pants: 'Поножи',
+      feet: 'Сапоги', boots: 'Сапоги', hands: 'Перчатки', gloves: 'Перчатки', neck: 'Ожерелье',
+      necklace: 'Ожерелье', ring: 'Кольцо', belt: 'Пояс', cloak: 'Плащ', bracelet: 'Браслет'
+    };
+    const fmtSlot = (s) => SLOT_RU[s] ?? s ?? '';
+
+    const ICON_BAG = `<svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`;
+    const ICON_SWORD = `<svg viewBox="0 0 24 24"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>`;
+
+    // ──────────────────────────────────────────────
+    // Отрисовка
+    // ──────────────────────────────────────────────
+    const shown = {};   // что уже показано в карточках — чтобы не анимировать то же число повторно
+
+    function setStat(id, value, sub) {
+      const el = $(id);
+      if (el) {
+        if (shown[id] !== value) {
+          const animate = shown[id] === undefined;
+          shown[id] = value;
+          if (animate) countUp(el, value, fmt); else el.textContent = fmt(value);
+        }
+      }
+      if ($(id + '-sub')) $(id + '-sub').textContent = sub;
+    }
+
+    function paintStats(s) {
+      setStat('stat-tries',   s.tries,   `за ${s.raids} ${plural(s.raids, 'рейд', 'рейда', 'рейдов')}`);
+      setStat('stat-items',   s.items,   `${s.items} ${plural(s.items, 'дроп записан', 'дропа записано', 'дропов записано')}`);
+      setStat('stat-winners', s.winners, 'уникальных игроков с лутом');
+      setStat('stat-lucent',  s.lucent,  s.lucent > 0 ? 'суммарная стоимость' : 'данные обновляются');
+    }
+    function plural(n, one, few, many) {
+      const m10 = n % 10, m100 = n % 100;
+      if (m10 === 1 && m100 !== 11) return one;
+      if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+      return many;
+    }
+
+    function paintLast(last, images = {}) {
+      if (!last) {
+        $('last-raid-name').textContent = 'Нет активных рейдов';
+        $('last-raid-body').innerHTML = `
+          <div class="panel-empty"><div class="empty-icon">${ICON_SWORD}</div><div>Активные рейды не найдены</div></div>`;
+        return;
+      }
+
+      $('last-raid-name').textContent = last.name || 'Рейд';
+
+      const closed = last.status === 'closed';
+      $('last-raid-meta').innerHTML = `
+        <span class="last-raid-meta-item ${closed ? 'is-closed' : 'is-open'}">${closed ? 'Завершён' : 'Активен'}</span>
+        <span class="last-raid-meta-item"><span class="dot"></span>${esc(fmtDate(last.date))}</span>
+        <span class="last-raid-meta-item"><span class="dot"></span>${last.drops} ${plural(last.drops, 'дроп', 'дропа', 'дропов')}</span>
+        ${last.attended ? `<span class="last-raid-meta-item"><span class="dot"></span>${last.attended} ${plural(last.attended, 'участник', 'участника', 'участников')}</span>` : ''}`;
+
+      const box = $('last-raid-loot');
+      if (!last.loot.length) {
+        box.innerHTML = `<div class="panel-empty"><div class="empty-icon">${ICON_BAG}</div><div>Лут-лог пуст</div></div>`;
+        return;
+      }
+
+      box.innerHTML = last.loot.map((it) => {
+        const img = images[it.key];
+        return `
+        <div class="loot-item-row">
+          ${img
+            ? `<div class="loot-item-img-wrap quality-${esc(it.quality)}"><img class="loot-item-img" src="${esc(img)}" alt="" width="46" height="46" loading="lazy" decoding="async" /></div>`
+            : `<div class="loot-item-img-placeholder">${ICON_BAG}</div>`}
+          <div class="loot-item-info">
+            <div class="loot-item-name">${esc(it.name)}${it.slot ? `<span class="slot-badge">${esc(fmtSlot(it.slot))}</span>` : ''}</div>
+            <div class="loot-item-winner">
+              <span class="winner-name">${esc(it.winner || '—')}</span>
+              ${it.roll ? `<span>${esc(fmtRollType(it.roll))}</span>` : ''}
+            </div>
+          </div>
+          <div class="loot-item-lucent ${it.lucent ? '' : 'zero'}">
+            ${it.lucent ? `<img src="/assets/img/lucenticon.webp" alt="" />${fmt(it.lucent)}` : '—'}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // ──────────────────────────────────────────────
+    // Кэш последнего результата: при повторном заходе цифры видны сразу,
+    // а свежие данные подтягиваются в фоне (stale-while-revalidate)
+    // ──────────────────────────────────────────────
+    const CACHE_KEY = 'tl_home_v2';
+    const readCache = () => { try { return JSON.parse(localStorage.getItem(CACHE_KEY)); } catch { return null; } };
+    const writeCache = (d) => { try { localStorage.setItem(CACHE_KEY, JSON.stringify(d)); } catch {} };
+
+    // ──────────────────────────────────────────────
+    // Загрузка: три запроса параллельно (раньше шли по очереди, плюс целиком скачивался каталог предметов)
+    // ──────────────────────────────────────────────
+    async function fetchFresh() {
+      const [raidsSnap, lootSnap, triesSnap] = await Promise.all([
+        getDocs(query(collection(db, 'raids'), orderBy('date', 'desc'))),
+        getDocs(collection(db, 'loot_history')),
+        getDocs(collectionGroup(db, 'tries')).catch(() => null),
+      ]);
+
+      const activeRaids = raidsSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => !r.deleted);
+      const activeIds = new Set(activeRaids.map(r => r.id));
+      const loot = lootSnap.docs.map(d => d.data()).filter(d => activeIds.has(d.raid_id));
+
+      const tries = triesSnap
+        ? triesSnap.docs.filter(d => activeIds.has(d.ref.parent.parent?.id)).length
+        : activeRaids.reduce((s, r) => s + (Number(r.drop_count) || 0), 0);
+
+      const stats = {
+        raids:   activeRaids.length,
+        tries,
+        items:   loot.length,
+        winners: new Set(loot.map(d => d.player_id).filter(Boolean)).size,
+        lucent:  loot.reduce((s, d) => s + (Number(d.lucent_value_snapshot) || 0), 0),
+      };
+
+      // Последний рейд
+      let last = null;
+      const images = {};
+      const l = activeRaids[0];
+      if (l) {
+        const lastLoot = loot.filter(d => d.raid_id === l.id);
+        const rows = lastLoot.map((it, i) => ({
+          key: it.item_id || ('row' + i),
+          itemId: it.item_id,
+          name: it.item_name || 'Предмет',
+          slot: it.item_slot || '',
+          quality: it.item_quality || 'epic',
+          winner: it.player_nickname || '',
+          roll: it.roll_type || '',
+          lucent: Number(it.lucent_value_snapshot) || 0,
+          snapshotImage: it.item_image || null,
+        }));
+        last = {
+          name: lastLoot[0]?.boss_name || l.boss_name || 'Рейд',
+          status: l.status,
+          date: l.date,
+          drops: l.drop_count || 0,
+          attended: l.attended_player_ids?.length || 0,
+          loot: rows.map(({ snapshotImage, itemId, ...r }) => r),
+        };
+
+        // Картинки — только для предметов этого рейда, а не весь каталог
+        const need = [...new Set(rows.filter(r => !r.snapshotImage && r.itemId).map(r => r.itemId))].slice(0, 15);
+        const docs = await Promise.all(need.map(id => getDoc(doc(db, 'items', id)).catch(() => null)));
+        const byId = {};
+        docs.forEach(s => { if (s?.exists()) byId[s.id] = s.data(); });
+        rows.forEach(r => {
+          const src = r.snapshotImage || byId[r.itemId]?.image || null;
+          if (src && src.length < 100_000) images[r.key] = src;
+          if (!last.loot.find(x => x.key === r.key)?.slot && byId[r.itemId]?.slot) {
+            last.loot.find(x => x.key === r.key).slot = byId[r.itemId].slot;
+          }
+        });
+      }
+      return { stats, last, images };
+    }
+
+    const cached = readCache();
+    if (cached) { paintStats(cached.stats); paintLast(cached.last); }
+
+    try {
+      const { stats, last, images } = await fetchFresh();
+      paintStats(stats);
+      paintLast(last, images);
+      writeCache({ stats, last });
+    } catch (err) {
+      console.error('Ошибка загрузки статистики:', err);
+      if (!cached) {
+        ['stat-tries', 'stat-items', 'stat-winners', 'stat-lucent'].forEach(id => { $(id).textContent = '—'; });
+        ['stat-tries-sub', 'stat-items-sub', 'stat-winners-sub', 'stat-lucent-sub'].forEach(id => { $(id).textContent = 'не удалось загрузить'; });
+        $('last-raid-name').textContent = 'Нет данных';
+      }
+    }
+  </script>
+</body>
+</html>
