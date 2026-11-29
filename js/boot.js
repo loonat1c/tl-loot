@@ -1,13 +1,12 @@
 // ====================================================
 // boot.js — синхронный мини-скрипт сразу после <nav id="main-nav">
-// 1) применяет сохранённую тему ДО первой отрисовки (нет вспышки не той темы)
+// 1) применяет сохранённую тему ДО первой отрисовки (без вспышки не той темы)
 // 2) мгновенно показывает последний отрисованный навбар, пока грузится Firebase
-// Темы: "tl" (по умолчанию) и "light" (бело-синяя).
+// Темы: "light" (бело-синяя, по умолчанию) и "tl".
 // ====================================================
 (function () {
   try {
-    var theme = localStorage.getItem('tl_theme');
-    if (theme !== 'light') theme = 'tl';
+    var theme = localStorage.getItem('tl_theme_v2') === 'tl' ? 'tl' : 'light';
     document.documentElement.setAttribute('data-theme', theme);
 
     var nav = document.getElementById('main-nav');
