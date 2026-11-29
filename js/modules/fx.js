@@ -40,26 +40,40 @@ function initSheen() {
   }, { passive: true });
 }
 
-// ── Подсветка под наведённой ссылкой навбара ─────────
+// ── Плашка под активной ссылкой навбара ──────────────
+// Плавно «выезжает» к активной ссылке при загрузке и подстраивается при ресайзе.
 export function initNavIndicator() {
   const links = document.querySelector(".nav-links");
-  if (!links || links.querySelector(".nav-indicator") || reduceMotion || !canHover) return;
+  if (!links) return;
+  links.querySelector(".nav-indicator")?.remove();
+
+  const active = links.querySelector("a.active");
+  if (!active) return;
 
   const ind = document.createElement("span");
   ind.className = "nav-indicator";
   links.prepend(ind);
 
-  const moveTo = (a) => {
-    ind.style.width = a.offsetWidth + "px";
-    ind.style.height = a.offsetHeight + "px";
-    ind.style.transform = `translate(${a.offsetLeft}px, ${a.offsetTop}px)`;
-    ind.classList.add("on");
+  const place = (animate) => {
+    if (getComputedStyle(links).flexDirection === "column") { ind.style.display = "none"; return; }
+    ind.style.display = "";
+    ind.style.transition = animate ? "" : "none";
+    ind.style.width = active.offsetWidth + "px";
+    ind.style.height = active.offsetHeight + "px";
+    ind.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
+    ind.style.opacity = "1";
   };
-  links.querySelectorAll("a").forEach((a) => {
-    a.addEventListener("pointerenter", () => moveTo(a));
-    a.addEventListener("focus", () => moveTo(a));
-  });
-  links.addEventListener("pointerleave", () => ind.classList.remove("on"));
+
+  // старт слева от активной ссылки, затем выезд
+  const first = links.querySelector("a");
+  ind.style.transition = "none";
+  ind.style.width = first.offsetWidth + "px";
+  ind.style.height = first.offsetHeight + "px";
+  ind.style.transform = `translate(${first.offsetLeft}px, ${first.offsetTop}px)`;
+  requestAnimationFrame(() => requestAnimationFrame(() => place(!reduceMotion)));
+
+  window.addEventListener("resize", () => place(false), { passive: true });
+  document.fonts?.ready.then(() => place(false));
 }
 
 // ── Count-up ─────────────────────────────────────────
