@@ -4,6 +4,7 @@
 
 import { initAuth, authReady, currentUser, currentRole, logout, canWrite, isModerator, isAdmin } from "./auth.js";
 import { initFx, initNavIndicator } from "./fx.js";
+import { showGate, hideGate } from "./gate.js";
 
 const THEME_KEY = "tl_theme_v2";   // новый ключ: у всех по умолчанию бело-синяя тема
 const NAV_KEY   = "tl_nav3:";      // кэш разметки навбара (его читает boot.js)
@@ -11,8 +12,9 @@ const NAV_KEY   = "tl_nav3:";      // кэш разметки навбара (е
 let navbarInitialized = false;
 let currentTheme = "light";
 
+// Возвращает true, если страницу можно показывать (админ или страница входа)
 export async function initNavbar() {
-  if (navbarInitialized) return;
+  if (navbarInitialized) return true;
   navbarInitialized = true;
 
   // тему boot.js уже применил до отрисовки — здесь только синхронизируем состояние
@@ -21,8 +23,19 @@ export async function initNavbar() {
   await initAuth();
   await authReady;
 
+  // ── Закрытый режим: контент только для администратора ──
+  const onLogin = /\/login\.html$/.test(location.pathname);
+  try { localStorage.setItem("tl_admin_hint", isAdmin() ? "1" : "0"); } catch {}
+  if (!onLogin && !isAdmin()) {
+    Object.keys(localStorage).filter(k => k.startsWith(NAV_KEY)).forEach(k => localStorage.removeItem(k));
+    document.documentElement.classList.add("gate-lock");
+    await showGate(currentUser);
+    return false;
+  }
+  hideGate();
+
   const nav = document.getElementById("main-nav");
-  if (!nav) return;
+  if (!nav) return true;
 
   renderNav(nav);
   updateRoleElements();
@@ -33,6 +46,7 @@ export async function initNavbar() {
 
   // Запоминаем готовую разметку: на следующей странице boot.js покажет её мгновенно
   try { localStorage.setItem(NAV_KEY + location.pathname, nav.innerHTML.replace(/<span class="nav-indicator[^>]*><\/span>/, "")); } catch {}
+  return true;
 }
 
 function applyTheme(theme) {
@@ -121,6 +135,7 @@ function renderNav(nav) {
   // Выход
   document.getElementById("btn-logout")?.addEventListener("click", async () => {
     Object.keys(localStorage).filter(k => k.startsWith(NAV_KEY)).forEach(k => localStorage.removeItem(k));
+    try { localStorage.setItem("tl_admin_hint", "0"); } catch {}
     await logout();
     window.location.href = "/index.html";
   });
