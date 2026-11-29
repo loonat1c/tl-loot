@@ -1,38 +1,28 @@
 // ====================================================
-// navbar.js — Навбар с темами и выбором цвета акцента
+// navbar.js — навбар и переключатель темы (бело-синяя / T&L)
 // ====================================================
 
 import { initAuth, authReady, currentUser, currentRole, logout, canWrite, isModerator, isAdmin } from "./auth.js";
 import { initFx, initNavIndicator } from "./fx.js";
 
+const THEME_KEY = "tl_theme_v2";   // новый ключ: у всех по умолчанию бело-синяя тема
+const NAV_KEY   = "tl_nav3:";      // кэш разметки навбара (его читает boot.js)
+
 let navbarInitialized = false;
+let currentTheme = "light";
 
-// ── Цветовые акценты ──────────────────────────────
-const ACCENT_COLORS = {
-  ocean: { label: 'Синий', color: '#2563eb' },
-};
-
-// ── Темы: только T&L и бело-синяя ──────────────────
-const THEMES = {
-  tl:    { label: 'T&L',      icon: 'tl-preview'    },
-  light: { label: 'Бело-синяя', icon: 'light-preview' },
-};
-
-let currentAccent = 'ocean';
-let currentTheme  = 'tl';
-
-// ── Init ──────────────────────────────────────────
 export async function initNavbar() {
   if (navbarInitialized) return;
   navbarInitialized = true;
 
-  loadSettings();
+  // тему boot.js уже применил до отрисовки — здесь только синхронизируем состояние
+  currentTheme = localStorage.getItem(THEME_KEY) === "tl" ? "tl" : "light";
 
   await initAuth();
   await authReady;
 
   const nav = document.getElementById("main-nav");
-  if (!nav) { console.warn('#main-nav не найден'); return; }
+  if (!nav) return;
 
   renderNav(nav);
   updateRoleElements();
@@ -42,24 +32,13 @@ export async function initNavbar() {
   initFx();
 
   // Запоминаем готовую разметку: на следующей странице boot.js покажет её мгновенно
-  try { localStorage.setItem('tl_nav3:' + location.pathname, nav.innerHTML.replace(/<span class="nav-indicator[^>]*><\/span>/, '')); } catch {}
+  try { localStorage.setItem(NAV_KEY + location.pathname, nav.innerHTML.replace(/<span class="nav-indicator[^>]*><\/span>/, "")); } catch {}
 }
 
-// ── Загрузка настроек из localStorage ─────────────
-function loadSettings() {
-  const savedTheme = localStorage.getItem('tl_theme');
-  // старые сохранённые темы (dark и т.п.) превращаем в T&L
-  currentTheme = THEMES[savedTheme] ? savedTheme : 'tl';
-  applyTheme(currentTheme);
-}
-
-// ── Применить тему ─────────────────────────────────
 function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('tl_theme', theme);
   currentTheme = theme;
-  ['--accent','--accent-soft','--accent-glow','--accent-text','--accent-rgb']
-    .forEach(v => document.documentElement.style.removeProperty(v));
+  document.documentElement.setAttribute("data-theme", theme);
+  try { localStorage.setItem(THEME_KEY, theme); } catch {}
 }
 
 // ── Рендер навбара ─────────────────────────────────
@@ -141,7 +120,7 @@ function renderNav(nav) {
 
   // Выход
   document.getElementById("btn-logout")?.addEventListener("click", async () => {
-    Object.keys(localStorage).filter(k => k.startsWith("tl_nav3:")).forEach(k => localStorage.removeItem(k));
+    Object.keys(localStorage).filter(k => k.startsWith(NAV_KEY)).forEach(k => localStorage.removeItem(k));
     await logout();
     window.location.href = "/index.html";
   });
