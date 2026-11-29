@@ -38,8 +38,7 @@ function markup(user) {
        <div class="gate-who">Вы вошли как ${esc(user.email)}</div>
        <div class="gate-actions"><button class="btn btn-ghost" id="gate-switch">Войти в другой аккаунт</button></div>`
     : `<h1 class="gate-title">Готовим вкусное обновление</h1>
-       <p class="gate-sub">Скоро здесь станет ещё красивее и быстрее. 
-       Если вы из команды, войдите в аккаунт.</p>
+       <p class="gate-sub">Скоро здесь станет ещё красивее и быстрее.<br>Если вы из команды, войдите в аккаунт.</p>
        <div class="gate-actions"><a class="btn btn-primary" href="/pages/login.html">Войти</a></div>`;
 
   return `<div class="spheres" aria-hidden="true">${spheres}</div>
