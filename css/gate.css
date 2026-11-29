@@ -1,0 +1,80 @@
+/* ═══════════════════════════════════════════════════
+   Заглушка «Готовим обновление» (грузится только когда нужна)
+   Сферы анимируются только transform — без размытия и перерисовок.
+   ═══════════════════════════════════════════════════ */
+.gate {
+  --c1: var(--accent-rgb);
+  --c2: 56,189,248;
+  position: fixed; inset: 0; z-index: 1000; overflow: hidden;
+  display: grid; place-items: center; padding: 1.25rem;
+  background: var(--bg);
+  opacity: 0; transition: opacity 0.6s var(--ease);
+}
+[data-theme="tl"] .gate { --c2: 201,170,113; }
+.gate.on { opacity: 1; }
+
+.gate::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(60vmax 46vmax at 14% -6%,  rgba(var(--c1), 0.30), transparent 62%),
+    radial-gradient(52vmax 42vmax at 96% 6%,   rgba(var(--c2), 0.26), transparent 64%),
+    radial-gradient(56vmax 46vmax at 70% 108%, rgba(var(--c1), 0.22), transparent 62%);
+}
+
+/* ── Сферы ── */
+.spheres { position: absolute; inset: 0; pointer-events: none; }
+.sph {
+  --c: var(--c1);
+  position: absolute; left: var(--x); top: var(--y);
+  width: var(--d); height: var(--d); border-radius: 50%;
+  translate: calc(var(--px, 0) * var(--k, 1) * 1px) calc(var(--py, 0) * var(--k, 1) * 1px);
+  transition: translate 0.9s var(--ease);
+  animation: float var(--t, 14s) ease-in-out var(--dl, 0s) infinite alternate;
+  background:
+    radial-gradient(circle at 30% 24%, rgba(255,255,255,0.9) 0 4%, rgba(255,255,255,0.28) 12%, transparent 34%),
+    radial-gradient(circle at 72% 82%, rgba(var(--c), 0.55), transparent 62%),
+    radial-gradient(circle at 50% 50%, rgba(var(--c), 0.2), rgba(var(--c), 0.07) 72%);
+  box-shadow: inset 0 0 0 1px var(--glass-line), inset 0 -14px 34px rgba(var(--c), 0.22), 0 34px 60px -32px rgba(var(--c), 0.7);
+}
+.sph.alt { --c: var(--c2); }
+@keyframes float {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(var(--dx, 30px), var(--dy, -40px), 0) scale(var(--sc, 1.08)); }
+  100% { transform: translate3d(calc(var(--dx, 30px) * -0.6), calc(var(--dy, -40px) * 0.7), 0) scale(1); }
+}
+
+/* ── Карточка ── */
+.gate-card {
+  position: relative; z-index: 2; width: min(100%, 580px);
+  padding: 2.6rem 2.4rem 2.2rem; text-align: center;
+  border-radius: 32px; border: 1px solid var(--glass-line);
+  background: var(--glass-fill), color-mix(in srgb, var(--solid) 60%, transparent);
+  box-shadow: var(--glass-edge), var(--shadow-md);
+  -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+  transform: translateY(18px) scale(0.97);
+  transition: transform 0.9s var(--spring) 0.1s;
+}
+.gate.on .gate-card { transform: none; }
+
+.gate-brand { display: inline-flex; align-items: center; gap: 0.65rem; margin-bottom: 1.6rem; font-family: var(--font-brand); font-size: 1.3rem; color: var(--text); }
+.gate-brand img { height: 36px; width: auto; }
+
+.gate-pot { display: block; width: 64px; height: 64px; margin: 0 auto 1.1rem; color: var(--accent-soft); }
+.gate-pot .steam { animation: steam 2.6s ease-in-out infinite; opacity: 0; }
+.gate-pot .steam:nth-of-type(2) { animation-delay: 0.45s; }
+.gate-pot .steam:nth-of-type(3) { animation-delay: 0.9s; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(5px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+
+.gate-title { font-family: var(--font-head); font-weight: 700; letter-spacing: -0.015em; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; color: var(--text); }
+.gate-sub { margin: 1rem auto 0; max-width: 28rem; color: var(--text-muted); font-size: 1.02rem; }
+.gate-who { margin-top: 1.2rem; font-size: 0.82rem; color: var(--text-faint); }
+
+.gate-progress { height: 6px; width: min(260px, 70%); margin: 1.7rem auto 0; border-radius: 999px; overflow: hidden; background: var(--bg-card2); }
+.gate-progress i { display: block; height: 100%; width: 40%; border-radius: inherit; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: slide 1.9s var(--ease) infinite; }
+@keyframes slide { from { transform: translateX(-120%); } to { transform: translateX(300%); } }
+
+.gate-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem; margin-top: 1.9rem; }
+.gate-actions .btn { padding: 0.8rem 1.6rem; }
+
+@media (max-width: 520px) { .gate-card { padding: 2rem 1.4rem 1.7rem; border-radius: 26px; } }
+@media (prefers-reduced-motion: reduce) { .sph, .gate-progress i, .gate-pot .steam { animation: none; } .gate-pot .steam { opacity: 1; } }
