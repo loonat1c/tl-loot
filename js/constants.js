@@ -11,10 +11,25 @@ export const SLOTS = [
   { id: "pants",     label: "Поножи" },
   { id: "boots",     label: "Сапоги" },
   { id: "necklace",  label: "Ожерелье" },
+  { id: "earring",   label: "Серьги" },
   { id: "bracelet",  label: "Браслет" },
   { id: "ring",      label: "Кольцо" },
   { id: "belt",      label: "Пояс" },
 ];
+
+// Категории слотов — единственное место, где определяется, какие поля у предмета
+// (урон / защита / эффект / сет-бонус). Новый слот достаточно добавить сюда и в SLOTS.
+export const SLOT_GROUPS = [
+  { id: "weapon",  label: "Оружие",    slots: ["weapon"] },
+  { id: "armor",   label: "Броня",     slots: ["helmet", "cloak", "chest", "gloves", "pants", "boots"] },
+  { id: "jewelry", label: "Украшения", slots: ["necklace", "earring", "bracelet", "ring", "belt"] },
+];
+
+export const slotCategory = (slotId) => SLOT_GROUPS.find((g) => g.slots.includes(slotId))?.id || "";
+
+// Подпись поля «урон/защита» для предмета данного слота
+export const damageLabel = (slotId) =>
+  ({ weapon: "Урон", armor: "Защита (ближний/дальний)", jewelry: "Защита (магия)" }[slotCategory(slotId)] || "");
 
 export const ROLES = [
   { id: "tank",   label: "Танк" },
@@ -38,12 +53,13 @@ export const WEAPONS = [
   { id: "spear",         label: "Копьё" },
   { id: "crossbow",      label: "Арбалет" },
   { id: "daggers",       label: "Кинжалы" },
+  { id: "orb",           label: "Сфера" },
 ];
 
 export const QUALITY = [
-  { id: "epic",    label: " Эпическое", color: "#9b59b6" },
-  { id: "epic_ii", label: " Эпическое II", color: "#8e44ad" },
-  { id: "epic_iii", label: " Эпическое III", color: "#f59e0b" },
+  { id: "epic",     label: "Эпическое",     color: "#9b59b6" },
+  { id: "epic_ii",  label: "Эпическое II",  color: "#8e44ad" },
+  { id: "epic_iii", label: "Эпическое III", color: "#f59e0b" },
 ];
 
 // Эпохи боссов: от новой к старой (так же идут в фильтре и в форме)
@@ -55,11 +71,11 @@ export const ERAS = [
 ];
 
 export const BOSS_CLASSES = [
-  { id: "beast",     label: " Зверь" },
-  { id: "undead",    label: " Нежить" },
-  { id: "humanoid",  label: " Гуманоид" },
+  { id: "beast",     label: "Зверь" },
+  { id: "undead",    label: "Нежить" },
+  { id: "humanoid",  label: "Гуманоид" },
   { id: "mechanism", label: "Механизм" },
-  { id: "demon",     label: " Демон" },
+  { id: "demon",     label: "Демон" },
 ];
 
 export const ROLL_TYPE = [
