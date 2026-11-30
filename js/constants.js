@@ -43,6 +43,15 @@ export const WEAPONS = [
 export const QUALITY = [
   { id: "epic",    label: " Эпическое", color: "#9b59b6" },
   { id: "epic_ii", label: " Эпическое II", color: "#8e44ad" },
+  { id: "epic_iii", label: " Эпическое III", color: "#f59e0b" },
+];
+
+// Эпохи боссов: от новой к старой (так же идут в фильтре и в форме)
+export const ERAS = [
+  { id: "t4", label: "Т4" },
+  { id: "t3", label: "Т3" },
+  { id: "t2", label: "Т2" },
+  { id: "t1", label: "Т1" },
 ];
 
 export const BOSS_CLASSES = [
