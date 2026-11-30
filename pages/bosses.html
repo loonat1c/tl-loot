@@ -370,7 +370,7 @@
   import { canWrite } from "../js/modules/auth.js";
   import { getBosses, addBoss, updateBoss, deleteBoss } from "../js/modules/bosses.js";
   import { getItems, updateItem } from "../js/modules/items.js";
-  import { BOSS_CLASSES, ERAS, SLOTS, QUALITY } from "../js/constants.js";
+  import { BOSS_CLASSES, ERAS, SLOTS, QUALITY, damageLabel as dmgLabel } from "../js/constants.js";
 
   // ── Утилиты ──
   const $ = (id) => document.getElementById(id);
@@ -381,9 +381,6 @@
   const SLOT  = Object.fromEntries(SLOTS.map((s) => [s.id, s.label]));
   const ORDER = Object.fromEntries(SLOTS.map((s, i) => [s.id, i]));
   const QUAL  = Object.fromEntries(QUALITY.map((q) => [q.id, q]));
-  const ARMOR = new Set(["helmet", "cloak", "chest", "gloves", "pants", "boots"]);
-  const ACCESSORY = new Set(["necklace", "belt", "ring", "bracelet"]);
-  const dmgLabel = (s) => s === "weapon" ? "Урон" : ARMOR.has(s) ? "Защита (ближний/дальний)" : ACCESSORY.has(s) ? "Защита (магия)" : "";
   const bossImg = (file, dir = "") => `/assets/img/bosses/${dir}${file.replace(/\.png$/i, ".webp")}`;
   const initial = (s) => (s || "?").trim().charAt(0).toUpperCase();
 
