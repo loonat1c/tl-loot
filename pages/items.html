@@ -301,6 +301,14 @@
       `<button class="chip q-${x.id}${F.quality === x.id ? " on" : ""}" data-q="${x.id}"><i class="dot"></i>${x.label} <b>${qualCount[x.id] || 0}</b></button>`).join("");
   }
 
+  // Порядок в разделах: Эпическое III → II → обычное; внутри качества — по слоту, затем по названию
+  const Q_RANK = { epic_iii: 0, epic_ii: 1, epic: 2 };
+  const SLOT_RANK = Object.fromEntries(SLOTS.map((s, i) => [s.id, i]));
+  const byQuality = (a, b) =>
+    (Q_RANK[a.quality || "epic"] ?? 3) - (Q_RANK[b.quality || "epic"] ?? 3) ||
+    (SLOT_RANK[a.slot] ?? 99) - (SLOT_RANK[b.slot] ?? 99) ||
+    (a.name || "").localeCompare(b.name || "", "ru");
+
   // ── Карточки ──
   function tile(it, i) {
     const q = it.quality || "epic", b = bossById.get(it.boss_id), icon = bossIcon(b);
@@ -336,7 +344,7 @@
 
     let n = 0;
     grid.innerHTML = SLOT_GROUPS.map((g) => {
-      const part = shownList.filter((it) => slotCategory(it.slot) === g.id);
+      const part = shownList.filter((it) => slotCategory(it.slot) === g.id).sort(byQuality);
       if (!part.length) return "";
       return `<section class="sec"><div class="sec-h"><h2>${g.label}</h2><span>${part.length}</span></div><div class="grid">${part.map((it) => tile(it, n++)).join("")}</div></section>`;
     }).join("");
