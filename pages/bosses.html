@@ -246,6 +246,7 @@
     .modal-overlay { background: var(--scrim, rgba(5, 8, 18, 0.6)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
     .modal.sm { max-width: 400px; }
     .modal .hint { font-size: 0.74rem; color: var(--text-faint); }
+    .modal .hint a { color: var(--accent-soft); text-decoration: underline; }
     .modal .err { margin-top: 0.5rem; font-size: 0.85rem; color: var(--danger); }
     .modal .row { display: flex; gap: 0.6rem; margin-top: 1.5rem; }
     .picker { max-height: 230px; overflow-y: auto; border: 1px solid var(--glass-line); border-radius: 16px; background: var(--bg-card2); }
@@ -332,7 +333,7 @@
     <div class="form-group">
       <label for="f-image">Арт босса</label>
       <input type="text" id="f-image" placeholder="daigon.webp" />
-      <span class="hint">Имя файла из /assets/img/bosses/. Для быстрого списка положите уменьшенную копию с тем же именем в папку thumbs.</span>
+      <span class="hint">Имя файла из /assets/img/bosses/. Сжать арт и сделать превью для списка можно <a href="boss-art.html" target="_blank" rel="noopener">на странице «Арт босса»</a>.</span>
     </div>
     <div class="form-group">
       <label for="f-icon">Иконка босса</label>
