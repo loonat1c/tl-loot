@@ -24,6 +24,8 @@
 
     [hidden] { display: none !important; }
 
+    .bosses, .tip, .modal { --plate: linear-gradient(145deg, #ffffff, #d9e4fa); }
+    [data-theme="tl"] .bosses, [data-theme="tl"] .tip, [data-theme="tl"] .modal { --plate: linear-gradient(145deg, #2a3656, #131b33); }
     .bosses { --c: var(--accent); --title-a: #1e3a8a; --title-b: #38bdf8; }
     [data-theme="tl"] .bosses { --title-a: var(--text); --title-b: var(--accent-soft); }
     [data-cls="beast"]     { --c: #d97706; }
@@ -62,19 +64,37 @@
     .seg button.on { background: var(--accent); color: var(--accent-text); box-shadow: 0 6px 16px -8px var(--accent); }
 
     /* ── Ростер ── */
-    /* Поле вокруг карточек (--bleed) нужно, чтобы overflow не обрезал их тень и свечение */
+    /* Слайдер: ровно 4 карточки в кадре, остальные — стрелками или свайпом.
+       Поле --bleed нужно тени карточек; маска ниже прячет «выглядывающую» пятую карточку. */
+    .roster-wrap { --bleed: 1.6rem; --gap: 0.9rem; --card-h: 214px; position: relative; container-type: inline-size; margin-top: 1.5rem; }
     .roster {
-      --bleed: 1.6rem;
-      display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); gap: 0.9rem;
-      margin: 0.8rem calc(-1 * var(--bleed)) -1.2rem; padding: 0.8rem var(--bleed) 2.6rem;
-      overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+      display: grid; grid-auto-flow: column; grid-auto-columns: max(150px, calc((100cqw - 3 * var(--gap)) / 4)); gap: var(--gap);
+      margin: 0 calc(-1 * var(--bleed)) -1.2rem; padding: 0.8rem var(--bleed) 2.6rem;
+      overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--bleed); scrollbar-width: none;
+      -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--bleed) - 0.85rem), #000 calc(var(--bleed) - 0.45rem), #000 calc(100% - var(--bleed) + 0.45rem), transparent calc(100% - var(--bleed) + 0.85rem));
+              mask-image: linear-gradient(90deg, transparent calc(var(--bleed) - 0.85rem), #000 calc(var(--bleed) - 0.45rem), #000 calc(100% - var(--bleed) + 0.45rem), transparent calc(100% - var(--bleed) + 0.85rem));
     }
     .roster::-webkit-scrollbar { display: none; }
-    .rsk { display: block; height: 196px; border-radius: 22px; }
+    .rsk { display: block; height: var(--card-h); border-radius: 22px; }
+
+    .nav-arrow {
+      position: absolute; z-index: 2; top: calc(0.8rem + var(--card-h) / 2); translate: 0 -50%;
+      display: grid; place-items: center; width: 46px; height: 46px; padding: 0; cursor: pointer; color: var(--text);
+      border-radius: 50%; border: 1px solid var(--glass-line);
+      background: var(--glass-fill), color-mix(in srgb, var(--solid) 70%, transparent);
+      box-shadow: var(--glass-edge), var(--shadow-md);
+      -webkit-backdrop-filter: blur(12px) saturate(150%); backdrop-filter: blur(12px) saturate(150%);
+      transition: transform 0.4s var(--spring), opacity 0.25s, color 0.25s;
+    }
+    .nav-arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .nav-arrow.prev { left: calc(-1 * var(--bleed) / 2); }
+    .nav-arrow.next { right: calc(-1 * var(--bleed) / 2); }
+    .nav-arrow:hover:not(:disabled) { color: var(--accent-soft); transform: scale(1.1); }
+    .nav-arrow:disabled { opacity: 0; pointer-events: none; }
 
     .rcard {
       position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.35rem;
-      height: 196px; padding: 0.85rem 0.7rem; scroll-snap-align: center; text-align: center;
+      height: var(--card-h); padding: 0.85rem 0.7rem; scroll-snap-align: start; text-align: center;
       font: inherit; color: var(--text); cursor: pointer; border: 1px solid var(--glass-line); border-radius: 22px;
       background: radial-gradient(90% 62% at 50% 100%, color-mix(in srgb, var(--c) 20%, transparent), transparent 72%), var(--glass-fill);
       box-shadow: var(--glass-edge), var(--shadow-sm);
@@ -89,6 +109,10 @@
     .r-lvl {
       position: absolute; top: 0.6rem; left: 0.6rem; z-index: 1; padding: 0.12rem 0.55rem; border-radius: 999px;
       font-size: 0.7rem; font-weight: 700; color: var(--text-muted); background: var(--bg-card2); border: 1px solid var(--border-soft);
+    }
+    .r-era {
+      position: absolute; top: 0.6rem; right: 0.6rem; z-index: 1; padding: 0.12rem 0.6rem; border-radius: 999px;
+      font-size: 0.7rem; font-weight: 800; color: var(--accent-soft); background: rgba(var(--accent-rgb), 0.14); border: 1px solid rgba(var(--accent-rgb), 0.32);
     }
     .r-art { position: relative; flex: 1; width: 100%; min-height: 0; }
     .r-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; transition: transform 0.6s var(--spring); }
@@ -165,11 +189,22 @@
       animation: rise 0.5s var(--ease) both; animation-delay: calc(0.2s + min(var(--i), 12) * 35ms);
     }
     .drop:hover, .drop:focus-visible { transform: translateY(-2px); border-color: rgba(var(--accent-rgb), 0.5); box-shadow: 0 14px 28px -16px rgba(var(--accent-rgb), 0.6); }
-    .drop-img { position: relative; display: grid; place-items: center; flex: none; width: 46px; height: 46px; overflow: hidden; border-radius: 13px; background: var(--bg-card2); border: 1px solid var(--glass-line); }
-    .drop-img img { width: 100%; height: 100%; object-fit: contain; }
+    /* Рамка предмета. Подложка (--plate) подобрана под обе темы, обводка зависит от качества */
+    .qi { position: relative; display: grid; place-items: center; flex: none; overflow: hidden; border-radius: 13px; background: var(--plate); border: 1.5px solid var(--glass-line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+    .qi img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
+    .drop-img { width: 46px; height: 46px; }
     .drop-img.empty::before, .pick-ph::before { content: ''; width: 20px; height: 20px; background: var(--text-faint); -webkit-mask: var(--bag) center / contain no-repeat; mask: var(--bag) center / contain no-repeat; }
-    .q-epic .drop-img { border-color: rgba(168, 85, 247, 0.6); box-shadow: 0 0 18px -6px rgba(168, 85, 247, 0.7); }
-    .q-epic_ii .drop-img { border-color: rgba(var(--accent-rgb), 0.8); box-shadow: 0 0 20px -5px rgba(var(--accent-rgb), 0.8); }
+    /* Эпическое и Эпическое II: одна и та же статичная обводка */
+    .q-epic .qi, .q-epic_ii .qi { border-color: rgba(168, 85, 247, 0.7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 18px -6px rgba(168, 85, 247, 0.75); }
+    /* Эпическое III: золотая обводка, бегущий по кругу блик и пульсирующее свечение */
+    .q-epic_iii .qi {
+      border: 2px solid transparent;
+      background: var(--plate) padding-box, conic-gradient(from var(--ang), #f59e0b, #ef4444 25%, #fde047 50%, #f59e0b 75%, #ef4444) border-box;
+      animation: ring 3.2s linear infinite, glow 2.4s ease-in-out infinite;
+    }
+    @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+    @keyframes ring { to { --ang: 360deg; } }
+    @keyframes glow { 0%, 100% { box-shadow: 0 0 12px -4px rgba(245, 158, 11, 0.6); } 50% { box-shadow: 0 0 24px -3px rgba(245, 158, 11, 0.95); } }
     .drop-main { display: grid; min-width: 0; }
     .drop-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; font-weight: 600; }
     .drop-slot { font-size: 0.76rem; color: var(--text-muted); }
@@ -192,7 +227,7 @@
     }
     .tip.on { opacity: 1; transform: none; }
     .tip-h { display: flex; align-items: center; gap: 0.9rem; }
-    .tip-h img { width: 64px; height: 64px; flex: none; object-fit: contain; border-radius: 16px; background: var(--bg-card2); border: 1px solid var(--glass-line); }
+    .tip-img { width: 64px; height: 64px; border-radius: 16px; }
     .tip-n { font-family: var(--font-head); font-weight: 700; font-size: 1.08rem; line-height: 1.25; }
     .tip-m { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.45rem; }
     .tip-sec { margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--border-soft); font-size: 0.86rem; }
@@ -220,7 +255,7 @@
     .pick:has(input:checked) { background: rgba(var(--accent-rgb), 0.12); }
     .pick:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
     .pick input { position: absolute; opacity: 0; pointer-events: none; }
-    .pick img, .pick-ph { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; object-fit: contain; background: var(--bg-card2); }
+    .pick img, .pick-ph { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; object-fit: contain; background: var(--plate); }
     .pick-t { flex: 1; min-width: 0; }
     .pick-t b { display: block; font-size: 0.88rem; font-weight: 600; }
     .pick-t small { display: block; font-size: 0.72rem; color: var(--text-muted); }
@@ -232,14 +267,13 @@
     .pick:has(input:checked) .pick-mark svg { opacity: 1; transform: none; }
 
     /* ── Адаптивность ── */
-    @media (max-width: 768px) { .roster { --bleed: 1rem; } }
+    @media (max-width: 768px) { .roster-wrap { --bleed: 1rem; } }
     @media (max-width: 860px) {
       .b-tools { width: 100%; }
       .search { flex: 1 1 200px; width: auto; }
       .seg { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
       .seg button { flex: none; }
-      .roster { grid-auto-columns: 136px; }
-      .rcard, .rsk { height: 180px; }
+      .roster-wrap { --card-h: 194px; }
       .stage { margin-top: 3.5rem; }
       .s-hero { grid-template-columns: 1fr; }
       .s-art { order: -1; min-height: 250px; }
@@ -264,13 +298,17 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <input id="q" type="search" placeholder="Найти босса" autocomplete="off" aria-label="Поиск по имени босса" />
       </label>
-      <div class="seg" id="chips" role="group" aria-label="Класс босса" hidden></div>
+      <div class="seg" id="chips" role="group" aria-label="Эпоха" hidden></div>
       <button class="btn btn-primary" id="btn-add" type="button" hidden>Добавить босса</button>
     </div>
   </header>
 
-  <div class="roster" id="roster" role="group" aria-label="Список боссов">
-    <div class="skeleton rsk"></div><div class="skeleton rsk"></div><div class="skeleton rsk"></div><div class="skeleton rsk"></div><div class="skeleton rsk"></div>
+  <div class="roster-wrap">
+    <button class="nav-arrow prev" id="r-prev" type="button" aria-label="Предыдущие боссы" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="roster" id="roster" role="group" aria-label="Список боссов">
+      <div class="skeleton rsk"></div><div class="skeleton rsk"></div><div class="skeleton rsk"></div><div class="skeleton rsk"></div>
+    </div>
+    <button class="nav-arrow next" id="r-next" type="button" aria-label="Следующие боссы" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
 
   <section class="stage boss-detail" id="stage" aria-live="polite"></section>
@@ -289,6 +327,7 @@
     <div class="form-group"><label for="f-name">Имя босса *</label><input type="text" id="f-name" placeholder="Теневой Дракон" required /></div>
     <div class="form-group"><label for="f-level">Уровень</label><input type="text" id="f-level" placeholder="50" /></div>
     <div class="form-group"><label for="f-class">Класс босса</label><select id="f-class"><option value="">Не выбран</option></select></div>
+    <div class="form-group"><label for="f-era">Эпоха</label><select id="f-era"><option value="">Не выбрана</option></select></div>
     <div class="form-group"><label for="f-description">Описание</label><textarea id="f-description" rows="2" placeholder="Необязательно"></textarea></div>
     <div class="form-group">
       <label for="f-image">Арт босса</label>
@@ -330,13 +369,14 @@
   import { canWrite } from "../js/modules/auth.js";
   import { getBosses, addBoss, updateBoss, deleteBoss } from "../js/modules/bosses.js";
   import { getItems, updateItem } from "../js/modules/items.js";
-  import { BOSS_CLASSES, SLOTS, QUALITY } from "../js/constants.js";
+  import { BOSS_CLASSES, ERAS, SLOTS, QUALITY } from "../js/constants.js";
 
   // ── Утилиты ──
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : (m >= 2 && m <= 4 && (h < 12 || h > 14)) ? b : c; };
   const CLS   = Object.fromEntries(BOSS_CLASSES.map((c) => [c.id, c.label.trim()]));
+  const ERA   = Object.fromEntries(ERAS.map((e) => [e.id, e.label]));
   const SLOT  = Object.fromEntries(SLOTS.map((s) => [s.id, s.label]));
   const ORDER = Object.fromEntries(SLOTS.map((s, i) => [s.id, i]));
   const QUAL  = Object.fromEntries(QUALITY.map((q) => [q.id, q]));
@@ -351,7 +391,7 @@
   const CHECK  = `<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>`;
 
   // ── Состояние ──
-  const S = { bosses: [], items: null, err: "", itemsErr: false, bossById: new Map(), itemById: new Map(), byBoss: new Map(), q: "", cls: "", id: location.hash.slice(1) || null };
+  const S = { bosses: [], items: null, err: "", itemsErr: false, bossById: new Map(), itemById: new Map(), byBoss: new Map(), q: "", era: "", id: location.hash.slice(1) || null };
   let stageKey = "", artEl = null;
 
   function index() {
@@ -367,7 +407,7 @@
 
   const visible = () => {
     const q = S.q.trim().toLowerCase();
-    return S.bosses.filter((b) => (!S.cls || b.boss_class === S.cls) && (!q || (b.name || "").toLowerCase().includes(q)));
+    return S.bosses.filter((b) => (!S.era || b.era === S.era) && (!q || (b.name || "").toLowerCase().includes(q)));
   };
 
   // ── Шапка и фильтры ──
@@ -379,12 +419,12 @@
   }
 
   function buildChips() {
-    const present = BOSS_CLASSES.filter((c) => S.bosses.some((b) => b.boss_class === c.id));
-    if (S.cls && !present.some((c) => c.id === S.cls)) S.cls = "";
+    const present = ERAS.filter((e) => S.bosses.some((b) => b.era === e.id));   // порядок: Т4, Т3, Т2, Т1; неиспользуемые не показываем
+    if (S.era && !present.some((e) => e.id === S.era)) S.era = "";
     const box = $("chips");
     box.hidden = present.length < 2;
-    box.innerHTML = [{ id: "", label: "Все" }, ...present].map((c) =>
-      `<button type="button" data-c="${esc(c.id)}" class="${c.id === S.cls ? "on" : ""}">${esc(c.label.trim())}</button>`).join("");
+    box.innerHTML = [{ id: "", label: "Все" }, ...present].map((e) =>
+      `<button type="button" data-e="${esc(e.id)}" class="${e.id === S.era ? "on" : ""}">${esc(e.label)}</button>`).join("");
   }
 
   // ── Ростер ──
@@ -392,6 +432,7 @@
     $("roster").innerHTML = S.bosses.map((b) => `
       <button class="rcard" type="button" data-id="${esc(b.id)}"${b.boss_class ? ` data-cls="${esc(b.boss_class)}"` : ""} aria-pressed="false">
         ${b.level ? `<span class="r-lvl">Ур. ${esc(b.level)}</span>` : ""}
+        ${b.era && ERA[b.era] ? `<span class="r-era">${esc(ERA[b.era])}</span>` : ""}
         <span class="r-art${b.image ? "" : " empty"}" data-ch="${esc(initial(b.name))}">${b.image ? `<img src="${esc(bossImg(b.image, "thumbs/"))}" data-fb="${esc(bossImg(b.image))}" alt="" loading="lazy" decoding="async" />` : ""}</span>
         <span class="r-name">${esc(b.name)}</span>
         <span class="r-cls">${esc(CLS[b.boss_class] || "")}</span>
@@ -413,6 +454,7 @@
     if (!ids.has(S.id)) S.id = list[0]?.id ?? null;
     markActive(reveal);
     renderStage();
+    requestAnimationFrame(() => updateArrows());
   }
 
   function paint() {
@@ -437,7 +479,7 @@
     if (!list.length) return head(0) + `<div class="s-note">Для этого босса пока не указан дроп.${edit ? ` <button class="btn btn-ghost btn-sm" data-act="edit">Выбрать предметы</button>` : ""}</div>`;
     return head(list.length) + `<div class="drop-grid">${list.map((it, i) => `
       <div class="drop q-${esc(it.quality || "epic")}" tabindex="0" data-id="${esc(it.id)}" style="--i:${i}">
-        <span class="drop-img${it.image ? "" : " empty"}">${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy" decoding="async" />` : ""}</span>
+        <span class="qi drop-img${it.image ? "" : " empty"}">${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy" decoding="async" />` : ""}</span>
         <span class="drop-main"><span class="drop-name" title="${esc(it.name)}">${esc(it.name)}</span><span class="drop-slot">${esc(SLOT[it.slot] || it.slot || "")}</span></span>
       </div>`).join("")}</div>`;
   }
@@ -448,6 +490,7 @@
         <div class="s-info">
           <div class="s-chips">
             ${b.level ? `<span class="chip">Ур. ${esc(b.level)}</span>` : ""}
+            ${b.era && ERA[b.era] ? `<span class="chip">Эпоха ${esc(ERA[b.era])}</span>` : ""}
             ${b.boss_class ? `<span class="chip cls">${esc(CLS[b.boss_class] || b.boss_class)}</span>` : ""}
           </div>
           <h2 class="s-name">${esc(b.name)}</h2>
@@ -467,7 +510,7 @@
 
   function renderStage() {
     const stage = $("stage"), b = S.bossById.get(S.id), edit = canWrite();
-    const key = [S.id, S.items ? S.items.length : -1, S.itemsErr, S.err, edit, S.q || S.cls ? 1 : 0].join("|");
+    const key = [S.id, S.items ? S.items.length : -1, S.itemsErr, S.err, edit, S.q || S.era ? 1 : 0].join("|");
     if (key === stageKey) return;
     stageKey = key;
     hideTip();
@@ -512,8 +555,8 @@
     const fx = it.effect && (it.effect.name || it.effect.desc) ? it.effect : null;
     const props = Array.isArray(it.properties) ? it.properties : [];
     return `
-      <div class="tip-h">
-        ${it.image ? `<img src="${esc(it.image)}" alt="" />` : ""}
+      <div class="tip-h q-${esc(it.quality || "epic")}">
+        ${it.image ? `<span class="qi tip-img"><img src="${esc(it.image)}" alt="" /></span>` : ""}
         <div>
           <div class="tip-n">${esc(it.name || "Без названия")}</div>
           <div class="tip-m">
@@ -570,7 +613,7 @@
     if (a === "add") return openForm();
     if (a === "retry") return loadBosses();
     if (a === "retry-items") return loadItems();
-    if (a === "reset") { S.q = ""; S.cls = ""; $("q").value = ""; buildChips(); return applyFilter(true); }
+    if (a === "reset") { S.q = ""; S.era = ""; $("q").value = ""; buildChips(); return applyFilter(true); }
     const d = dropOf(e.target);                      // на сенсорных экранах карточка открывается по тапу
     if (d && matchMedia("(hover: none)").matches) {
       if (tipFor === d) return hideTip();
@@ -578,6 +621,25 @@
       showTip(d, r.left + r.width / 2, r.bottom);
     }
   });
+
+  // ── Слайдер ростера ──
+  const roster = $("roster");
+  function updateArrows() {
+    const can = roster.scrollWidth - roster.clientWidth > 4;
+    $("r-prev").hidden = $("r-next").hidden = !can;
+    $("r-prev").disabled = roster.scrollLeft < 4;
+    $("r-next").disabled = roster.scrollLeft + roster.clientWidth >= roster.scrollWidth - 4;
+  }
+  function slide(dir) {
+    const card = roster.querySelector(".rcard:not([hidden])");
+    if (!card) return;
+    const step = card.offsetWidth + parseFloat(getComputedStyle(roster).columnGap);
+    roster.scrollBy({ left: dir * step * 4, behavior: "smooth" });   // страница = 4 карточки
+  }
+  $("r-prev").addEventListener("click", () => slide(-1));
+  $("r-next").addEventListener("click", () => slide(1));
+  roster.addEventListener("scroll", updateArrows, { passive: true });
+  new ResizeObserver(updateArrows).observe(roster);
 
   $("roster").addEventListener("click", (e) => { const c = e.target.closest(".rcard"); if (c) selectBoss(c.dataset.id); });
   $("roster").addEventListener("keydown", (e) => {
@@ -589,7 +651,7 @@
   });
   $("chips").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    S.cls = b.dataset.c;
+    S.era = b.dataset.e;
     $("chips").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
     applyFilter(true);
   });
@@ -610,6 +672,7 @@
   let pickerRows = [], pickerDirty = true, pendingDelete = null;
   let resolveItems; const itemsLoaded = new Promise((r) => { resolveItems = r; });
 
+  $("f-era").innerHTML += ERAS.map((e) => `<option value="${esc(e.id)}">${esc(e.label)}</option>`).join("");
   $("f-class").innerHTML += BOSS_CLASSES.map((c) => `<option value="${esc(c.id)}">${esc(c.label.trim())}</option>`).join("");
   document.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", closeAll));
   [modal, confirmBox].forEach((o) => o.addEventListener("mousedown", (e) => { if (e.target === o) closeAll(); }));
@@ -641,6 +704,7 @@
     $("edit-id").value = b?.id || "";
     ["name", "level", "description", "image", "icon"].forEach((k) => { $("f-" + k).value = b?.[k] || ""; });
     $("f-class").value = b?.boss_class || "";
+    $("f-era").value = b?.era || "";
     $("item-filter").value = "";
     $("m-err").hidden = true;
     pickerRows.forEach(({ row, chk, it }) => {
@@ -664,6 +728,7 @@
         name,
         level:       $("f-level").value.trim(),
         boss_class:  $("f-class").value,
+        era:         $("f-era").value,
         description: $("f-description").value.trim(),
         image:       $("f-image").value.trim(),
         icon:        $("f-icon").value.trim(),
