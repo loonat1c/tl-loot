@@ -26,11 +26,12 @@ export async function getBoss(id) {
   return snap.exists() ? { id: snap.id, ...snap.data() } : null;
 }
 
-export async function addBoss({ name, level, boss_class, description, image, icon, item_ids }) {
+export async function addBoss({ name, level, boss_class, era, description, image, icon, item_ids }) {
   const ref = await addDoc(COL(), {
     name,
     level:       level || "",
     boss_class:  boss_class || "",
+    era:         era || "",
     description: description || "",
     image:       image || "",
     icon:        icon || "",
