@@ -59,14 +59,11 @@
 .gate-brand { display: inline-flex; align-items: center; gap: 0.65rem; margin-bottom: 1.6rem; font-family: var(--font-brand); font-size: 1.3rem; color: var(--text); }
 .gate-brand img { height: 36px; width: auto; }
 
-.gate-globe { display: block; width: 84px; height: 84px; margin: 0 auto 1.1rem; color: var(--accent-soft); animation: globe-bob 5s ease-in-out infinite; filter: drop-shadow(0 14px 18px rgba(var(--accent-rgb), 0.35)); }
-@keyframes globe-bob { 50% { transform: translateY(-6px); } }
-.gate-globe .mer { transform-box: fill-box; transform-origin: center; animation: turn 4.8s linear infinite; }
-.gate-globe .m2 { animation-delay: -1.6s; }
-.gate-globe .m3 { animation-delay: -3.2s; }
-@keyframes turn { 0% { transform: scaleX(1); } 50% { transform: scaleX(0.04); } 100% { transform: scaleX(1); } }
-.gate-globe .shine { animation: shine 4.8s ease-in-out infinite; }
-@keyframes shine { 50% { opacity: 0.35; } }
+.gate-pot { display: block; width: 64px; height: 64px; margin: 0 auto 1.1rem; color: var(--accent-soft); }
+.gate-pot .steam { animation: steam 2.6s ease-in-out infinite; opacity: 0; }
+.gate-pot .steam:nth-of-type(2) { animation-delay: 0.45s; }
+.gate-pot .steam:nth-of-type(3) { animation-delay: 0.9s; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(5px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
 
 .gate-title { font-family: var(--font-head); font-weight: 700; letter-spacing: -0.015em; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; color: var(--text); }
 .gate-sub { margin: 1rem auto 0; max-width: 28rem; color: var(--text-muted); font-size: 1.02rem; }
@@ -80,4 +77,4 @@
 .gate-actions .btn { padding: 0.8rem 1.6rem; }
 
 @media (max-width: 520px) { .gate-card { padding: 2rem 1.4rem 1.7rem; border-radius: 26px; } }
-@media (prefers-reduced-motion: reduce) { .sph, .gate-progress i, .gate-globe, .gate-globe .mer, .gate-globe .shine { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sph, .gate-progress i, .gate-pot .steam { animation: none; } .gate-pot .steam { opacity: 1; } }
