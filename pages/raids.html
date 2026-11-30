@@ -631,7 +631,7 @@
   function canStartRoll() { return isGuildLeader() || isAdmin(); }
   function canEditRaid() { return isAdmin() || currentRole === 'guild_leader' || canWrite(); }
   function getWeaponType(itemId) { const item = allItems.find(i => i.id === itemId); if (!item) return null; if (item.weapon_type) return item.weapon_type; if (item.slot === 'weapon') { const w = WEAPONS.find(w => w.label && item.name?.toLowerCase().includes(w.label.toLowerCase())); return w?.id || null; } return null; }
-  function getWeaponTypeLabel(t) { const map = { staff: 'Посох', bow: 'Лук', greatsword: 'Двуручный меч', sword_shield: 'Щит и меч', wand: 'Жезл', spear: 'Копьё', crossbow: 'Арбалеты', daggers: 'Кинжалы' }; return map[t] || t; }
+  function getWeaponTypeLabel(t) { const map = { staff: 'Посох', bow: 'Лук', greatsword: 'Двуручный меч', sword_shield: 'Щит и меч', wand: 'Жезл', spear: 'Копьё', crossbow: 'Арбалеты', daggers: 'Кинжалы', orb: 'Сфера' }; return map[t] || t; }
   function getSlotLabel(s) { return SLOTS.find(x => x.id === s)?.label || s; }
   async function loadLockSettings() { try { const snap = await getDoc(doc(db, 'settings', 'locks')); if (snap.exists()) lockSettings = snap.data(); } catch (e) {} }
   function shootConfetti() {
