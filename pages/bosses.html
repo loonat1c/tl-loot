@@ -394,7 +394,12 @@
   const S = { bosses: [], items: null, err: "", itemsErr: false, bossById: new Map(), itemById: new Map(), byBoss: new Map(), q: "", era: "", id: location.hash.slice(1) || null };
   let stageKey = "", artEl = null;
 
+  // Порядок в ростере: Т4, Т3, Т2, Т1, без эпохи; внутри эпохи по алфавиту
+  const ERA_ORDER = Object.fromEntries(ERAS.map((e, i) => [e.id, i]));
+  const bySeniority = (a, b) => (ERA_ORDER[a.era] ?? 99) - (ERA_ORDER[b.era] ?? 99) || (a.name || "").localeCompare(b.name || "", "ru");
+
   function index() {
+    S.bosses = [...S.bosses].sort(bySeniority);   // копия: кэш getBosses() не трогаем
     S.bossById = new Map(S.bosses.map((b) => [b.id, b]));
     S.itemById = new Map();
     S.byBoss = new Map();
