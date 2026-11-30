@@ -22,9 +22,9 @@
 
     /* Цвет качества: --q (текст), --qr (rgb для обводки и свечения).
        Эпическое и Эпическое II — голубые, без анимации. Эпическое III — фиолетовое, с анимацией. */
-    .q-epic, .q-epic_ii { --q: #0369a1; --qr: 14, 165, 233; }
+    .q-epic, .q-epic_ii { --q: #1d4ed8; --qr: 37, 99, 235; }
     .q-epic_iii         { --q: #7e22ce; --qr: 168, 85, 247; }
-    [data-theme="tl"] .q-epic, [data-theme="tl"] .q-epic_ii { --q: #7dd3fc; }
+    [data-theme="tl"] .q-epic, [data-theme="tl"] .q-epic_ii { --q: #6ea8ff; --qr: 59, 130, 246; }
     [data-theme="tl"] .q-epic_iii { --q: #d8b4fe; }
 
     /* ── Заголовок ── */
@@ -108,17 +108,18 @@
     @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
     .it:hover, .it:focus-visible { transform: translateY(-3px); border-color: rgba(var(--qr), 0.55); box-shadow: var(--glass-edge), 0 18px 36px -18px rgba(var(--qr), 0.65); outline: none; }
     .it:active { transform: scale(0.985); }
-    .it-main { display: grid; align-content: center; gap: 0.3rem; min-width: 0; flex: 1; }
+    .it-main { display: grid; align-content: center; gap: 0.38rem; min-width: 0; flex: 1; }
     /* всегда резервируем две строки под название: плитки не «прыгают» от длины текста */
     .it-name { height: 2.5em; font-size: 0.98rem; line-height: 1.25; color: var(--q); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
     .it-meta { display: flex; flex-wrap: nowrap; gap: 0.35rem; overflow: hidden; }
     .tag { white-space: nowrap; font-size: 0.7rem; font-weight: 600; padding: 0.12rem 0.55rem; border-radius: 999px; color: var(--text-muted); background: var(--bg-card2); border: 1px solid var(--border-soft); }
-    .it-boss { display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: var(--text-muted); min-width: 0; }
+    .it-boss { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.2rem; font-size: 0.78rem; color: var(--text-muted); min-width: 0; }
     .it-boss img, .it-boss svg { width: 18px; height: 18px; flex: none; border-radius: 6px; object-fit: cover; }
     .it-boss svg { stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
     .it-boss span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .pw { position: relative; flex: none; }
     .qb { position: absolute; right: -7px; bottom: -7px; font-size: 0.68rem; font-weight: 800; padding: 0.1rem 0.5rem; border-radius: 999px; color: rgb(var(--qr)); background: rgba(var(--qr), 0.14); border: 1px solid rgba(var(--qr), 0.35); }
+    .q-epic_ii .qb { color: #fff; background: linear-gradient(135deg, #3b82f6, #1d4ed8); border-color: #60a5fa; }
     .q-epic_iii .qb { color: #fff; background: linear-gradient(135deg, #a855f7, #7c3aed); border-color: #c084fc; }
     .it-act { position: absolute; right: 0.6rem; bottom: 0.55rem; display: flex; gap: 0.3rem; opacity: 0; transform: translateY(4px); transition: opacity 0.25s, transform 0.3s var(--spring); }
     .it:hover .it-act, .it:focus-within .it-act { opacity: 1; transform: none; }
