@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#060913" />
+  <title>Арт босса — DVScorp</title>
+  <link rel="preload" href="/assets/fonts/headerfont.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="icon" type="image/png" href="/assets/img/favicon.png" />
+  <style>
+    /* Служебная страница: сжимает арт босса и делает превью для списка. Всё считается в браузере. */
+    [hidden] { display: none !important; }
+    .tool { --plate: linear-gradient(145deg, #ffffff, #d9e4fa); --title-a: #1e3a8a; --title-b: #38bdf8; }
+    [data-theme="tl"] .tool { --plate: linear-gradient(145deg, #2a3656, #131b33); --title-a: var(--text); --title-b: var(--accent-soft); }
+    .t-title {
+      font-family: var(--font-brand); font-weight: normal; font-size: clamp(2.4rem, 5vw, 3.8rem); line-height: 1; letter-spacing: 0.01em;
+      background: linear-gradient(100deg, var(--title-a) 30%, var(--title-b) 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .t-sub { max-width: 40rem; margin-top: 0.7rem; color: var(--text-muted); }
+    .t-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 1.25rem; margin-top: 2rem; align-items: start; }
+
+    .zone {
+      display: grid; place-items: center; gap: 0.4rem; min-height: 170px; padding: 1.5rem; text-align: center; cursor: pointer;
+      border: 1.5px dashed var(--glass-line); border-radius: 20px; background: var(--bg-card2); color: var(--text-muted);
+      transition: border-color 0.25s, background-color 0.25s, transform 0.4s var(--spring);
+    }
+    .zone:hover, .zone.over { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.1); color: var(--text); }
+    .zone.over { transform: scale(1.01); }
+    .zone svg { width: 34px; height: 34px; fill: none; stroke: var(--accent-soft); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .zone b { color: var(--text); font-size: 1.02rem; }
+    .zone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .zone:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; margin-top: 1.25rem; }
+    .opts .wide { grid-column: 1 / -1; }
+    .hint { font-size: 0.74rem; color: var(--text-faint); }
+
+    .res { display: grid; gap: 1rem; }
+    .pv { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem; padding: 0.9rem; border-radius: 20px; background: var(--bg-card2); border: 1px solid var(--border-soft); }
+    .plate { display: grid; place-items: center; border-radius: 16px; background: var(--plate); border: 1px solid var(--glass-line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+    .plate img { display: block; max-width: 100%; height: auto; }
+    .pv.art .plate { width: 190px; height: 190px; }
+    .pv.thumb .plate { width: 120px; height: 120px; }
+    .pv .plate img { width: 100%; height: 100%; object-fit: contain; }
+    .pv h3 { font-size: 1.05rem; }
+    .pv p { margin-top: 0.25rem; font-size: 0.86rem; color: var(--text-muted); }
+    .pv .save { color: var(--success); font-weight: 600; }
+    .pv .warn { color: var(--warning); }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+    .steps { padding: 1rem 1.1rem; border-radius: 18px; background: var(--bg-card2); border: 1px solid var(--border-soft); font-size: 0.88rem; color: var(--text-muted); }
+    .steps code { padding: 0.08rem 0.4rem; border-radius: 6px; background: rgba(var(--accent-rgb), 0.12); color: var(--accent-soft); font-family: var(--font-mono); font-size: 0.82rem; }
+    .steps ol { margin: 0.4rem 0 0 1.2rem; }
+    .err { color: var(--danger); font-size: 0.88rem; }
+    .empty { display: grid; place-items: center; min-height: 170px; padding: 1rem; text-align: center; color: var(--text-muted); border: 1px dashed var(--glass-line); border-radius: 20px; }
+    @media (max-width: 860px) { .t-grid { grid-template-columns: 1fr; } .pv.art .plate { width: 130px; height: 130px; } .pv.thumb .plate { width: 90px; height: 90px; } }
+  </style>
+</head>
+<body>
+<nav class="navbar" id="main-nav"></nav>
+<script src="/js/boot.js"></script>
+
+<main class="container tool">
+  <header>
+    <h1 class="t-title">Арт босса</h1>
+    <p class="t-sub">Сжимает арт и делает лёгкое превью для списка боссов. Всё происходит в браузере, файл никуда не загружается.</p>
+  </header>
+
+  <div class="t-grid">
+    <section class="card">
+      <label class="zone" id="zone">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+        <b id="zone-title">Перетащите арт сюда</b>
+        <span>или нажмите, чтобы выбрать файл (PNG, WebP, JPEG)</span>
+        <input type="file" id="file" accept="image/png,image/webp,image/jpeg" />
+      </label>
+
+      <div class="opts">
+        <div class="form-group wide">
+          <label for="f-name">Имя файла</label>
+          <input type="text" id="f-name" placeholder="daigon" autocomplete="off" />
+          <span class="hint">Латиница, цифры, дефис (русские буквы заменятся). Расширение .webp добавится само.</span>
+        </div>
+        <div class="form-group"><label for="s-art">Арт: большая сторона, px</label><input type="number" id="s-art" value="600" min="200" max="2000" step="20" /></div>
+        <div class="form-group"><label for="l-art">Арт: лимит, КБ</label><input type="number" id="l-art" value="80" min="10" max="500" step="5" /></div>
+        <div class="form-group"><label for="s-th">Превью: большая сторона, px</label><input type="number" id="s-th" value="300" min="100" max="600" step="10" /></div>
+        <div class="form-group"><label for="l-th">Превью: лимит, КБ</label><input type="number" id="l-th" value="25" min="5" max="200" step="5" /></div>
+        <span class="hint wide">Качество подбирается автоматически: самое высокое из тех, что укладываются в лимит.</span>
+      </div>
+    </section>
+
+    <section class="res" id="res" aria-live="polite">
+      <div class="empty" id="empty">Результат появится здесь</div>
+      <div class="err" id="err" hidden></div>
+      <div id="out" hidden class="res">
+        <div class="pv art"><div class="plate"><img id="img-art" alt="Арт" /></div><div><h3>Арт</h3><p id="m-art"></p></div></div>
+        <div class="pv thumb"><div class="plate"><img id="img-th" alt="Превью" /></div><div><h3>Превью для списка</h3><p id="m-th"></p></div></div>
+        <div class="actions">
+          <button class="btn btn-primary" id="dl-zip" type="button">Скачать архив</button>
+          <button class="btn btn-ghost" id="dl-art" type="button">Только арт</button>
+          <button class="btn btn-ghost" id="dl-th" type="button">Только превью</button>
+        </div>
+        <div class="steps">
+          Как добавить в проект:
+          <ol>
+            <li>Распакуйте архив в корень проекта: папки <code>assets/img/bosses/</code> и <code>thumbs/</code> создадутся сами.</li>
+            <li>В форме босса в поле «Арт босса» впишите <code id="st-name">daigon.webp</code>.</li>
+            <li>Закоммитьте новые файлы в GitHub.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+  import { initNavbar } from "../js/modules/navbar.js";
+
+  const $ = (id) => document.getElementById(id);
+  const kb = (n) => (n / 1024).toFixed(n < 10240 ? 1 : 0) + " КБ";
+  const RU = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "sch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya" };
+  const slug = (s) => s.replace(/\.[^.]+$/, "").toLowerCase().replace(/[а-яё]/g, (c) => RU[c]).replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "boss";
+  const num = (id, min, max, def) => Math.min(max, Math.max(min, Number($(id).value) || def));
+
+  let src = null, srcSize = 0, out = null, runId = 0, timer = 0;
+
+  // ── Сжатие ──
+  // Уменьшаем ступенями по 2×: так края силуэта остаются чёткими, а не «мыльными»
+  function scale(from, maxSide) {
+    const k = Math.min(1, maxSide / Math.max(from.width, from.height));
+    const tw = Math.max(1, Math.round(from.width * k)), th = Math.max(1, Math.round(from.height * k));
+    let cur = from, cw = from.width, ch = from.height;
+    while (cw / 2 >= tw && ch / 2 >= th) {
+      cw = Math.round(cw / 2); ch = Math.round(ch / 2);
+      cur = draw(cur, cw, ch);
+    }
+    return draw(cur, tw, th);
+  }
+  function draw(img, w, h) {
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const x = c.getContext("2d");
+    x.imageSmoothingQuality = "high";
+    x.drawImage(img, 0, 0, w, h);
+    return c;
+  }
+  const toBlob = (c, q) => new Promise((r) => c.toBlob(r, "image/webp", q));
+
+  // Бинарный поиск самого высокого качества, при котором файл укладывается в лимит
+  async function encode(canvas, limit) {
+    let lo = 0.3, hi = 0.92, best = null;
+    for (let i = 0; i < 7; i++) {
+      const q = (lo + hi) / 2, b = await toBlob(canvas, q);
+      if (b.type !== "image/webp") throw new Error("Этот браузер не умеет сохранять WebP. Откройте страницу в Chrome, Edge или Firefox.");
+      if (b.size <= limit) { best = { b, q }; lo = q; } else hi = q;
+    }
+    if (best) return { ...best, w: canvas.width, h: canvas.height };
+    return { b: await toBlob(canvas, 0.3), q: 0.3, over: true, w: canvas.width, h: canvas.height };
+  }
+
+  async function run() {
+    if (!src) return;
+    const id = ++runId;
+    $("err").hidden = true;
+    try {
+      const artC = scale(src, num("s-art", 200, 2000, 600));
+      const art = await encode(artC, num("l-art", 10, 500, 80) * 1024);
+      const thC = scale(artC, num("s-th", 100, 600, 300));
+      const th = await encode(thC, num("l-th", 5, 200, 25) * 1024);
+      if (id !== runId) return;       // пришли новые настройки — этот результат уже не нужен
+      out = { art, th };
+      show();
+    } catch (e) {
+      $("err").textContent = e.message; $("err").hidden = false; $("out").hidden = true;
+    }
+  }
+
+  function info(r, original) {
+    const parts = [`${r.w}×${r.h} px`, kb(r.b.size), `качество ${Math.round(r.q * 100)}`];
+    let html = parts.join(", ");
+    if (original) {
+      const d = Math.round((1 - r.b.size / original) * 100);
+      html += d > 0 ? ` <span class="save">на ${d}% легче исходника</span>` : ` <span class="warn">не легче исходника</span>`;
+    }
+    if (r.over) html += ` <span class="warn">Не уложились в лимит даже при минимальном качестве: уменьшите сторону.</span>`;
+    return html;
+  }
+
+  const urls = {};
+  function show() {
+    $("empty").hidden = true; $("out").hidden = false;
+    for (const [k, r] of [["img-art", out.art], ["img-th", out.th]]) {
+      URL.revokeObjectURL(urls[k]);
+      urls[k] = URL.createObjectURL(r.b);
+      $(k).src = urls[k];
+    }
+    $("m-art").innerHTML = info(out.art, srcSize);
+    $("m-th").innerHTML = info(out.th);
+    syncName();
+  }
+
+  const name = () => slug($("f-name").value || "boss");
+  function syncName() { $("st-name").textContent = name() + ".webp"; }
+  $("f-name").addEventListener("input", syncName);
+
+  // ── Загрузка файла ──
+  async function load(file) {
+    if (!file) return;
+    if (!/^image\/(png|webp|jpeg)$/.test(file.type)) { $("err").textContent = "Нужен файл PNG, WebP или JPEG."; $("err").hidden = false; return; }
+    try { src = await createImageBitmap(file); } catch { $("err").textContent = "Не удалось прочитать картинку."; $("err").hidden = false; return; }
+    srcSize = file.size;
+    $("f-name").value = slug(file.name);
+    $("zone-title").textContent = `${file.name}, ${kb(file.size)}, ${src.width}×${src.height} px`;
+    run();
+  }
+  $("file").addEventListener("change", (e) => load(e.target.files[0]));
+  const zone = $("zone");
+  ["dragenter", "dragover"].forEach((t) => zone.addEventListener(t, (e) => { e.preventDefault(); zone.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((t) => zone.addEventListener(t, (e) => { e.preventDefault(); zone.classList.remove("over"); }));
+  zone.addEventListener("drop", (e) => load(e.dataTransfer.files[0]));
+  ["s-art", "l-art", "s-th", "l-th"].forEach((id) => $(id).addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 300); }));
+
+  // ── Скачивание ──
+  function save(blob, filename) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  $("dl-art").onclick = () => save(out.art.b, name() + ".webp");
+  $("dl-th").onclick  = () => save(out.th.b, name() + "-thumb.webp");
+  $("dl-zip").onclick = async () => {
+    const n = name();
+    save(makeZip([
+      { name: `assets/img/bosses/${n}.webp`, data: new Uint8Array(await out.art.b.arrayBuffer()) },
+      { name: `assets/img/bosses/thumbs/${n}.webp`, data: new Uint8Array(await out.th.b.arrayBuffer()) },
+    ]), `${n}-art.zip`);
+  };
+
+  // Минимальный ZIP без сжатия (WebP и так сжат): библиотека не нужна
+  const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc32 = (b) => { let c = -1; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+  function makeZip(files) {
+    const enc = new TextEncoder(), d = new Date();
+    const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const parts = [], central = [];
+    let offset = 0;
+    for (const f of files) {
+      const nm = enc.encode(f.name), crc = crc32(f.data);
+      const lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+      lh.setUint16(10, time, true); lh.setUint16(12, date, true); lh.setUint32(14, crc, true);
+      lh.setUint32(18, f.data.length, true); lh.setUint32(22, f.data.length, true); lh.setUint16(26, nm.length, true); lh.setUint16(28, 0, true);
+      parts.push(lh.buffer, nm, f.data);
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+      ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true);
+      ch.setUint32(20, f.data.length, true); ch.setUint32(24, f.data.length, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, offset, true);
+      central.push(ch.buffer, nm);
+      offset += 30 + nm.length + f.data.length;
+    }
+    const size = central.reduce((s, p) => s + (p.byteLength ?? p.length), 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+    end.setUint32(12, size, true); end.setUint32(16, offset, true);
+    return new Blob([...parts, ...central, end.buffer], { type: "application/zip" });
+  }
+
+  // Страница служебная: открываем только после проверки доступа (как остальные)
+  await initNavbar();
+</script>
+</body>
+</html>
