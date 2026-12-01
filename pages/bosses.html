@@ -390,7 +390,8 @@
 
   // ── Состояние ──
   const S = { bosses: [], items: null, err: "", itemsErr: false, bossById: new Map(), itemById: new Map(), byBoss: new Map(), q: "", era: "", id: location.hash.slice(1) || null };
-  let stageKey = "", artEl = null;
+  const ADMIN_HINT = localStorage.getItem("tl_admin_hint") === "1";   // чтобы сцена сразу рисовалась с кнопками админа и не перерисовывалась после проверки доступа
+  let stageKey = "", stageBase = "", artEl = null, bossesLoaded = false;
 
   // Порядок в ростере: Т4, Т3, Т2, Т1, без эпохи; внутри эпохи по алфавиту
   const ERA_ORDER = Object.fromEntries(ERAS.map((e, i) => [e.id, i]));
@@ -512,11 +513,16 @@
   }
 
   function renderStage() {
-    const stage = $("stage"), b = S.bossById.get(S.id), edit = canWrite();
-    const key = [S.id, S.items ? S.items.length : -1, S.itemsErr, S.err, edit, S.q || S.era ? 1 : 0].join("|");
+    if (!bossesLoaded) return;
+    const stage = $("stage"), b = S.bossById.get(S.id), edit = canWrite() || ADMIN_HINT;
+    const base = [S.id, S.err, edit, S.q || S.era ? 1 : 0].join("|");
+    const key = base + "|" + [S.items ? S.items.length : -1, S.itemsErr].join("|");
     if (key === stageKey) return;
-    stageKey = key;
+    // Пришли предметы, а босс тот же: обновляем только блок «Дроп», не пересобирая героя и арт (иначе анимация арта играет заново)
+    const dropsOnly = stageKey !== "" && base === stageBase && b && !S.err && stage.querySelector(".drops");
+    stageKey = key; stageBase = base;
     hideTip();
+    if (dropsOnly) { stage.querySelector(".drops").innerHTML = dropsHtml(b, edit); return; }
     if (b) stage.dataset.cls = b.boss_class || ""; else delete stage.dataset.cls;
 
     if (S.err) {
@@ -795,12 +801,13 @@
   async function loadBosses() {
     try { S.bosses = await getBosses(); S.err = ""; }
     catch (e) { console.error(e); S.err = "bosses"; }
+    bossesLoaded = true;
     paint();
   }
   async function loadItems() {
     try { S.items = await getItems(); S.itemsErr = false; }
     catch (e) { console.error(e); S.items = null; S.itemsErr = true; }
-    index(); pickerDirty = true; stageKey = "";
+    index(); pickerDirty = true; stageKey = "~items";   // "~items": пересобрать только дроп, не всю сцену
     paintMeta(); renderStage();
     resolveItems();
   }
@@ -814,7 +821,7 @@
 
   if (await gate) {
     $("btn-add").hidden = !canWrite();
-    if (!started) start(); else { stageKey = ""; renderStage(); }
+    if (!started) start(); else renderStage();   // ключ сцены уже учитывает права: лишний пересбор не нужен
   }
 </script>
 </body>
