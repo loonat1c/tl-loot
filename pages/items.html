@@ -240,8 +240,11 @@
   const WTYPE = Object.fromEntries(WEAPONS.map((w) => [w.id, w.label]));
   const QUAL = Object.fromEntries(QUALITY.map((x) => [x.id, x.label]));
 
+  // Данные грузятся параллельно с проверкой доступа: если браузер уже был админским, стартуем сразу.
+  const loadAll = () => Promise.all([getBosses(), getItems()]).then((v) => ({ v }), (e) => ({ e }));
   const gate = initNavbar();
-  if (!(await gate)) await new Promise(() => {});      // не админ: заглушку показывает навбар, данные не грузим
+  const early = localStorage.getItem("tl_admin_hint") === "1" ? loadAll() : null;
+  if (!(await gate)) await new Promise(() => {});      // не админ: заглушку показывает навбар
   const admin = (await authReady)?.role === "admin";
 
   // ── Состояние ──
@@ -449,13 +452,16 @@
   });
 
   // ── Старт: боссы и предметы грузятся параллельно (оба из кэша IndexedDB) ──
-  try {
-    [bosses, items] = await Promise.all([getBosses(), getItems()]);
-    bosses.forEach((b) => bossById.set(b.id, b));
-    buildSlotSelect(); buildBossSelect(); render(true);
-  } catch (e) {
-    console.error("Ошибка загрузки предметов:", e);
-    $("grid").innerHTML = `<div class="empty"><b>Не удалось загрузить предметы</b><span>Обновите страницу</span></div>`;
+  {
+    const res = await (early ?? loadAll());
+    if (res.e) {
+      console.error("Ошибка загрузки предметов:", res.e);
+      $("grid").innerHTML = `<div class="empty"><b>Не удалось загрузить предметы</b><span>Обновите страницу</span></div>`;
+    } else {
+      [bosses, items] = res.v;
+      bosses.forEach((b) => bossById.set(b.id, b));
+      buildSlotSelect(); buildBossSelect(); render(false);   // первая отрисовка без анимации: скелетон просто сменяется карточками
+    }
   }
 </script>
 </body>
