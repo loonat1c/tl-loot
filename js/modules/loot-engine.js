@@ -7,7 +7,8 @@
 //   3. игроки обрабатываются от большего ролла к меньшему;
 //   4. игрок берёт первый доступный предмет из своих приоритетов,
 //      остальные его заявки аннулируются;
-//   5. слот блокируется: 2 оружия, 2 кольца, по 1 предмету остальных.
+//   5. слот блокируется: 2 оружия, 2 кольца, по 1 предмету остальных;
+//   6. один и тот же предмет нельзя получить дважды.
 // ====================================================
 
 const SLOT_CAP = { weapon: 2, ring: 2 };
@@ -22,6 +23,10 @@ const keyBelongs = (key, slot) => key === slot || (key.startsWith(slot) && /^\d+
 
 export const usedKeys = (won, slot) =>
   Object.keys(won || {}).filter((k) => won[k] && keyBelongs(k, slot));
+
+// Один и тот же предмет нельзя получить дважды за всё время (won_items хранит id полученных предметов)
+export const ownsItem = (won, itemId) =>
+  !!itemId && Object.values(won || {}).some((v) => v === itemId || v?.item_id === itemId);
 
 export const isSlotLocked = (won, slot) => !!slot && usedKeys(won, slot).length >= capOf(slot);
 
@@ -85,6 +90,7 @@ export function distribute({ order, drops, bids, wonByPlayer }) {
       const drop = dropById.get(dropId);
       if (!drop) continue;
       if (got) { trace.push({ drop_id: dropId, outcome: 'annulled' }); continue; }
+      if (ownsItem(won, drop.item_id)) { trace.push({ drop_id: dropId, outcome: 'owned' }); continue; }
       if (isSlotLocked(won, drop.item_slot)) { trace.push({ drop_id: dropId, outcome: 'locked' }); continue; }
       if (takenBy.has(dropId)) { trace.push({ drop_id: dropId, outcome: 'taken', by: takenBy.get(dropId) }); continue; }
       takenBy.set(dropId, p.id);
