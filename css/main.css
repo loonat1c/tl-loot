@@ -894,17 +894,6 @@ th { color: var(--text-muted); font-weight: 600; }
     box-shadow: var(--glass-edge), 0 18px 40px -18px rgba(var(--accent-rgb), 0.55);
   }
 }
-/* ── Один оркестрованный вход при загрузке страницы ── */
-@keyframes enter {
-  from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: none; }
-}
-main.container > * {
-  animation: enter 0.7s var(--ease) both;
-}
-main.container > *:nth-child(2) { animation-delay: 0.07s; }
-main.container > *:nth-child(3) { animation-delay: 0.14s; }
-main.container > *:nth-child(n+4) { animation-delay: 0.2s; }
 /* ── Плавные переходы между страницами (Chrome/Edge/Safari 18+) ── */
 @view-transition { navigation: auto; }
 ::view-transition-old(root) { animation: vt-out 0.22s ease both; }
