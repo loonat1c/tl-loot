@@ -23,8 +23,18 @@
     [data-theme="tl"] .home { --title-a: var(--text); --title-b: var(--accent-soft); }
 
     /* ── Появление при прокрутке ── */
-    .reveal { opacity: 0; transform: translateY(22px) scale(0.985); transition: opacity 0.8s var(--ease), transform 0.9s var(--ease); transition-delay: var(--d, 0s); }
-    .reveal.in { opacity: 1; transform: none; }
+    /* Блоки видны сразу; плавное появление при прокрутке — только там, где браузер умеет scroll-driven анимации.
+       Всё, что уже на экране при загрузке, не анимируется: страницу и так плавно открывает view-transition. */
+    @supports (animation-timeline: view()) {
+      .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 30%; }
+      @keyframes reveal { from { opacity: 0; transform: translateY(22px) scale(0.985); } }
+    }
+
+    /* Повторная отрисовка данных (кэш → свежие) не должна заново проигрывать анимации */
+    .settled .bar-col, .settled .brow-fill { animation: none; transform: none; }
+    .settled .spark path { animation: none; stroke-dashoffset: 0; }
+    .settled .spark .area { animation: none; opacity: 1; }
+    .settled .bar-val { opacity: 1; transition: none; }
 
     /* ── Hero ── */
     .hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr); align-items: center; gap: 2rem; padding: 2.5rem 0 4.5rem; min-height: 520px; }
@@ -345,6 +355,7 @@
 
     // initNavbar() вернёт true только для администратора: остальным показывается заглушка, данные не грузим
     const gate = initNavbar();
+    const hint = localStorage.getItem('tl_admin_hint') === '1';   // браузер уже был админским → не ждём проверку доступа
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -408,7 +419,12 @@
       bars();
     });
 
+    let painted = '';
     function paint(d, images = {}) {
+      const sig = JSON.stringify(d, (k, v) => k === 't' ? undefined : v) + '|' + Object.keys(images).length;
+      if (sig === painted) return;                          // кэш совпал со свежими данными — ничего не перерисовываем
+      if (painted) document.querySelector('.home').classList.add('settled');
+      painted = sig;
       const s = d.stats;
       setNum('s-tries', s.tries); setNum('s-items', s.items); setNum('s-winners', s.winners); setNum('s-lucent', s.lucent);
       setNum('orb-winners', s.winners); setNum('sat-items', s.items); setNum('sat-rollers', s.rollers ?? 0); setNum('sat-raids', s.raids);
@@ -528,24 +544,29 @@
     }
 
     // кэш рисуем сразу только если раньше этот браузер был админским (убирает мигание)
-    const cached = localStorage.getItem('tl_admin_hint') === '1' ? read(KEY) : null;
+    const cached = hint ? read(KEY) : null;
     if (cached) paint(cached, read(IMG_KEY) || {});
 
-    if (await gate && (!cached || Date.now() - (cached.t || 0) > FRESH_MS)) {
-      try {
-        const { data, images } = await fetchFresh();
-        paint(data, images);
-        write(KEY, data);
-        // в кэш — только небольшие картинки, чтобы не упереться в лимит localStorage
-        const small = {}; Object.entries(images).forEach(([k, v]) => { if (v.length < 40_000) small[k] = v; });
-        write(IMG_KEY, small);
-      } catch (e) {
-        console.error('Ошибка загрузки статистики:', e);
+    // Свежие данные грузим параллельно с авторизацией (для админского браузера стартуем сразу)
+    const stale = !cached || Date.now() - (cached.t || 0) > FRESH_MS;
+    const early = hint && stale ? fetchFresh().then((v) => ({ v }), (e) => ({ e })) : null;
+
+    if (await gate && stale) {
+      const res = await (early ?? fetchFresh().then((v) => ({ v }), (e) => ({ e })));
+      if (res.e) {
+        console.error('Ошибка загрузки статистики:', res.e);
         if (!cached) {
           $('hero-status').textContent = 'Не удалось загрузить данные';
           ['s-tries','s-items','s-winners','s-lucent'].forEach(id => $(id).textContent = '—');
           $('last-name').textContent = 'Нет данных';
         }
+      } else {
+        const { data, images } = res.v;
+        paint(data, images);
+        write(KEY, data);
+        // в кэш — только небольшие картинки, чтобы не упереться в лимит localStorage
+        const small = {}; Object.entries(images).forEach(([k, v]) => { if (v.length < 40_000) small[k] = v; });
+        write(IMG_KEY, small);
       }
     }
   </script>
