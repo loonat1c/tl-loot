@@ -1,1925 +1,931 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
-  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
-  <meta name="theme-color" content="#07090f" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Рейды — TL Loot</title>
+  <meta name="theme-color" content="#e8eefb" />
+  <title>Рейды — DVScorp</title>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js" />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js" />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js" />
   <link rel="preload" href="/assets/fonts/headerfont.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="../css/main.css" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media=\'all\'" />
-  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" /></noscript>
+  <link rel="icon" type="image/png" href="/assets/img/favicon.png" />
   <style>
-    :root { --epic: #a855f7; --epic2: #8b5cf6; }
-    .raids-layout { display: grid; grid-template-columns: 300px 1fr; gap: 1.5rem; align-items: start; }
-    @media (max-width: 800px) { .raids-layout { grid-template-columns: 1fr; } }
-    .raid-list-item { padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; transition: all 0.2s; margin-bottom: 0.5rem; background: var(--bg-card); }
-    .raid-list-item:hover { border-color: var(--accent); transform: translateX(4px); }
-    .raid-list-item.active { border-color: var(--accent); background: var(--accent-glow); box-shadow: 0 0 20px var(--accent-glow); }
-    .raid-list-item.deleted { opacity: 0.3; border-style: dashed; }
-    .raid-date { font-weight: 600; font-size: 0.95rem; }
-    .raid-meta { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
-    .try-block { background: var(--bg-card2); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 1rem; overflow: hidden; transition: border-color 0.2s; }
-    .try-block:hover { border-color: var(--accent); }
-    .try-header { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; background: rgba(201,168,76,0.05); border-bottom: 1px solid var(--border); gap: 0.5rem; flex-wrap: wrap; }
-    .try-title { font-weight: 700; color: var(--accent-soft); font-size: 0.95rem; }
-    .try-boss { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--text-muted); margin-left: 0.5rem; }
-    .try-boss .boss-icon-small { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; background: var(--bg-card); border: 1px solid var(--border); }
-    .try-body { padding: 0.75rem 1rem; }
-    .try-actions { display: flex; gap: 0.5rem; align-items: center; }
-    .try-actions .btn-sm { font-size: 0.7rem; padding: 0.2rem 0.6rem; }
-    .drop-row { display: grid; grid-template-columns: 44px 1fr auto auto; gap: 0.75rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; transition: background 0.15s; }
-    .drop-row:last-child { border-bottom: none; }
-    .drop-row:hover { background: var(--bg-card); border-radius: 4px; }
-    .drop-img { width: 44px; height: 44px; border-radius: 8px; overflow: hidden; background: var(--bg-card2); border: 1px solid var(--border); position: relative; }
-    .drop-img img { width: 100%; height: 100%; object-fit: cover; display: block; position: relative; z-index: 1; }
-    .drop-img.quality-epic { background: #1a0a2e; border-color: rgba(168, 85, 247, 0.3); }
-    .drop-img.quality-epic_ii { background: #1a0a2e; border-color: rgba(139, 92, 246, 0.4); }
-    .drop-img.quality-epic_ii::before { content: ''; position: absolute; inset: -40%; background: radial-gradient(ellipse at 60% 40%, rgba(180,80,255,0.55) 0%, transparent 65%), radial-gradient(ellipse at 30% 70%, rgba(120,40,220,0.4) 0%, transparent 60%); animation: epic-fog 4s ease-in-out infinite alternate; z-index: 0; pointer-events: none; }
-    @keyframes epic-fog { 0% { transform: translate(0%, 0%) scale(1); opacity: 0.85; } 33% { transform: translate(8%, -5%) scale(1.08); opacity: 1; } 66% { transform: translate(-6%, 8%) scale(1.05); opacity: 0.9; } 100% { transform: translate(5%, 5%) scale(1.1); opacity: 1; } }
-    .drop-name { font-weight: 600; color: var(--text); }
-    .drop-detail { font-size: 0.75rem; color: var(--text-muted); margin-top: 1px; display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
-    .drop-property { font-size: 0.65rem; color: var(--accent-soft); background: var(--accent-glow); padding: 0.1rem 0.5rem; border-radius: 10px; display: inline-block; margin-top: 2px; }
-    .drop-boss-tag { font-size: 0.65rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.2rem; margin-top: 2px; }
-    .drop-boss-tag img { width: 14px; height: 14px; border-radius: 50%; object-fit: cover; }
-    .drop-winner { text-align: right; }
-    .drop-winner strong { display: block; font-size: 0.85rem; color: var(--success); }
-    .drop-winner span { font-size: 0.65rem; color: var(--text-muted); background: var(--bg-card2); padding: 0.1rem 0.4rem; border-radius: 10px; }
-    .drop-winner .no-winner { color: var(--text-muted); font-style: italic; font-size: 0.75rem; }
-    .drop-actions { display: flex; gap: 0.3rem; align-items: center; }
-    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 1rem; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; }
-    .modal-overlay.open { opacity: 1; visibility: visible; }
-    .modal { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; transform: scale(0.95); transition: transform 0.3s; }
-    .modal-overlay.open .modal { transform: scale(1); }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
-    .modal-header h3 { font-size: 1.1rem; }
-    .btn-close { background: none; border: none; color: var(--text-muted); font-size: 1.25rem; cursor: pointer; }
-    .btn-close:hover { color: var(--text); }
-    .item-search-results { max-height: 200px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); margin-top: 0.5rem; }
-    .item-search-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.75rem; cursor: pointer; border-bottom: 1px solid var(--border); font-size: 0.85rem; transition: background 0.15s; }
-    .item-search-row:last-child { border-bottom: none; }
-    .item-search-row:hover { background: var(--bg-card2); }
-    .item-search-row.selected { background: var(--accent-glow); border-left: 2px solid var(--accent); }
-    .item-search-img { width: 36px; height: 36px; border-radius: 4px; overflow: hidden; background: var(--bg-card2); position: relative; flex-shrink: 0; }
-    .item-search-img img { width: 100%; height: 100%; object-fit: cover; display: block; position: relative; z-index: 1; }
-    .item-search-img.quality-epic { background: #1a0a2e; border-color: rgba(168, 85, 247, 0.3); }
-    .item-search-img.quality-epic_ii { background: #1a0a2e; border-color: rgba(139, 92, 246, 0.4); }
-    .item-search-img.quality-epic_ii::before { content: ''; position: absolute; inset: -40%; background: radial-gradient(ellipse at 60% 40%, rgba(180,80,255,0.55) 0%, transparent 65%), radial-gradient(ellipse at 30% 70%, rgba(120,40,220,0.4) 0%, transparent 60%); animation: epic-fog 4s ease-in-out infinite alternate; z-index: 0; pointer-events: none; }
-    .property-select-grid { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
-    .property-btn { padding: 0.3rem 0.7rem; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-card2); color: var(--text); font-size: 0.8rem; cursor: pointer; transition: all 0.15s; }
-    .property-btn:hover { border-color: var(--accent); }
-    .property-btn.selected { border-color: var(--accent); background: var(--accent-glow); color: var(--accent-soft); }
-    .section-title { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin: 0.75rem 0 0.4rem; }
-    .empty-raid { text-align: center; padding: 3rem; color: var(--text-muted); }
-    .roll-btn { background: var(--accent); color: #fff; border: none; padding: 0.3rem 0.9rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.15s; }
-    .roll-btn:hover { background: var(--accent-soft); transform: scale(1.05); box-shadow: 0 0 20px rgba(124, 58, 237, 0.3); }
-    .roll-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-    .roll-btn.rolling { background: var(--warning); animation: pulse 1s infinite; }
-    .roll-btn.finished { background: var(--bg-card2); color: var(--text-muted); cursor: default; }
-    .roll-btn.finished:hover { transform: none; box-shadow: none; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
-    .status-badge { font-size: 0.65rem; padding: 0.15rem 0.6rem; border-radius: 12px; font-weight: 600; }
-    .status-badge.open { background: rgba(34, 197, 94, 0.15); color: #22c55e; }
-    .status-badge.rolling { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
-    .status-badge.closed { background: rgba(107, 114, 128, 0.15); color: #9ca3af; }
-    .show-deleted-btn { font-size: 0.78rem; color: var(--text-muted); cursor: pointer; text-decoration: underline; margin-top: 0.5rem; display: block; }
-    .roll-participant { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--border); transition: background 0.15s; }
-    .roll-participant:hover { background: var(--bg-card2); }
-    .roll-participant .player-name { font-weight: 500; flex: 1; }
-    .roll-participant .player-status { font-size: 0.75rem; color: var(--text-muted); margin: 0 0.75rem; }
-    .roll-participant .player-roll { font-size: 1.1rem; font-weight: 700; color: var(--accent-soft); min-width: 50px; text-align: center; }
-    .roll-participant.joined { background: var(--accent-glow); border-left: 2px solid var(--accent); }
-    .roll-participant.winner { background: rgba(34, 197, 94, 0.15); border-left: 2px solid #22c55e; }
-    .roll-participant.blocked { opacity: 0.5; border-left: 2px solid var(--danger); }
-    .roll-participant.not-attended { opacity: 0.4; border-left: 2px solid var(--text-muted); }
-    .join-btn { padding: 0.25rem 0.8rem; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-card2); color: var(--text); font-size: 0.75rem; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
-    .join-btn:hover { border-color: var(--accent); background: var(--accent-glow); }
-    .join-btn.joined { border-color: var(--accent); background: var(--accent-glow); color: var(--accent-soft); }
-    .join-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .roll-section-title { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 0.5rem 0 0.3rem 0; border-bottom: 1px solid var(--border); margin-bottom: 0.3rem; }
-    .roll-section-title .count { color: var(--accent-soft); font-weight: 600; }
-    .queue-toggle { display: flex; gap: 0.5rem; margin: 0.5rem 0; }
-    .queue-btn { padding: 0.3rem 1rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-muted); cursor: pointer; transition: all 0.15s; font-size: 0.8rem; }
-    .queue-btn:hover { border-color: var(--accent); }
-    .queue-btn.active { border-color: var(--accent); background: var(--accent-glow); color: var(--accent-soft); }
-    .queue-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .lucent-icon { width: 16px; height: 16px; vertical-align: middle; display: inline-block; margin-right: 2px; }
-    .lucent-icon-lg { width: 20px; height: 20px; vertical-align: middle; display: inline-block; margin-right: 2px; }
-    .btn-sm { padding: 0.3rem 0.8rem; font-size: 0.75rem; border-radius: 6px; }
-    .btn-sm:hover { transform: translateY(-1px); }
-    .attendance-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.5rem; margin-top: 0.75rem; max-height: 300px; overflow-y: auto; }
-    .attendance-player { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; font-size: 0.85rem; user-select: none; transition: all 0.15s; }
-    .attendance-player.present { border-color: var(--success); background: rgba(34,197,94,0.1); color: var(--success); }
-    .attendance-player .char-weapon-tag { font-size: 0.6rem; color: var(--text-muted); background: var(--bg-card2); padding: 0.05rem 0.4rem; border-radius: 10px; }
-    .attendance-actions { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
-    .attendance-actions .btn { font-size: 0.75rem; padding: 0.3rem 0.8rem; }
-    .roll-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
-    .roll-actions .btn { font-size: 0.8rem; padding: 0.35rem 0.9rem; }
-    .roll-modal { max-width: 560px; padding: 0; overflow: hidden; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; }
-    .roll-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 1.5rem 1rem; border-bottom: 1px solid var(--border); background: rgba(201,168,76,0.04); }
-    .roll-modal-item-info { display: flex; align-items: center; gap: 1rem; flex: 1; min-width: 0; }
-    .roll-modal-item-icon { width: 56px; height: 56px; border-radius: 12px; background: var(--bg-card2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; position: relative; }
-    .roll-modal-item-icon img { width: 100%; height: 100%; object-fit: cover; display: block; position: relative; z-index: 1; }
-    .roll-modal-item-icon.quality-epic { background: #1a0a2e; border-color: rgba(168, 85, 247, 0.3); }
-    .roll-modal-item-icon.quality-epic_ii { background: #1a0a2e; border-color: rgba(139, 92, 246, 0.4); }
-    .roll-modal-item-icon.quality-epic_ii::before { content: ''; position: absolute; inset: -40%; background: radial-gradient(ellipse at 60% 40%, rgba(180,80,255,0.55) 0%, transparent 65%), radial-gradient(ellipse at 30% 70%, rgba(120,40,220,0.4) 0%, transparent 60%); animation: epic-fog 4s ease-in-out infinite alternate; z-index: 0; pointer-events: none; }
-    .roll-modal-item-name { font-weight: 700; font-size: 1.15rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .roll-modal-item-detail { font-size: 0.85rem; color: var(--text-muted); margin-top: 3px; }
-    .roll-status-bar { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 1.5rem; background: var(--bg-card2); border-bottom: 1px solid var(--border); font-size: 0.85rem; color: var(--text-muted); }
-    .roll-status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-muted); flex-shrink: 0; }
-    .roll-status-dot.waiting { background: #888; }
-    .roll-status-dot.active { background: #22c55e; box-shadow: 0 0 8px #22c55e88; }
-    .roll-status-dot.rolling { background: #f59e0b; animation: pulse-dot 0.8s infinite; }
-    .roll-status-dot.done { background: #a78bfa; }
-    @keyframes pulse-dot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.4); } }
-    .roll-live-badge { margin-left: auto; font-size: 0.7rem; font-weight: 700; color: #22c55e; letter-spacing: 0.05em; animation: pulse-dot 1.5s infinite; }
-    .roll-queue-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-bottom: 1px solid var(--border); }
-    .roll-queue-tab { display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 1.25rem; background: none; border: none; border-bottom: 3px solid transparent; cursor: pointer; color: var(--text-muted); text-align: left; transition: all 0.15s; font-size: inherit; }
-    .roll-queue-tab:hover { background: var(--bg-card2); }
-    .roll-queue-tab.active { color: var(--text); border-bottom-color: var(--accent); background: rgba(201,168,76,0.05); }
-    .roll-queue-tab:disabled { opacity: 0.35; cursor: not-allowed; }
-    .queue-tab-icon { font-size: 1.3rem; flex-shrink: 0; color: var(--accent-soft); }
-    .queue-tab-title { font-size: 0.95rem; font-weight: 600; line-height: 1.3; }
-    .queue-tab-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
-    .roll-queue-tab.active .queue-tab-sub { color: var(--accent-soft); }
-    .roll-section-header { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1.5rem 0.5rem; }
-    .roll-section-label { font-size: 0.82rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
-    .roll-count-badge { font-size: 0.8rem; font-weight: 700; background: var(--accent-glow); color: var(--accent-soft); padding: 0.1rem 0.6rem; border-radius: 12px; min-width: 28px; text-align: center; }
-    .roll-players-list { min-height: 70px; max-height: 250px; overflow-y: auto; margin: 0.5rem 1rem 0.5rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card2); }
-    .roll-player-row { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 0.6rem; padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--border); font-size: 0.95rem; transition: background 0.1s; }
-    .roll-player-row:last-child { border-bottom: none; }
-    .roll-player-row:hover { background: rgba(255,255,255,0.03); }
-    .roll-player-row.winner-row { background: rgba(34,197,94,0.08); border-left: 3px solid #22c55e; }
-    .roll-player-row.joined-row { border-left: 3px solid var(--accent); }
-    .roll-player-name { font-weight: 500; color: var(--text); font-size: 0.95rem; }
-    .roll-player-you { font-size: 0.7rem; color: var(--text-muted); margin-left: 6px; }
-    .roll-player-status { font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; }
-    .roll-dice-result { font-size: 1.2rem; font-weight: 800; color: var(--accent-soft); min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
-    .roll-dice-result.winner-dice { color: #22c55e; }
-    .roll-dice-result.pending-dice { color: var(--text-muted); font-size: 1rem; font-weight: 400; }
-    .roll-empty-msg { padding: 1.2rem; text-align: center; font-size: 0.9rem; color: var(--text-muted); }
-    .roll-result-card { margin: 0.5rem 1rem; background: rgba(167,139,250,0.08); border: 1px solid rgba(167,139,250,0.25); border-radius: 12px; padding: 1rem 1.25rem; }
-    .roll-result-card.hidden { display: none; }
-    .roll-result-winner { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.6rem; }
-    .roll-trophy { font-size: 2rem; line-height: 1; color: #eab308; }
-    .roll-winner-name { font-size: 1.1rem; font-weight: 700; color: var(--accent-soft); }
-    .roll-winner-roll { font-size: 0.85rem; color: var(--text-muted); margin-top: 2px; }
-    .roll-results-breakdown { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.25rem; }
-    .roll-breakdown-chip { font-size: 0.8rem; padding: 0.2rem 0.7rem; border-radius: 20px; background: var(--bg-card2); border: 1px solid var(--border); color: var(--text-muted); }
-    .roll-breakdown-chip.winner-chip { background: rgba(167,139,250,0.15); border-color: rgba(167,139,250,0.4); color: var(--accent-soft); font-weight: 600; }
-    .roll-available-section { margin: 0.25rem 1rem 0.5rem; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-    .roll-available-summary { display: flex; align-items: center; justify-content: space-between; padding: 0.65rem 0.9rem; cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); background: var(--bg-card2); user-select: none; list-style: none; text-transform: uppercase; letter-spacing: 0.05em; }
-    .roll-available-summary::-webkit-details-marker { display: none; }
-    .roll-available-summary::after { content: '▾'; font-size: 0.85rem; margin-left: auto; margin-right: 0.25rem; color: var(--text-muted); }
-    details[open] .roll-available-summary::after { content: '▴'; }
-    .roll-available-list { max-height: 220px; overflow-y: auto; }
-    .roll-available-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.9rem; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
-    .roll-available-row:last-child { border-bottom: none; }
-    .roll-available-name { flex: 1; font-weight: 500; color: var(--text); }
-    .roll-available-reason { font-size: 0.78rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.3rem; }
-    .roll-available-reason.can-join { color: #22c55e; }
-    .roll-available-reason.blocked { color: var(--danger, #ef4444); }
-    .btn-add-to-roll { padding: 0.3rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card2); color: var(--text); font-size: 0.8rem; cursor: pointer; white-space: nowrap; transition: all 0.1s; }
-    .btn-add-to-roll:hover { border-color: var(--accent); background: var(--accent-glow); color: var(--accent-soft); }
-    .btn-remove-from-roll { padding: 0.2rem 0.55rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card2); color: var(--danger, #ef4444); font-size: 0.8rem; cursor: pointer; transition: all 0.1s; }
-    .btn-remove-from-roll:hover { border-color: var(--danger, #ef4444); background: rgba(239,68,68,0.1); }
-    .roll-footer { padding: 0.9rem 1.5rem; border-top: 1px solid var(--border); display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); }
-    .roll-footer-user-actions, .roll-footer-admin-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
-    .btn-roll-join, .btn-roll-leave, .btn-roll-start, .btn-roll-confirm { display: flex; align-items: center; gap: 0.45rem; padding: 0.5rem 1.1rem; border-radius: 10px; font-size: 0.9rem; font-weight: 600; cursor: pointer; border: 1px solid; transition: all 0.15s; }
-    .btn-roll-join { background: var(--accent-glow); border-color: var(--accent); color: var(--accent-soft); }
-    .btn-roll-join:hover:not(:disabled) { background: var(--accent); color: #fff; }
-    .btn-roll-leave { background: transparent; border-color: var(--border); color: var(--text-muted); }
-    .btn-roll-leave:hover:not(:disabled) { border-color: var(--danger, #ef4444); color: var(--danger, #ef4444); }
-    .btn-roll-start { background: #f59e0b22; border-color: #f59e0b; color: #f59e0b; }
-    .btn-roll-start:hover:not(:disabled) { background: #f59e0b; color: #000; }
-    .btn-roll-start:disabled { opacity: 0.35; cursor: not-allowed; }
-    .btn-roll-confirm { background: var(--accent-glow); border-color: var(--accent); color: var(--accent-soft); }
-    .btn-roll-confirm:hover:not(:disabled) { background: var(--accent); color: #fff; }
-    .btn-roll-join:disabled, .btn-roll-leave:disabled, .btn-roll-confirm:disabled { opacity: 0.35; cursor: not-allowed; }
-    @keyframes rolling-anim { 0% { transform: rotate(0deg) scale(1); } 25% { transform: rotate(-10deg) scale(1.1); } 75% { transform: rotate(10deg) scale(1.1); } 100% { transform: rotate(0deg) scale(1); } }
-    .dice-rolling { animation: rolling-anim 0.3s ease-in-out infinite; display: inline-block; }
-    .roll-modal-header .btn-close { font-size: 1.5rem; padding: 0.25rem 0.5rem; }
-    .attendance-badge { font-size: 0.6rem; padding: 0.1rem 0.5rem; border-radius: 10px; background: var(--bg-card2); color: var(--text-muted); border: 1px solid var(--border); display: inline-flex; align-items: center; gap: 3px; }
-    .attendance-badge.has-attendance { border-color: var(--success); color: var(--success); background: rgba(34,197,94,0.1); }
-    #modal-dialog .modal { max-width: 420px; }
-    #modal-dialog .modal-header h3 { font-size: 1.1rem; }
-    #dialog-message { font-size: 0.95rem; color: var(--text-muted); margin-bottom: 1.25rem; line-height: 1.6; white-space: pre-line; }
-    #dialog-message br { display: block; content: ''; margin: 0.25rem 0; }
-    .property-error { color: var(--danger, #ef4444); font-size: 0.8rem; margin-top: 0.3rem; display: none; }
+    /* ══════════════════════════════════════════════
+       РЕЙДЫ v2 · заявки → ролл → итоги · Liquid Glass
+       Цвета — только токены темы. Подложка предметов (--plate)
+       светлая на светлой теме, тёмная на «tl»: фото не затемняем.
+    ══════════════════════════════════════════════ */
+    @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+    [hidden] { display: none !important; }
+
+    :root { --plate: linear-gradient(145deg, #ffffff, #d9e4fa); }
+    [data-theme="tl"] { --plate: linear-gradient(145deg, #2a3656, #131b33); }
+    .raids { --title-a: #1e3a8a; --title-b: #38bdf8; }
+    [data-theme="tl"] .raids { --title-a: var(--text); --title-b: var(--accent-soft); }
+    :where(.raids, .modal-overlay) :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* ── Поверхности ── */
+    .glass { background: var(--glass-fill), color-mix(in srgb, var(--solid) 62%, transparent); border: 1px solid var(--glass-line); border-radius: var(--radius-lg); box-shadow: var(--glass-edge), var(--shadow-md); -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%); }
+    .tile { background: var(--glass-fill); border: 1px solid var(--glass-line); border-radius: var(--radius); box-shadow: var(--glass-edge), var(--shadow-sm); }
+
+    /* ── Шапка ── */
+    .r-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem 2rem; margin-bottom: 1.6rem; }
+    .r-title { font-family: var(--font-brand); font-weight: normal; font-size: clamp(2.8rem, 6vw, 4.6rem); line-height: 1; letter-spacing: 0.01em; background: linear-gradient(100deg, var(--title-a) 30%, var(--title-b) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .r-sub { margin-top: 0.6rem; color: var(--text-muted); min-height: 1.55em; }
+    .r-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+    .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 999px; background: var(--glass-fill); border: 1px solid var(--glass-line); box-shadow: var(--glass-edge); }
+    .seg button { position: relative; border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: 0.84rem; font-weight: 600; padding: 0.5rem 1rem; border-radius: 999px; cursor: pointer; transition: color 0.25s, background-color 0.3s var(--ease), box-shadow 0.3s; }
+    .seg button:hover { color: var(--text); }
+    .seg button[aria-pressed="true"] { color: var(--accent-text); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 84%, #fff), var(--accent)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.38), 0 8px 18px -10px var(--accent); }
+    .seg .cnt { margin-left: 0.4rem; opacity: 0.75; font-weight: 500; }
+
+    /* ── Выбор рейда ── */
+    .chips { display: flex; gap: 0.6rem; overflow-x: auto; padding: 0.3rem 0.2rem 0.9rem; margin: 0 -0.2rem 0.6rem; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { flex: none; display: grid; gap: 0.15rem; min-width: 150px; padding: 0.7rem 1rem; text-align: left; font: inherit; color: var(--text); cursor: pointer; transition: transform 0.4s var(--spring), border-color 0.3s, box-shadow 0.4s var(--ease), background-color 0.3s; }
+    .chip:hover { transform: translateY(-2px); border-color: rgba(var(--accent-rgb), 0.5); }
+    .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-glow); box-shadow: 0 0 0 3px var(--accent-glow), var(--shadow-sm); }
+    .chip b { font-size: 0.95rem; }
+    .chip small { color: var(--text-muted); font-size: 0.76rem; display: flex; align-items: center; gap: 0.4rem; }
+    .chip.del { opacity: 0.55; border-style: dashed; }
+
+    /* ── Hero ── */
+    .hero { position: relative; overflow: hidden; padding: 1.8rem 2rem 1.6rem; margin-bottom: 1.4rem; }
+    .hero::before, .hero::after { content: ''; position: absolute; z-index: -1; border-radius: 50%; filter: blur(46px); pointer-events: none; opacity: 0.55; }
+    .hero::before { width: 320px; height: 320px; right: -80px; top: -140px; background: radial-gradient(circle, rgba(var(--accent-rgb), 0.55), transparent 70%); animation: drift 16s ease-in-out infinite alternate; }
+    .hero::after { width: 260px; height: 260px; left: 10%; bottom: -150px; background: radial-gradient(circle, rgba(56, 189, 248, 0.45), transparent 70%); animation: drift 21s ease-in-out infinite alternate-reverse; }
+    @keyframes drift { to { transform: translate(-40px, 30px) scale(1.15); } }
+    .hero-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1.2rem; }
+    .hero h2 { font-size: clamp(1.6rem, 3.2vw, 2.2rem); }
+    .hero .note { margin-top: 0.35rem; color: var(--text-muted); max-width: 60ch; }
+    .meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+    .pill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.28rem 0.8rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: var(--bg-card2); border: 1px solid var(--border-soft); color: var(--text-muted); }
+    .pill.ok { background: var(--success-bg); color: var(--success); border-color: transparent; }
+    .pill.wait { background: var(--warning-bg); color: var(--warning); border-color: transparent; }
+    .pill.bad { background: var(--danger-bg); color: var(--danger); border-color: transparent; }
+    .pill.acc { background: var(--accent-glow); color: var(--accent-soft); border-color: transparent; }
+    .acts { display: flex; flex-wrap: wrap; gap: 0.55rem; justify-content: flex-end; }
+
+    .steps { display: flex; align-items: center; margin-top: 1.5rem; }
+    .step { flex: none; display: flex; align-items: center; gap: 0.6rem; color: var(--text-faint); font-size: 0.85rem; font-weight: 600; transition: color 0.4s; }
+    .step i { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 0.78rem; border: 1.5px solid var(--glass-line); background: var(--bg-card2); transition: background-color 0.5s var(--ease), border-color 0.4s, box-shadow 0.4s; }
+    .step.done { color: var(--text-muted); }
+    .step.done i { background: var(--accent); border-color: transparent; color: var(--accent-text); }
+    .step.now { color: var(--text); }
+    .step.now i { border-color: var(--accent); color: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-glow); animation: ping 2.4s ease-in-out infinite; }
+    @keyframes ping { 50% { box-shadow: 0 0 0 8px rgba(var(--accent-rgb), 0.06); } }
+    .bar { flex: 1; min-width: 20px; height: 2px; margin: 0 0.9rem; border-radius: 2px; background: var(--glass-line); position: relative; overflow: hidden; }
+    .bar::after { content: ''; position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform 0.9s var(--ease); }
+
+    /* ── Табы ── */
+    .tabs { margin: 0 0 1.4rem; }
+    .pane.fresh .it, .pane.fresh .tile.rise { animation: rise 0.5s var(--ease) both; animation-delay: calc(min(var(--i, 0), 14) * 35ms); }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+    /* ── Предметы ── */
+    .qi { position: relative; display: grid; place-items: center; flex: none; overflow: hidden; width: 46px; height: 46px; border-radius: 13px; background: var(--plate); border: 1.5px solid var(--glass-line); box-shadow: inset 0 1px 0 rgba(255,255,255,0.35); }
+    .qi img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
+    .qi.noimg::before { content: '?'; font-weight: 700; color: var(--text-faint); }
+    .q-epic .qi, .q-epic_ii .qi { border-color: rgba(168, 85, 247, 0.7); box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 0 18px -6px rgba(168, 85, 247, 0.75); }
+    .q-epic_iii .qi { border: 2px solid transparent; background: var(--plate) padding-box, conic-gradient(from var(--ang), #f59e0b, #ef4444 25%, #fde047 50%, #f59e0b 75%, #ef4444) border-box; animation: ring 3.2s linear infinite, glow 2.4s ease-in-out infinite; }
+    @keyframes ring { to { --ang: 360deg; } }
+    @keyframes glow { 0%, 100% { box-shadow: 0 0 12px -4px rgba(245,158,11,0.6); } 50% { box-shadow: 0 0 24px -3px rgba(245,158,11,0.95); } }
+
+    .it { display: flex; align-items: center; gap: 0.8rem; padding: 0.55rem 0.7rem 0.55rem 0.55rem; border-radius: 18px; background: var(--bg-card2); border: 1px solid var(--border-soft); transition: transform 0.4s var(--spring), border-color 0.3s, box-shadow 0.4s var(--ease), opacity 0.3s, background-color 0.3s; }
+    .it:hover { transform: translateY(-2px); border-color: rgba(var(--accent-rgb), 0.5); box-shadow: 0 14px 28px -16px rgba(var(--accent-rgb), 0.6); }
+    .it.off { opacity: 0.55; } .it.off:hover { transform: none; box-shadow: none; border-color: var(--border-soft); }
+    .it.me { border-color: rgba(var(--accent-rgb), 0.6); background: var(--accent-glow); }
+    .it.moved { animation: flash 0.7s var(--ease); }
+    @keyframes flash { 0% { background: var(--accent-glow); transform: scale(1.02); } 100% { transform: none; } }
+    .it-main { flex: 1; min-width: 0; display: grid; }
+    .it-name { font-weight: 600; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .it-sub { font-size: 0.76rem; color: var(--text-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.5rem; }
+    .prop { padding: 0.04rem 0.55rem; border-radius: 999px; background: var(--accent-glow); color: var(--accent-soft); font-size: 0.7rem; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.7rem; }
+    .it .acts { flex: none; gap: 0.35rem; flex-wrap: nowrap; }
+    .ibtn { width: 34px; height: 34px; display: grid; place-items: center; flex: none; border-radius: 11px; border: 1px solid var(--glass-line); background: var(--glass-fill); box-shadow: var(--glass-edge); color: var(--text-muted); cursor: pointer; transition: color 0.2s, border-color 0.2s, background-color 0.2s, transform 0.3s var(--spring); }
+    .ibtn:hover { color: var(--text); border-color: rgba(var(--accent-rgb), 0.55); background: var(--accent-glow); transform: translateY(-1px); }
+    .ibtn.add { color: var(--accent-soft); }
+    .ibtn.danger:hover { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
+    .ibtn:disabled { opacity: 0.35; pointer-events: none; }
+    .ic { width: 17px; height: 17px; flex: none; }
+    .num { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 10px; font-weight: 700; font-size: 0.85rem; color: var(--accent-text); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 84%, #fff), var(--accent)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.38); }
+    .grip { color: var(--text-faint); cursor: grab; display: grid; place-items: center; width: 18px; flex: none; }
+    .prio .it[draggable="true"] { cursor: grab; }
+    .it.dragging { opacity: 0.4; }
+    .it.over-top { box-shadow: 0 -3px 0 0 var(--accent); }
+    .it.over-bot { box-shadow: 0 3px 0 0 var(--accent); }
+
+    /* ── Редактор заявки ── */
+    .ed { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+    .ed > section { padding: 1.3rem; }
+    .prio { position: sticky; top: 96px; }
+    .col-h { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.9rem; }
+    .col-h h3 { font-size: 1.05rem; }
+    .col-h small { color: var(--text-muted); }
+    .stack { display: grid; gap: 0.55rem; }
+    .empty { display: grid; place-items: center; gap: 0.4rem; padding: 2rem 1rem; text-align: center; color: var(--text-muted); border: 1.5px dashed var(--glass-line); border-radius: var(--radius); }
+    .more { margin-top: 0.9rem; border-top: 1px solid var(--border-soft); padding-top: 0.7rem; }
+    .more summary { cursor: pointer; color: var(--text-muted); font-size: 0.85rem; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 0.4rem; }
+    .more summary::-webkit-details-marker { display: none; }
+    .more summary::before { content: '▸'; transition: transform 0.3s var(--ease); display: inline-block; }
+    .more[open] summary::before { transform: rotate(90deg); }
+    .more .stack { margin-top: 0.7rem; }
+    .why { color: var(--danger); font-size: 0.74rem; display: inline-flex; gap: 0.25rem; align-items: center; }
+    .banner { display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 1rem; margin-bottom: 1rem; border-radius: var(--radius-sm); background: var(--warning-bg); color: var(--warning); font-size: 0.88rem; font-weight: 600; }
+    .who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; margin-bottom: 1rem; }
+    .who select { width: auto; min-width: 220px; }
+    .ready-bar { position: sticky; bottom: 14px; z-index: 20; margin-top: 1.3rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 1.2rem; padding: 0.85rem 1rem 0.85rem 1.4rem; border-radius: 22px; }
+    .ready-bar .st { display: grid; line-height: 1.3; }
+    .ready-bar .st b { font-size: 0.95rem; }
+    .ready-bar .st small { color: var(--text-muted); }
+    .ready-bar.is-ready { border-color: rgba(13,154,104,0.5); }
+    .btn .ic { width: 16px; height: 16px; }
+
+    /* ── Участники ── */
+    .progress { height: 8px; border-radius: 999px; background: var(--bg-card2); overflow: hidden; margin: 0.7rem 0 1.2rem; }
+    .progress i { display: block; height: 100%; width: var(--w, 0%); border-radius: inherit; background: linear-gradient(90deg, var(--accent), #38bdf8); transition: width 0.9s var(--ease); }
+    .av { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 14px; font-weight: 700; color: var(--accent-text); background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4); }
+
+    /* ── Итоги ── */
+    .sumrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.8rem; margin-bottom: 1.4rem; }
+    .sum { padding: 1rem 1.2rem; }
+    .sum b { display: block; font-size: 1.9rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .sum span { color: var(--text-muted); font-size: 0.82rem; }
+    .win { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; font-weight: 700; color: var(--success); }
+    .win.none { color: var(--text-faint); font-weight: 500; }
+    .rank { display: grid; gap: 0.5rem; }
+    .rrow { border-radius: 18px; background: var(--bg-card2); border: 1px solid var(--border-soft); transition: border-color 0.3s, background-color 0.3s; }
+    .rrow[open] { border-color: rgba(var(--accent-rgb), 0.4); }
+    .rrow.me { border-color: rgba(var(--accent-rgb), 0.6); background: var(--accent-glow); }
+    .rrow summary { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto minmax(0, 1.1fr); align-items: center; gap: 0.9rem; padding: 0.6rem 0.9rem; cursor: pointer; list-style: none; }
+    .rrow summary::-webkit-details-marker { display: none; }
+    .place { font-weight: 800; color: var(--text-faint); font-variant-numeric: tabular-nums; text-align: center; }
+    .rrow:nth-child(-n+3) .place { color: var(--accent-soft); }
+    .rname { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rollnum { font-size: 1.35rem; font-weight: 800; min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; color: var(--accent-soft); }
+    .tb { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; margin-left: 0.4rem; }
+    .rget { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+    .rget .qi { width: 34px; height: 34px; border-radius: 10px; }
+    .rget span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.88rem; }
+    .trace { padding: 0.2rem 1rem 0.9rem 4rem; display: grid; gap: 0.35rem; font-size: 0.84rem; }
+    .trace li { list-style: none; display: flex; align-items: center; gap: 0.6rem; color: var(--text-muted); }
+    .trace .o { font-weight: 700; font-size: 0.78rem; }
+    .o.won { color: var(--success); } .o.locked, .o.taken { color: var(--danger); } .o.annulled { color: var(--text-faint); }
+    .winner-card { animation: pop 0.7s var(--spring) both; }
+    @keyframes pop { from { transform: scale(0.9); opacity: 0; } }
+    .skeleton-box { height: 220px; border-radius: var(--radius); background: var(--bg-card2); animation: shimmer 1.4s ease-in-out infinite; }
+    @keyframes shimmer { 50% { opacity: 0.5; } }
+
+    /* ── Модалки ── */
+    .modal.wide { max-width: 640px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.2rem; }
+    .modal-head h3 { font-size: 1.2rem; }
+    .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.45rem; max-height: 300px; overflow-y: auto; padding: 0.2rem; }
+    .pp { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.7rem; border-radius: 13px; cursor: pointer; user-select: none; font-size: 0.88rem; border: 1px solid var(--glass-line); background: var(--bg-card2); transition: border-color 0.2s, background-color 0.2s, transform 0.3s var(--spring); }
+    .pp:hover { transform: translateY(-1px); }
+    .pp.on { border-color: var(--accent); background: var(--accent-glow); color: var(--accent-soft); font-weight: 600; }
+    .pp .ic { opacity: 0; transition: opacity 0.2s; } .pp.on .ic { opacity: 1; }
+    .row-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.7rem 0; align-items: center; }
+    .row-tools input { flex: 1; min-width: 140px; }
+    .picker { max-height: 280px; overflow-y: auto; display: grid; gap: 0.4rem; margin-top: 0.7rem; padding: 0.2rem; }
+    .picker .it { cursor: pointer; padding: 0.4rem 0.6rem 0.4rem 0.4rem; }
+    .picker .it.sel { border-color: var(--accent); background: var(--accent-glow); }
+    .picker .qi { width: 38px; height: 38px; border-radius: 11px; }
+    .props { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+    .props button { font: inherit; font-size: 0.82rem; padding: 0.35rem 0.8rem; border-radius: 999px; border: 1px solid var(--glass-line); background: var(--bg-card2); color: var(--text); cursor: pointer; transition: all 0.2s; }
+    .props button:hover { border-color: var(--accent); }
+    .props button.on { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+    .lbl { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin: 1rem 0 0.3rem; font-weight: 600; }
+    .err { color: var(--danger); font-size: 0.85rem; min-height: 1.2em; margin-top: 0.6rem; }
+    .foot { display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1.3rem; flex-wrap: wrap; }
+    .ask { max-width: 440px; } .ask p { color: var(--text-muted); white-space: pre-line; line-height: 1.6; }
+
+    /* ── Адаптив ── */
+    @media (max-width: 900px) { .ed { grid-template-columns: 1fr; } .prio { position: static; } .hero { padding: 1.4rem 1.2rem; } .acts { justify-content: flex-start; } }
+    @media (max-width: 640px) {
+      .step span { display: none; } .grid { grid-template-columns: 1fr; }
+      .rrow summary { grid-template-columns: 30px minmax(0, 1fr) auto; } .rrow summary .rget { grid-column: 2 / -1; }
+      .trace { padding-left: 1rem; } .ready-bar { bottom: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; } }
   </style>
 </head>
 <body>
 
 <nav class="navbar" id="main-nav"></nav>
-  <script src="/js/boot.js"></script>
+<script src="/js/boot.js"></script>
 
-<main class="container">
-  <div class="page-header">
-    <h2>Рейды</h2>
-    <div class="flex gap-1">
-      <button class="btn btn-primary hidden" id="btn-new-raid">+ Новый рейд</button>
-    </div>
-  </div>
-  <div class="raids-layout">
+<main class="container raids">
+  <header class="r-head">
     <div>
-      <div id="raids-list"><div class="text-muted">Загрузка...</div></div>
-      <span class="show-deleted-btn hidden" id="btn-show-deleted" data-role="admin">Показать удалённые</span>
+      <h1 class="r-title">Рейды</h1>
+      <p class="r-sub" id="sub">Загружаем…</p>
     </div>
-    <div id="raid-detail">
-      <div class="empty-raid"><div style="font-size:2rem">—</div><div class="mt-1">Выбери рейд слева</div></div>
+    <div class="r-tools">
+      <div class="seg" id="seg-view" role="group" aria-label="Раздел">
+        <button data-view="active" aria-pressed="true">Активные<span class="cnt" id="cnt-active"></span></button>
+        <button data-view="archive" aria-pressed="false">Архив<span class="cnt" id="cnt-archive"></span></button>
+      </div>
+      <button class="btn btn-primary" id="btn-new" hidden></button>
     </div>
-  </div>
+  </header>
+
+  <div class="chips" id="chips"></div>
+  <div id="detail"><div class="skeleton-box"></div></div>
 </main>
 
-<!-- Модальные окна -->
-<div class="modal-overlay hidden" id="modal-raid">
-  <div class="modal">
-    <div class="modal-header"><h3 id="modal-raid-title">Новый рейд</h3><button class="btn-close" onclick="closeModal('modal-raid')"><i class="fa-solid fa-xmark"></i></button></div>
-    <div class="form-group"><label>Дата *</label><input type="date" id="raid-date" /></div>
-    <div class="form-group"><label>Заметки</label><textarea id="raid-notes" rows="2"></textarea></div>
-    <div id="raid-error" class="text-danger mt-1" style="display:none;font-size:0.85rem"></div>
-    <div class="flex gap-1 mt-3">
-      <button class="btn btn-primary" id="btn-create-raid">Создать</button>
-      <button class="btn btn-ghost" onclick="closeModal('modal-raid')">Отмена</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay hidden" id="modal-try">
-  <div class="modal">
-    <div class="modal-header"><h3>Добавить трай</h3><button class="btn-close" onclick="closeModal('modal-try')"><i class="fa-solid fa-xmark"></i></button></div>
-    <div class="form-group"><label>Босс</label><select id="try-boss-select"><option value="">— без босса —</option></select></div>
-    <div id="try-error" class="text-danger mt-1" style="display:none;font-size:0.85rem"></div>
-    <div class="flex gap-1 mt-3">
-      <button class="btn btn-primary" id="btn-create-try">Добавить</button>
-      <button class="btn btn-ghost" onclick="closeModal('modal-try')">Отмена</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay hidden" id="modal-drop">
-  <div class="modal">
-    <div class="modal-header"><h3>Добавить дроп</h3><button class="btn-close" onclick="closeModal('modal-drop')"><i class="fa-solid fa-xmark"></i></button></div>
-    <div class="section-title">Предмет</div>
-    <input type="text" id="item-search" placeholder="Поиск предмета..." />
-    <div id="item-search-results" class="item-search-results"></div>
-    <div class="section-title">Особенность предмета</div>
-    <div id="property-select-grid" class="property-select-grid"></div>
-    <div id="property-error" class="property-error">Выберите особенность предмета</div>
-    <div class="section-title">Цена в Lucent (текущая)</div>
-    <input type="number" id="drop-lucent" placeholder="0" min="0" />
-    <div id="drop-error" class="text-danger mt-1" style="display:none;font-size:0.85rem"></div>
-    <div class="flex gap-1 mt-3">
-      <button class="btn btn-primary" id="btn-save-drop">Добавить дроп</button>
-      <button class="btn btn-ghost" onclick="closeModal('modal-drop')">Отмена</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay hidden" id="modal-roll">
-  <div class="modal roll-modal">
-    <div class="roll-modal-header">
-      <div class="roll-modal-item-info">
-        <div class="roll-modal-item-icon" id="roll-item-icon-container">
-          <img loading="lazy" decoding="async" id="roll-item-img" src="" alt="" style="display:none;" />
-          <span id="roll-item-icon-fallback" style="font-size:1.8rem;"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span>
-        </div>
-        <div>
-          <div class="roll-modal-item-name" id="roll-item-name">—</div>
-          <div class="roll-modal-item-detail" id="roll-item-detail">—</div>
-        </div>
-      </div>
-      <button class="btn-close" onclick="closeRollModal()"><i class="fa-solid fa-xmark"></i></button>
-    </div>
-    <div id="roll-status-bar" class="roll-status-bar">
-      <span class="roll-status-dot" id="roll-status-dot"></span>
-      <span id="roll-status-text">Ожидание участников</span>
-      <span class="roll-live-badge" id="roll-live-badge" style="display:none;">● LIVE</span>
-    </div>
-    <div class="roll-queue-tabs" id="queue-tabs">
-      <button class="roll-queue-tab active" data-queue="main" id="queue-main">
-        <span class="queue-tab-icon"><i class="fa-solid fa-crosshairs"></i></span>
-        <div><div class="queue-tab-title">Основная</div><div class="queue-tab-sub">Желаемый лут + спек</div></div>
-      </button>
-      <button class="roll-queue-tab" data-queue="open" id="queue-open">
-        <span class="queue-tab-icon"><i class="fa-solid fa-dice"></i></span>
-        <div><div class="queue-tab-title">Дополнительная</div><div class="queue-tab-sub">Только спек</div></div>
-      </button>
-    </div>
-    <div class="roll-section-header">
-      <span class="roll-section-label">Участники ролла</span>
-      <span class="roll-count-badge" id="roll-players-count">0</span>
-    </div>
-    <div id="roll-players-list" class="roll-players-list"><div class="roll-empty-msg">Пока никто не присоединился</div></div>
-    <div id="roll-result-card" class="roll-result-card hidden">
-      <div class="roll-result-winner">
-        <span class="roll-trophy"><i class="fa-solid fa-trophy"></i></span>
-        <div><div class="roll-winner-name" id="roll-winner-name">—</div><div class="roll-winner-roll" id="roll-winner-roll">Бросок: —</div></div>
-      </div>
-      <div class="roll-results-breakdown" id="roll-results-breakdown"></div>
-    </div>
-    <details class="roll-available-section" id="roll-available-section">
-      <summary class="roll-available-summary"><span>Могут участвовать</span><span class="roll-count-badge" id="roll-available-count">0</span></summary>
-      <div id="roll-available-list" class="roll-available-list"></div>
-    </details>
-    <div class="roll-footer">
-      <div class="roll-footer-user-actions">
-        <button class="btn-roll-join" id="btn-join-roll"><i class="ti ti-user-plus"></i> Присоединиться</button>
-        <button class="btn-roll-leave" id="btn-leave-roll"><i class="ti ti-door-exit"></i> Выйти</button>
-        <button class="btn-roll-confirm" id="btn-confirm-roll" style="display:none;"><i class="ti ti-check"></i> Зафиксировать</button>
-      </div>
-      <div class="roll-footer-admin-actions" id="roll-admin-actions" style="display:none;">
-        <button class="btn-roll-start" id="btn-start-roll" disabled><i class="ti ti-dice"></i> Запустить ролл</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay hidden" id="modal-attendance">
-  <div class="modal">
-    <div class="modal-header"><h3>Участие в трае</h3><button class="btn-close" onclick="closeModal('modal-attendance')"><i class="fa-solid fa-xmark"></i></button></div>
-    <p class="text-muted" style="font-size:0.85rem;margin-bottom:0.75rem">Отметь кто участвовал в этом трае.</p>
-    <div class="attendance-actions">
-      <button class="btn btn-primary btn-sm" id="btn-attendance-all">Выбрать всех</button>
-      <button class="btn btn-ghost btn-sm" id="btn-attendance-copy">Скопировать с прошлого трая</button>
-    </div>
-    <div id="attendance-grid" class="attendance-grid"></div>
-    <div class="flex gap-1 mt-3">
-      <button class="btn btn-primary" id="btn-save-attendance">Сохранить участие</button>
-      <button class="btn btn-ghost" onclick="closeModal('modal-attendance')">Отмена</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay hidden" id="modal-close-raid">
-  <div class="modal">
-    <div class="modal-header"><h3>Закрыть рейд</h3><button class="btn-close" onclick="closeModal('modal-close-raid')"><i class="fa-solid fa-xmark"></i></button></div>
-    <p class="text-muted" style="font-size:0.85rem;margin-bottom:0.75rem">Закрыть рейд и зафиксировать все траи?</p>
-    <div class="flex gap-1 mt-3">
-      <button class="btn btn-primary" id="btn-confirm-close">Закрыть рейд</button>
-      <button class="btn btn-ghost" onclick="closeModal('modal-close-raid')">Отмена</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay hidden" id="modal-dialog">
-  <div class="modal" style="max-width:420px;">
-    <div class="modal-header"><h3 id="dialog-title">Подтверждение</h3><button class="btn-close" onclick="closeDialog()"><i class="fa-solid fa-xmark"></i></button></div>
-    <div id="dialog-message" style="font-size:0.95rem;color:var(--text-muted);margin-bottom:1.25rem;line-height:1.5;">Вы уверены?</div>
-    <div class="flex gap-1" style="justify-content:flex-end;">
-      <button class="btn btn-ghost" id="dialog-cancel">Отмена</button>
-      <button class="btn btn-primary" id="dialog-confirm">Подтвердить</button>
-    </div>
-  </div>
-</div>
+<div class="modal-overlay" id="ov"><div class="modal" id="ov-box"></div></div>
+<div class="modal-overlay" id="ask" style="z-index:210"><div class="modal ask">
+  <div class="modal-head"><h3 id="ask-t"></h3></div>
+  <p id="ask-m"></p>
+  <div class="foot"><button class="btn btn-ghost" id="ask-no">Отмена</button><button class="btn btn-primary" id="ask-yes">Да</button></div>
+</div></div>
 
 <script type="module">
-  document.addEventListener('contextmenu', function(e) {
-    if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'SELECT') { e.preventDefault(); return false; }
-  });
-  document.addEventListener('keydown', function(e) {
-    if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i')) || (e.ctrlKey && e.key === 'u') || (e.ctrlKey && e.key === 's')) { e.preventDefault(); return false; }
-  });
-
   import { initNavbar } from "../js/modules/navbar.js";
-  import { initAuth, authReady, canWrite, isAdmin, currentUser, currentRole, isGuildLeader } from "../js/modules/auth.js";
-  import { getRaids, createRaid, updateRaid, softDeleteRaid, restoreRaid, hardDeleteRaid, getRaidTries, addTry, deleteTry, getTryDrops, addDrop, deleteDrop, closeRaid, updateRaidStatus, updateDropWinner, updateTryAttendance } from "../js/modules/raids.js";
+  import { initAuth, authReady, currentUser, isAdmin, canManageRaids } from "../js/modules/auth.js";
+  import {
+    getBids, getRaidTries, getTryDrops, createRaid, updateRaid, setParticipants, addRaidDrops, removeRaidDrop,
+    saveBid, closeRegistration, commitRoll, revertRoll, setArchived, softDeleteRaid, restoreRaid, hardDeleteRaid,
+    raidRef, bidsCol, resultRef,
+  } from "../js/modules/raids.js";
+  import { rollOrder, distribute, isSlotLocked, capOf } from "../js/modules/loot-engine.js";
   import { getBosses } from "../js/modules/bosses.js";
   import { getItems } from "../js/modules/items.js";
-  import { setItemImage } from "../js/modules/images.js";
-  import { SLOTS, WEAPONS } from "../js/constants.js";
-  import { collection, getDocs, query, orderBy, where, doc, getDoc, onSnapshot, updateDoc as firestoreUpdate } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { SLOTS } from "../js/constants.js";
+  import { collection, getDocs, query, orderBy, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import { db } from "../js/firebase.js";
 
   initNavbar();
   await initAuth();
   await authReady;
+  if (!currentUser) { location.href = "/pages/login.html"; throw new Error("redirect"); }
 
-  if (!currentUser) {
-    window.location.href = '/pages/login.html';
-    throw new Error('Redirect to login');
-  }
+  const manage = canManageRaids();   // админ / глава гильдии / модератор
+  const admin  = isAdmin();
 
-  // ============================================================
-  // ДИАЛОГ
-  // ============================================================
-  let dialogResolve = null;
-
-  function openDialog(title, message, confirmText = 'Подтвердить', cancelText = 'Отмена') {
-    return new Promise((resolve) => {
-      const modal = document.getElementById('modal-dialog');
-      document.getElementById('dialog-title').textContent = title;
-      document.getElementById('dialog-message').textContent = message;
-      document.getElementById('dialog-confirm').textContent = confirmText;
-      const cancelBtn = document.getElementById('dialog-cancel');
-      if (cancelText) {
-        cancelBtn.style.display = '';
-        cancelBtn.textContent = cancelText;
-      } else {
-        cancelBtn.style.display = 'none';
-      }
-      dialogResolve = resolve;
-      modal.classList.remove('hidden');
-      modal.classList.add('open');
-    });
-  }
-
-  function closeDialog() {
-    const modal = document.getElementById('modal-dialog');
-    modal.classList.remove('open');
-    modal.classList.add('hidden');
-    if (dialogResolve) {
-      const resolve = dialogResolve;
-      dialogResolve = null;
-      resolve(false);
-    }
-  }
-  window.closeDialog = closeDialog;
-
-  document.getElementById('dialog-confirm')?.addEventListener('click', () => {
-    const modal = document.getElementById('modal-dialog');
-    modal.classList.remove('open');
-    modal.classList.add('hidden');
-    if (dialogResolve) { dialogResolve(true); dialogResolve = null; }
-  });
-  document.getElementById('dialog-cancel')?.addEventListener('click', closeDialog);
-  document.getElementById('modal-dialog')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeDialog(); });
-
-  // ============================================================
-  // СОСТОЯНИЕ
-  // ============================================================
-  let allRaids = [], allCharacters = [], allBosses = [], allItems = [];
-  let activeRaid = null;
-  let showDeleted = false;
-  let editingRaidId = null;
-  let currentDropRaidId = null, currentDropTryId = null, currentDropBossId = null;
-  let selectedItem = null, selectedProperty = null;
-  let attendedPlayerIds = [];
-  let rollUnsubscribe = null;
-  let raidUnsubscribe = null;
-  let currentEditingTryId = null;
-  let tryAttendanceCache = {};
-  let lockSettings = { raids_to_unlock: 999, max_misses: 0 };
-  let rollHasResults = false;
-  let availablePlayersLoaded = false;
-  let joinRollInProgress = false;
-
-  let rollState = {
-    dropId: null, raidId: null, tryId: null,
-    itemName: '', itemDetail: '', itemSlot: null, itemId: null, itemQuality: null,
-    participants: [], isRolling: false, isFinished: false, winner: null,
-    currentUserId: null, currentPlayerId: null,
-    queue: 'main', rollResults: null, hasPendingWinner: false, animationTimer: null,
+  // ═══════════════ утилиты ═══════════════
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const P = {
+    plus: "M12 5v14M5 12h14", x: "M18 6L6 18M6 6l12 12", up: "M18 15l-6-6-6 6", down: "M6 9l6 6 6-6",
+    eyeoff: "M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.1A9.8 9.8 0 0112 5c5 0 9 4.5 10 7a13 13 0 01-3.2 4.2M6.6 6.6C4.4 8 2.8 10.2 2 12c1 2.5 5 7 10 7 1.5 0 2.9-.4 4.1-1",
+    eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z",
+    lock: "M5 11h14v10H5zM8 11V7a4 4 0 018 0v4", check: "M20 6L9 17l-5-5",
+    dice: "M7 3h10a4 4 0 014 4v10a4 4 0 01-4 4H7a4 4 0 01-4-4V7a4 4 0 014-4zM8.5 8.5h.01M15.5 15.5h.01M12 12h.01",
+    users: "M17 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M10 11a4 4 0 100-8 4 4 0 000 8zM21 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8",
+    archive: "M3 4h18v4H3zM5 8v12h14V8M10 12h4", undo: "M3 7v6h6M3.5 13A9 9 0 1112 21",
+    trash: "M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14", search: "M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3",
+    trophy: "M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3",
+    grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01", pencil: "M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z",
+    refresh: "M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5", play: "M7 4l13 8-13 8z",
   };
+  const ic = (n, c = "") => `<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+  const slotLabel = (s) => SLOTS.find((x) => x.id === s)?.label || s || "—";
+  const fmtDate = (s) => s ? new Date(s + "T00:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }) : "—";
+  const fmtShort = (s) => s ? new Date(s + "T00:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "short" }) : "—";
+  const plural = (n, a, b, c) => { const m = Math.abs(n) % 100, d = m % 10; return `${n} ${m > 10 && m < 20 ? c : d > 1 && d < 5 ? b : d === 1 ? a : c}`; };
+  const uid = () => crypto.randomUUID().slice(0, 8);
+  const rid = (fn) => { let q = 0; return (...a) => { cancelAnimationFrame(q); q = requestAnimationFrame(() => fn(...a)); }; };
 
-  // ============================================================
-  // КЭШ ПОБЕД
-  // ============================================================
-  let playerWinsCache = new Map();
-  let playerWinsInRaidCache = new Map();
-  let playerWinsCacheRaidId = null;
-  let winsPreloadPromise = null;
-  let preloadAbortId = 0;
-  let globalWinsIndex = null;
-  let globalWinsIndexPromise = null;
-
-  function patchWinIntoCaches(win) {
-    if (globalWinsIndex) {
-      if (!globalWinsIndex.has(win.player_id)) globalWinsIndex.set(win.player_id, []);
-      globalWinsIndex.get(win.player_id).push({
-        raid_id: win.raid_id,
-        item_id: win.item_id,
-        item_name: win.item_name,
-        item_slot: win.item_slot,
-        roll_type: win.roll_type || 'main',
-        won_at: win.won_at || null,
-      });
-    }
-    if (playerWinsCache.has(win.player_id)) {
-      playerWinsCache.get(win.player_id).push(win);
-    }
-    if (playerWinsCacheRaidId === win.raid_id && playerWinsInRaidCache.has(win.player_id)) {
-      playerWinsInRaidCache.get(win.player_id).push(win);
-    }
+  function toast(msg, type = "success") {
+    const t = document.createElement("div");
+    t.className = `toast ${type}`; t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3200);
   }
 
-  async function buildGlobalWinsIndex() {
-    const index = new Map();
-    const raids = await getRaids();
-    await Promise.all(raids.filter(r => !r.deleted).map(async (raid) => {
-      const tries = await getRaidTries(raid.id);
-      const dropsPerTry = await Promise.all(tries.map(t => getTryDrops(raid.id, t.id)));
-      dropsPerTry.forEach(drops => {
-        drops.forEach(drop => {
-          if (!drop.winner_player_id) return;
-          if (!index.has(drop.winner_player_id)) index.set(drop.winner_player_id, []);
-          index.get(drop.winner_player_id).push({
-            raid_id: raid.id,
-            item_id: drop.item_id,
-            item_name: drop.item_name,
-            item_slot: drop.item_slot,
-            roll_type: drop.roll_type || 'main',
-            won_at: drop.updated_at || null,
-          });
-        });
-      });
-    }));
-    return index;
+  // Модалка-форма и подтверждение
+  const ov = $("#ov"), ovBox = $("#ov-box"), askEl = $("#ask");
+  const openSheet = (html, cls = "") => { ovBox.className = "modal " + cls; ovBox.innerHTML = html; ov.classList.add("open"); };
+  const closeSheet = () => { ov.classList.remove("open"); };
+  ov.addEventListener("pointerdown", (e) => { if (e.target === ov) closeSheet(); });
+  let askDone = null;
+  const ask = (title, text, yes = "Подтвердить", danger = false) => new Promise((res) => {
+    $("#ask-t").textContent = title; $("#ask-m").textContent = text;
+    const y = $("#ask-yes"); y.textContent = yes; y.className = "btn " + (danger ? "btn-danger" : "btn-primary");
+    askDone = res; askEl.classList.add("open");
+  });
+  const endAsk = (v) => { askEl.classList.remove("open"); askDone?.(v); askDone = null; };
+  $("#ask-yes").onclick = () => endAsk(true);
+  $("#ask-no").onclick = () => endAsk(false);
+  askEl.addEventListener("pointerdown", (e) => { if (e.target === askEl) endAsk(false); });
+  document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; askEl.classList.contains("open") ? endAsk(false) : closeSheet(); });
+
+  // ═══════════════ состояние ═══════════════
+  let dragId = null;
+  const S = {
+    raids: [], chars: [], items: new Map(), bosses: [],
+    view: "active", showDeleted: false,
+    raid: null, bids: {}, drafts: {}, result: null, legacy: null,
+    tab: "", editChar: null, justRolled: false, saving: "", busy: false, ready: false, painted: null, paneKey: "", lastPhase: {}, flash: "",
+  };
+  let unsubs = [];
+
+  const isApproved = (c) => c.status === "approved" || c.approved === true;
+  const charById = (id) => S.chars.find((c) => c.id === id);
+  const isLegacy = (r) => r.version !== 2;
+  const isArchived = (r) => isLegacy(r) || !!r.archived;
+  const myChars = () => S.chars.filter((c) => c.user_id === currentUser.uid);
+  const participants = () => (S.raid?.participant_ids || []).map(charById).filter(Boolean);
+  const myParticipants = () => participants().filter((c) => c.user_id === currentUser.uid);
+  const dropsOf = () => S.raid?.drops || [];
+  const dropMap = () => new Map(dropsOf().map((d) => [d.id, d]));
+  const itemImg = (itemId) => S.items.get(itemId)?.image || "";
+
+  async function loadChars() {
+    const snap = await getDocs(query(collection(db, "characters"), orderBy("name")));
+    S.chars = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   }
 
-  function getGlobalWinsIndex() {
-    if (!globalWinsIndexPromise) {
-      globalWinsIndexPromise = buildGlobalWinsIndex().then(index => {
-        globalWinsIndex = index;
-        return index;
-      });
+  // ═══════════════ заявка (черновик с автосохранением) ═══════════════
+  function draft(cid) {
+    if (!S.drafts[cid]) {
+      const b = S.bids[cid] || {};
+      S.drafts[cid] = { priorities: [...(b.priorities || [])], hidden: [...(b.hidden || [])], ready: !!b.ready, dirty: false, timer: 0 };
     }
-    return globalWinsIndexPromise;
+    return S.drafts[cid];
   }
-
-  async function getPlayerWinsCached(playerId) {
-    if (playerWinsCacheRaidId !== activeRaid?.id) {
-      playerWinsCache.clear();
-      playerWinsInRaidCache.clear();
-      playerWinsCacheRaidId = activeRaid?.id || null;
-    }
-    if (playerWinsCache.has(playerId)) return playerWinsCache.get(playerId);
-    const wins = await getPlayerWins(playerId);
-    playerWinsCache.set(playerId, wins);
-    return wins;
+  function applyBid(cid, data) {
+    S.bids[cid] = data || {};
+    const d = S.drafts[cid];
+    if (d && !d.dirty) { d.priorities = [...(data?.priorities || [])]; d.hidden = [...(data?.hidden || [])]; d.ready = !!data?.ready; }
   }
-
-  async function getPlayerWinsInCurrentRaidCached(playerId) {
-    if (playerWinsInRaidCache.has(playerId)) return playerWinsInRaidCache.get(playerId);
-    const wins = await getPlayerWinsInCurrentRaid(playerId);
-    playerWinsInRaidCache.set(playerId, wins);
-    return wins;
-  }
-
-  async function preloadWinsForAttendees() {
-    const myAbortId = ++preloadAbortId;
-    const approved = allCharacters.filter(c =>
-      (c.status === 'approved' || c.approved === true) && attendedPlayerIds.includes(c.id)
-    );
-    const BATCH_SIZE = 10;
-    for (let i = 0; i < approved.length; i += BATCH_SIZE) {
-      if (preloadAbortId !== myAbortId) return;
-      const batch = approved.slice(i, i + BATCH_SIZE);
-      await Promise.allSettled(batch.map(c => Promise.all([
-        getPlayerWinsCached(c.id),
-        getPlayerWinsInCurrentRaidCached(c.id)
-      ])));
-    }
-  }
-
-  async function getPlayerWins(playerId) {
-    const wins = [];
+  async function flush(cid) {
+    const d = S.drafts[cid]; if (!d || !S.raid) return;
+    clearTimeout(d.timer);
     try {
-      const historyRef = collection(db, 'loot_history');
-      const q = query(historyRef, where('player_id', '==', playerId), where('raid_deleted', '==', false));
-      const snap = await getDocs(q);
-      wins.push(...snap.docs.map(d => d.data()));
-    } catch (e) { console.warn('Ошибка истории:', e); }
-    try {
-      const index = await getGlobalWinsIndex();
-      wins.push(...(index.get(playerId) || []));
-   } catch (e) { console.warn('Ошибка индекса:', e); }
-    const unique = [];
-    const seen = new Set();
-    for (const w of wins) {
-      const key = `${w.raid_id || ''}_${w.item_id || ''}`;
-      if (!seen.has(key)) { seen.add(key); unique.push(w); }
-    }
-    return unique;
-  }
-
-  async function getPlayerWinsInCurrentRaid(playerId) {
-    if (!activeRaid) return [];
-    const wins = [];
-    try {
-      const historyRef = collection(db, 'loot_history');
-      const q = query(historyRef, where('player_id', '==', playerId), where('raid_id', '==', activeRaid.id), where('raid_deleted', '==', false));
-      const snap = await getDocs(q);
-      wins.push(...snap.docs.map(d => d.data()));
-    } catch (e) {}
-    try {
-      const index = await getGlobalWinsIndex();
-      wins.push(...(index.get(playerId) || []).filter(w => w.raid_id === activeRaid.id));
-     } catch (e) {}
-    const unique = [];
-    const seen = new Set();
-    for (const w of wins) {
-      const key = `${w.raid_id || ''}_${w.item_id || ''}`;
-      if (!seen.has(key)) { seen.add(key); unique.push(w); }
-    }
-    return unique;
-  }
-
-  // ============================================================
-  // ХЕЛПЕРЫ
-  // ============================================================
-  function lucentIcon(s = 'small') { return `<img loading="lazy" decoding="async" src="/assets/img/lucenticon.webp" class="${s === 'large' ? 'lucent-icon-lg' : 'lucent-icon'}" alt="Lucent" />`; }
-  function openModal(id) { const m = document.getElementById(id); if (m) { m.classList.remove('hidden'); m.classList.add('open'); } }
-  function closeModal(id) { const m = document.getElementById(id); if (m) { m.classList.remove('open'); m.classList.add('hidden'); } }
-  window.closeModal = closeModal;
-  function showDropError(msg) { const el = document.getElementById('drop-error'); if (el) { el.textContent = msg; el.style.display = 'block'; } }
-  function formatDate(s) { if (!s) return '—'; return new Date(s).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }); }
-  function todayStr() { return new Date().toISOString().split('T')[0]; }
-  function showToast(msg, type = 'success') { const t = document.createElement('div'); t.className = `toast ${type}`; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3000); }
-  function canStartRoll() { return isGuildLeader() || isAdmin(); }
-  function canEditRaid() { return isAdmin() || currentRole === 'guild_leader' || canWrite(); }
-  function getWeaponType(itemId) { const item = allItems.find(i => i.id === itemId); if (!item) return null; if (item.weapon_type) return item.weapon_type; if (item.slot === 'weapon') { const w = WEAPONS.find(w => w.label && item.name?.toLowerCase().includes(w.label.toLowerCase())); return w?.id || null; } return null; }
-  function getWeaponTypeLabel(t) { const map = { staff: 'Посох', bow: 'Лук', greatsword: 'Двуручный меч', sword_shield: 'Щит и меч', wand: 'Жезл', spear: 'Копьё', crossbow: 'Арбалеты', daggers: 'Кинжалы', orb: 'Сфера' }; return map[t] || t; }
-  function getSlotLabel(s) { return SLOTS.find(x => x.id === s)?.label || s; }
-  async function loadLockSettings() { try { const snap = await getDoc(doc(db, 'settings', 'locks')); if (snap.exists()) lockSettings = snap.data(); } catch (e) {} }
-  function shootConfetti() {
-    const colors = ['#a855f7', '#8b5cf6', '#c9a84c', '#22c55e', '#f59e0b', '#ec4899'];
-    const count = 120;
-    const defaults = { startVelocity: 35, spread: 55, ticks: 80, zIndex: 9999, colors };
-
-    function fire(x, angle, spread) {
-      confetti({ ...defaults, particleCount: count / 3, origin: { x, y: 1 }, angle, spread });
-    }
-
-    fire(0,   60, 70);
-    fire(1,  120, 70);
-    fire(0.5, 90, 120);
-
-    setTimeout(() => {
-      fire(0,   55, 60);
-      fire(1,  125, 60);
-    }, 300);
-  }
-
-  // ============================================================
-  // ПРОВЕРКИ ДОСТУПА
-  // ============================================================
-  async function isSlotLocked(playerId, itemSlot, itemId) {
-    // Слот "запоминает" только победы в ОСНОВНОЙ очереди — выигрыш в
-    // дополнительной (open) очереди не должен блокировать желаемый слот/тип
-    // оружия/кольца в будущих рейдах.
-    const allWinsRaw = await getPlayerWinsCached(playerId);
-    const wins = allWinsRaw.filter(w => (w.roll_type || 'main') === 'main');
-    const char = allCharacters.find(c => c.id === playerId);
-    if (!char) return { locked: false, reason: '' };
-
-    const exact = wins.filter(w => w.item_id === itemId);
-    if (exact.length) {
-      const item = allItems.find(i => i.id === itemId);
-      return { locked: true, reason: `Уже выиграл «${item?.name || 'этот предмет'}» в другом рейде` };
-    }
-
-    if (itemSlot === 'weapon') {
-      const item = allItems.find(i => i.id === itemId);
-      if (!item) return { locked: false, reason: '' };
-      const weaponType = item.weapon_type || getWeaponType(itemId);
-      if (!weaponType) return { locked: false, reason: '' };
-      const typeLabel = getWeaponTypeLabel(weaponType);
-      const typeWins = wins.filter(w => {
-        const wi = allItems.find(i => i.id === w.item_id);
-        return wi?.slot === 'weapon' && (wi.weapon_type === weaponType || getWeaponType(w.item_id) === weaponType);
-      });
-      if (typeWins.length) return { locked: true, reason: `Уже выиграл оружие типа «${typeLabel}» в другом рейде` };
-
-      const allWins = wins.filter(w => {
-        const wi = allItems.find(i => i.id === w.item_id);
-        return wi?.slot === 'weapon';
-      });
-      const wonTypes = new Set();
-      allWins.forEach(w => {
-        const wi = allItems.find(i => i.id === w.item_id);
-        const wt = wi?.weapon_type || getWeaponType(w.item_id);
-        if (wt) wonTypes.add(wt);
-      });
-      if (wonTypes.size >= 2) {
-        const labels = Array.from(wonTypes).map(t => getWeaponTypeLabel(t));
-        return { locked: true, reason: `Уже выиграл 2 оружия (${labels.join(', ')})` };
-      }
-    }
-
-    if (itemSlot === 'ring') {
-      const rings = wins.filter(w => {
-        const wi = allItems.find(i => i.id === w.item_id);
-        return wi?.slot === 'ring';
-      });
-      if (rings.length >= 2) return { locked: true, reason: 'Уже выиграл 2 кольца' };
-    }
-
-    if (itemSlot !== 'weapon' && itemSlot !== 'ring') {
-      const slots = wins.filter(w => {
-        const wi = allItems.find(i => i.id === w.item_id);
-        return wi?.slot === itemSlot;
-      });
-      if (slots.length) return { locked: true, reason: `Уже выиграл предмет в слоте «${getSlotLabel(itemSlot)}»` };
-    }
-
-    return { locked: false, reason: '' };
-  }
-
-  async function canJoinMainQueue(charId) {
-    const char = allCharacters.find(c => c.id === charId);
-    if (!char) return { can: false, reason: 'Персонаж не найден' };
-    if (char.status !== 'approved' && !char.approved) return { can: false, reason: 'Персонаж не подтверждён' };
-    if (!attendedPlayerIds.includes(charId)) return { can: false, reason: 'Не участвовал в этом трае' };
-
-    const { itemSlot, itemId } = rollState;
-    if (!itemSlot || !itemId) return { can: false, reason: 'Данные предмета не загружены' };
-
-    const winsInRaid = await getPlayerWinsInCurrentRaidCached(charId);
-    if (winsInRaid.length) {
-      const item = allItems.find(i => i.id === winsInRaid[0].item_id);
-      return { can: false, reason: `Уже выиграл «${item?.name || 'предмет'}» в этом рейде` };
-    }
-    if (winsInRaid.some(w => w.item_id === itemId)) {
-      const item = allItems.find(i => i.id === itemId);
-      return { can: false, reason: `Уже выиграл «${item?.name || 'этот предмет'}» в текущем рейде` };
-    }
-
-    const slotLock = await isSlotLocked(charId, itemSlot, itemId);
-    if (slotLock.locked) return { can: false, reason: slotLock.reason };
-
-    const desired = char.desired_loot || {};
-    if (itemSlot === 'weapon') {
-      if (desired.weapon1 !== itemId && desired.weapon2 !== itemId) return { can: false, reason: 'Оружие не в желаемом луте' };
-    } else if (itemSlot === 'ring') {
-      if (desired.ring1 !== itemId && desired.ring2 !== itemId) return { can: false, reason: 'Кольцо не в желаемом луте' };
-    } else {
-      if (desired[itemSlot] !== itemId) return { can: false, reason: `Предмет не в желаемом луте (слот «${getSlotLabel(itemSlot)}»)` };
-    }
-
-    if (itemSlot === 'weapon') {
-      const item = allItems.find(i => i.id === itemId);
-      if (item?.weapon_type) {
-        const charWeapons = char.weapons || [];
-        if (!charWeapons.includes(item.weapon_type)) return { can: false, reason: `Нужен спек: ${getWeaponTypeLabel(item.weapon_type)}` };
-      }
-    }
-
-    return { can: true };
-  }
-
-  async function canJoinOpenQueue(charId) {
-    const char = allCharacters.find(c => c.id === charId);
-    if (!char) return { can: false, reason: 'Персонаж не найден' };
-    if (char.status !== 'approved' && !char.approved) return { can: false, reason: 'Персонаж не подтверждён' };
-    if (!attendedPlayerIds.includes(charId)) return { can: false, reason: 'Не участвовал в этом трае' };
-    const winsInRaid = await getPlayerWinsInCurrentRaidCached(charId);
-    if (winsInRaid.length) {
-      const item = allItems.find(i => i.id === winsInRaid[0].item_id);
-      return { can: false, reason: `Уже выиграл «${item?.name || 'предмет'}» в этом рейде` };
-    }
-    return { can: true };
-  }
-
-  async function canJoinCurrentQueue(charId) {
-    return rollState.queue === 'main'
-      ? await canJoinMainQueue(charId)
-      : await canJoinOpenQueue(charId);
-  }
-
-  // ============================================================
-  // ЗАГРУЗКА ПЕРСОНАЖЕЙ
-  // ============================================================
-  async function loadCharacters() {
-    try {
-      const snap = await getDocs(query(collection(db, 'characters'), orderBy('name')));
-      allCharacters = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      return allCharacters;
+      S.saving = "saving"; paintSave();
+      await saveBid(S.raid.id, cid, { priorities: d.priorities, hidden: d.hidden, ready: d.ready }, { byAdmin: charById(cid)?.user_id !== currentUser.uid });
+      d.dirty = false; S.saving = "saved"; paintSave();
     } catch (e) {
-      allCharacters = [];
-      return [];
+      S.saving = "error"; paintSave();
+      toast(e.code === "permission-denied" ? "Нет прав на запись заявки (проверьте правила Firestore)" : "Не удалось сохранить: " + e.message, "error");
     }
   }
-
-  function populateBossSelect() {
-    const sel = document.getElementById("try-boss-select");
-    if (!sel) return;
-    sel.innerHTML = `<option value="">— без босса —</option>`;
-    allBosses.forEach(b => {
-      const icon = b.icon ? `<img loading="lazy" decoding="async" src="/assets/img/bosses/${b.icon.replace(/\.png$/i, '.webp')}" style="width:20px;height:20px;border-radius:50%;vertical-align:middle;margin-right:6px;" />` : '';
-      sel.innerHTML += `<option value="${b.id}">${icon} ${b.name}</option>`;
-    });
+  function mutate(cid, fn, { now = false, flash = "" } = {}) {
+    const d = draft(cid); fn(d); d.dirty = true;
+    clearTimeout(d.timer);
+    if (now) flush(cid); else { d.timer = setTimeout(() => flush(cid), 550); S.saving = "saving"; }
+    S.flash = flash;
+    paintPane(false);
+  }
+  function lockReason(ch, drop) {
+    if (!isSlotLocked(ch.won_items, drop.item_slot)) return "";
+    return drop.item_slot === "weapon" ? "Уже получено 2 оружия" : drop.item_slot === "ring" ? "Уже получено 2 кольца" : `Слот «${slotLabel(drop.item_slot)}» уже занят`;
   }
 
-  // ============================================================
-  // РЕНДЕР СПИСКА РЕЙДОВ
-  // ============================================================
-  function renderRaidList() {
-    const container = document.getElementById('raids-list');
-    const visible = allRaids
-      .filter(r => showDeleted ? r.deleted : !r.deleted)
-      .sort((a, b) => {
-        const order = { open: 0, rolling: 0, closed: 1 };
-        const ao = order[a.status ?? 'open'] ?? 0;
-        const bo = order[b.status ?? 'open'] ?? 0;
-        if (ao !== bo) return ao - bo;
-        return (b.date || '').localeCompare(a.date || '');
-      });
+  // ═══════════════ подписки ═══════════════
+  // Список рейдов — один живой запрос: новые рейды, фазы и предметы обновляются у всех без перезагрузки.
+  function teardown() { unsubs.forEach((u) => u()); unsubs = []; Object.values(S.drafts).forEach((d) => clearTimeout(d.timer)); S.bids = {}; S.drafts = {}; S.result = null; S.legacy = null; }
 
-    if (!visible.length) {
-      container.innerHTML = '<div class="text-muted">Рейдов нет</div>';
+  const visibleRaids = () => S.raids.filter((r) => S.view === "archive"
+    ? (r.deleted ? admin && S.showDeleted : isArchived(r))
+    : !r.deleted && !isArchived(r));
+
+  function selectRaid(id) {
+    teardown();
+    S.raid = S.raids.find((r) => r.id === id) || null;
+    S.tab = ""; S.editChar = null; S.painted = null;
+    if (S.raid) S.lastPhase[S.raid.id] = S.raid.phase;
+    if (S.raid && isLegacy(S.raid)) loadLegacy(S.raid);
+    else if (S.raid) {
+      const rid_ = S.raid.id;
+      unsubs.push(onSnapshot(resultRef(rid_), (snap) => { S.result = snap.exists() ? snap.data() : null; paintAll(); }));
+      // Админ видит все заявки, игрок — только свои (чужие приоритеты скрыты до итогов)
+      if (manage) unsubs.push(onSnapshot(bidsCol(rid_), (snap) => { snap.docChanges().forEach((c) => applyBid(c.doc.id, c.type === "removed" ? null : c.doc.data())); paintAll(); }));
+      else (S.raid.participant_ids || []).filter((cid) => charById(cid)?.user_id === currentUser.uid).forEach((cid) =>
+        unsubs.push(onSnapshot(doc(bidsCol(rid_), cid), (snap) => { applyBid(cid, snap.exists() ? snap.data() : null); paintAll(); })));
+      S.tab = defaultTab();
+    }
+    paintAll();
+  }
+  const pickDefault = () => selectRaid(visibleRaids()[0]?.id);
+
+  async function onRaidsSnapshot(snap) {
+    S.raids = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (!S.ready) { S.ready = true; pickDefault(); return; }
+    if (S.raid) {
+      const cur = S.raids.find((r) => r.id === S.raid.id);
+      if (!cur || !visibleRaids().some((r) => r.id === cur.id)) { pickDefault(); return; }   // рейд ушёл в архив/удалён
+      const prev = S.lastPhase[cur.id]; S.lastPhase[cur.id] = cur.phase;
+      S.raid = cur;
+      if (prev && prev !== cur.phase) {
+        await loadChars();                                    // won_items могли измениться
+        if (cur.phase === "done") { S.justRolled = true; S.tab = "results"; }
+        else if (S.tab === "results") S.tab = defaultTab();
+      }
+      if (!S.tab) S.tab = defaultTab();
+    }
+    paintAll();
+  }
+
+  async function loadLegacy(raid) {
+    const tries = await getRaidTries(raid.id).catch(() => []);
+    const drops = await Promise.all(tries.map((t) => getTryDrops(raid.id, t.id).catch(() => [])));
+    if (S.raid?.id !== raid.id) return;
+    S.legacy = tries.map((t, i) => ({ ...t, drops: drops[i] }));
+    paintAll();
+  }
+
+  function defaultTab() {
+    if (!S.raid) return "";
+    if (S.raid.phase === "done") return "results";
+    return myParticipants().length || manage ? "bid" : "people";
+  }
+
+  // ═══════════════ рендер ═══════════════
+  const byName = (a, b) => (a.name || "").localeCompare(b.name || "", "ru");
+  const saveText = () => ({ saving: "сохраняем…", saved: "сохранено", error: "ошибка сохранения" }[S.saving] || "изменения сохраняются сами");
+  const paintSave = () => { const e = $("#savest"); if (e) e.textContent = saveText(); };
+  const btn = (a, icon, label, kind = "ghost", extra = "") => `<button class="btn btn-sm btn-${kind}" data-a="${a}" ${extra}>${ic(icon)} ${label}</button>`;
+  const PH = { registration: ["acc", "Идёт регистрация"], locked: ["wait", "Регистрация закрыта"], done: ["ok", "Лут распределён"] };
+
+  const paintAll = rid(doPaintAll);
+  function doPaintAll() {
+    const act = S.raids.filter((r) => !r.deleted && !isArchived(r));
+    const arc = S.raids.filter((r) => !r.deleted && isArchived(r));
+    $("#cnt-active").textContent = act.length || "";
+    $("#cnt-archive").textContent = arc.length || "";
+    $("#sub").textContent = S.view === "archive" ? "Прошлые рейды и их результаты" : "Приоритеты → ролл → распределение. Один предмет на игрока за рейд.";
+    document.querySelectorAll("#seg-view button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === S.view)));
+    const nb = $("#btn-new"); nb.hidden = !manage; nb.innerHTML = `${ic("plus")} Новый рейд`;
+    paintChips();
+    paintDetail();
+  }
+
+  function paintChips() {
+    const list = visibleRaids();
+    const del = admin && S.view === "archive" ? `<button class="chip tile" data-a="toggle-deleted" aria-pressed="${S.showDeleted}"><b>${S.showDeleted ? "Скрыть удалённые" : "Показать удалённые"}</b><small>только для админа</small></button>` : "";
+    $("#chips").innerHTML = list.map((r) => {
+      const [k, label] = isLegacy(r) ? ["", "Старый формат"] : r.archived ? ["", "Архив"] : PH[r.phase] || PH.registration;
+      return `<button class="chip tile ${r.deleted ? "del" : ""}" data-raid="${r.id}" aria-pressed="${S.raid?.id === r.id}"><b>${fmtShort(r.date)}</b><small><span class="pill ${k}">${label}</span>${isLegacy(r) ? "" : plural(r.drop_count || 0, "предмет", "предмета", "предметов")}</small></button>`;
+    }).join("") + del;
+  }
+
+  function heroHTML() {
+    const r = S.raid, legacy = isLegacy(r), ph = r.phase;
+    const ps = legacy ? [] : participants();
+    const readyN = ps.filter((c) => S.bids[c.id]?.ready).length;
+    const mine = myParticipants();
+    const pills = [];
+    if (legacy) pills.push(`<span class="pill">Рейд старого формата</span>`);
+    else {
+      const [k, l] = PH[ph] || PH.registration;
+      pills.push(`<span class="pill ${k}">${l}</span>`, `<span class="pill">${ic("dice")} ${plural(r.drop_count || dropsOf().length, "предмет", "предмета", "предметов")}</span>`, `<span class="pill">${ic("users")} ${plural(ps.length, "участник", "участника", "участников")}</span>`);
+      if (manage && ph !== "done") pills.push(`<span class="pill ${readyN === ps.length && ps.length ? "ok" : "wait"}">Готовы ${readyN} из ${ps.length}</span>`);
+      else if (mine.length && ph === "registration") { const ok = mine.every((c) => draft(c.id).ready); pills.push(`<span class="pill ${ok ? "ok" : "wait"}">${ok ? "Вы готовы" : "Вы не подтвердили заявку"}</span>`); }
+    }
+    if (r.archived && !legacy) pills.push(`<span class="pill">В архиве</span>`);
+    if (r.deleted) pills.push(`<span class="pill bad">Удалён</span>`);
+
+    const A = [];
+    if (r.deleted && admin) A.push(btn("restore", "undo", "Восстановить"), btn("hard-delete", "trash", "Удалить навсегда", "danger"));
+    else if (manage && !legacy) {
+      if (!r.archived) {
+        if (ph === "registration") A.push(btn("people-edit", "users", "Участники"), btn("add-drop", "plus", "Предмет"), btn("close-reg", "lock", "Закрыть регистрацию", "primary"));
+        if (ph === "locked") A.push(btn("reopen", "pencil", "Открыть редактирование"), btn("roll", "dice", "Запустить ролл", "primary"));
+        if (ph === "done") A.push(btn("reopen", "pencil", "Открыть редактирование"), btn("reroll", "refresh", "Перезапустить ролл"));
+      }
+      A.push(r.archived ? btn("unarchive", "undo", "Из архива") : btn("archive", "archive", "В архив"));
+      if (admin) A.push(btn("delete", "trash", "Удалить", "danger"));
+    } else if (admin && legacy) A.push(btn("delete", "trash", "Удалить", "danger"));
+
+    const idx = { registration: 0, locked: 1, done: 3 }[ph] ?? 0;
+    const steps = legacy ? "" : `<div class="steps" aria-label="Этапы рейда">${["Заявки", "Ролл", "Итоги"].map((l, i) =>
+      `${i ? `<div class="bar" style="--p:${i <= idx ? 1 : 0}"></div>` : ""}<div class="step ${i < idx ? "done" : i === idx ? "now" : ""}"><i>${i < idx ? ic("check") : i + 1}</i><span>${l}</span></div>`).join("")}</div>`;
+
+    return `<div class="hero-top"><div><h2>${fmtDate(r.date)}</h2>${r.notes ? `<p class="note">${esc(r.notes)}</p>` : ""}<div class="meta">${pills.join("")}</div></div><div class="acts">${A.join("")}</div></div>${steps}`;
+  }
+
+  function tabsHTML() {
+    const r = S.raid, tabs = [];
+    const canBid = manage || myParticipants().length;
+    if (r.phase === "done") tabs.push(["results", "Итоги"]);
+    if (canBid) tabs.push(["bid", manage ? "Заявки" : "Моя заявка"]);
+    tabs.push(["people", "Участники"], ["items", "Предметы"]);
+    if (!tabs.some((t) => t[0] === S.tab)) S.tab = tabs[0][0];
+    return `<div class="seg tabs" role="group" aria-label="Разделы рейда">${tabs.map(([k, l]) => `<button data-tab="${k}" aria-pressed="${S.tab === k}">${l}</button>`).join("")}</div>`;
+  }
+
+  function paintDetail() {
+    const el = $("#detail"), r = S.raid;
+    if (!r) {
+      S.painted = null;
+      el.innerHTML = S.view === "archive"
+        ? `<div class="empty tile">${ic("archive")}<b>Архив пуст</b><span>Сюда попадают завершённые рейды.</span></div>`
+        : `<div class="empty tile">${ic("dice")}<b>Активных рейдов нет</b><span>${manage ? "Создайте сессию: выберите участников и добавьте выпавшие предметы." : "Администратор ещё не создал новый рейд."}</span>${manage ? `<button class="btn btn-primary" data-a="new">${ic("plus")} Новый рейд</button>` : ""}</div>`;
       return;
     }
-    container.innerHTML = '';
-    visible.forEach(r => {
-      const el = document.createElement('div');
-      el.className = `raid-list-item${activeRaid?.id === r.id ? ' active' : ''}${r.deleted ? ' deleted' : ''}`;
-      const statusMap = { open: 'Открыт', rolling: 'Ролл', closed: 'Закрыт' };
-      const statusClass = r.status || 'open';
-      el.innerHTML = `
-        <div class="raid-date">${formatDate(r.date)}</div>
-        <div class="raid-meta">
-          ${r.drop_count || 0} дропов · 
-          <span class="status-badge ${statusClass}">${statusMap[statusClass] || 'Открыт'}</span>
-          ${r.deleted ? ' <span style="color:var(--danger);font-size:0.65rem;">Удалён</span>' : ''}
-        </div>
-      `;
-      if (isAdmin() || !r.deleted) el.addEventListener('click', () => selectRaid(r));
-      container.appendChild(el);
-    });
-
-    const btnDel = document.getElementById('btn-show-deleted');
-    if (btnDel) {
-      if (isAdmin()) {
-        btnDel.classList.remove('hidden');
-        btnDel.textContent = showDeleted ? 'Скрыть удалённые' : 'Показать удалённые';
-      } else {
-        btnDel.classList.add('hidden');
-      }
+    if (S.painted !== r.id) {
+      S.painted = r.id; S.paneKey = "";
+      el.innerHTML = `<section class="hero glass"><div id="hero-in"></div></section><div id="tabs-in"></div><div class="pane" id="pane"></div>`;
     }
+    $("#hero-in").innerHTML = heroHTML();
+    if (isLegacy(r)) { $("#tabs-in").innerHTML = ""; $("#pane").innerHTML = legacyHTML(); return; }
+    $("#tabs-in").innerHTML = tabsHTML();
+    paintPane();
   }
 
-  const btnShowDeleted = document.getElementById('btn-show-deleted');
-  if (btnShowDeleted) btnShowDeleted.addEventListener('click', () => { showDeleted = !showDeleted; renderRaidList(); btnShowDeleted.textContent = showDeleted ? 'Скрыть удалённые' : 'Показать удалённые'; });
-
-  const newRaidBtn = document.getElementById('btn-new-raid');
-  if (newRaidBtn) {
-    if (canEditRaid()) newRaidBtn.classList.remove('hidden');
-    newRaidBtn.addEventListener('click', () => {
-      editingRaidId = null;
-      document.getElementById('modal-raid-title').textContent = 'Новый рейд';
-      document.getElementById('raid-date').value = todayStr();
-      document.getElementById('raid-notes').value = '';
-      document.getElementById('raid-error').style.display = 'none';
-      openModal('modal-raid');
-    });
+  function paintPane() {
+    const pane = $("#pane"); if (!pane || !S.raid || isLegacy(S.raid)) return;
+    if (dragId) { S.deferPaint = true; return; }          // не ломаем перетаскивание перерисовкой
+    const key = S.raid.id + ":" + S.tab, fresh = S.paneKey !== key; S.paneKey = key;
+    const y = scrollY;
+    pane.innerHTML = { bid: bidHTML, people: peopleHTML, items: itemsHTML, results: resultsHTML }[S.tab]?.() || "";
+    pane.classList.toggle("fresh", fresh);
+    if (fresh) setTimeout(() => pane.classList.remove("fresh"), 1100); else scrollTo(scrollX, y);
+    if (S.flash) { pane.querySelector(`.prio [data-id="${S.flash}"]`)?.classList.add("moved"); S.flash = ""; }
+    if (S.justRolled && S.tab === "results" && S.result) { S.justRolled = false; revealRolls(); }
   }
+  const paintPaneSoon = rid(paintPane);
 
-  // ============================================================
-  // BUILD TRY / DROP
-  // ============================================================
-  function buildTryBlock(t, num, drops, boss, raidId, canEdit, raid) {
-    const wrap = document.createElement('div');
-    wrap.className = 'try-block';
-    const bossIcon = boss?.icon ? `/assets/img/bosses/${boss.icon.replace(/\.png$/i, '.webp')}` : null;
-    const hasAttendance = t.attended_player_ids && t.attended_player_ids.length > 0;
-    wrap.innerHTML = `
-      <div class="try-header">
-        <div class="flex items-center gap-1">
-          <span class="try-title">Трай ${num}</span>
-          ${boss ? `<span class="try-boss">${bossIcon ? `<img loading="lazy" decoding="async" class="boss-icon-small" src="${bossIcon}" alt="${boss.name}" />` : ''}${boss.name}</span>` : ''}
-          <span class="text-muted" style="font-size:0.75rem">${drops.length} дропов</span>
-          <span class="attendance-badge ${hasAttendance ? 'has-attendance' : ''}"><i class="fa-solid ${hasAttendance ? 'fa-circle-check' : 'fa-circle'}"></i> Участие: ${t.attended_player_ids?.length || 0}</span>
-        </div>
-        <div class="try-actions">
-          ${canEdit && canStartRoll() ? `
-            <button class="btn btn-ghost btn-sm" onclick="openAttendanceModalForTry('${raidId}','${t.id}')">Участники</button>
-            <button class="btn btn-primary btn-sm" onclick="openDropModal('${raidId}','${t.id}','${t.boss_id||''}')">+ Дроп</button>
-            <button class="btn btn-danger btn-sm" onclick="confirmDeleteTry('${raidId}','${t.id}')">Удалить</button>
-          ` : ''}
-        </div>
-      </div>
-      <div class="try-body">
-        ${drops.length ? drops.map(d => buildDropRow(d, raidId, t.id, canEdit, raid)).join('') : '<div class="text-muted" style="font-size:0.82rem">Дропов нет</div>'}
-      </div>
-    `;
-    drops.forEach(d => { const img = wrap.querySelector(`#drop-img-${d.id}`); if (img) setItemImage(img, d.item_image); });
-    return wrap;
+  // карточка предмета (общая для всех списков)
+  function itemCard(x, { acts = "", cls = "", i = 0, extra = "", drag = false, lead = "" } = {}) {
+    const img = itemImg(x.item_id);
+    return `<div class="it q-${esc(x.item_quality || "epic")} ${cls}" style="--i:${i}" data-id="${esc(x.id)}" ${drag ? 'draggable="true"' : ""}>${lead}
+      <div class="qi ${img ? "" : "noimg"}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async" />` : ""}</div>
+      <div class="it-main"><div class="it-name" title="${esc(x.item_name)}">${esc(x.item_name)}</div>
+        <div class="it-sub"><span>${esc(slotLabel(x.item_slot))}</span>${x.property ? `<span class="prop">${esc(x.property)}</span>` : ""}${x.boss_name ? `<span>${esc(x.boss_name)}</span>` : ""}${extra}</div></div>
+      ${acts ? `<div class="acts">${acts}</div>` : ""}</div>`;
   }
+  const ib = (a, icon, title, cls = "", dis = false) => `<button class="ibtn ${cls}" data-a="${a}" title="${title}" aria-label="${title}" ${dis ? "disabled" : ""}>${ic(icon)}</button>`;
 
-  function buildDropRow(d, raidId, tryId, canEdit, raid) {
-    const slotLabel = SLOTS.find(s => s.id === d.item_slot)?.label || d.item_slot || '—';
-    const hasWinner = d.winner_player_id && d.winner_nickname;
-    const isClosed = raid?.status === 'closed';
-    const isRolling = raid?.status === 'rolling';
-    const boss = allBosses.find(b => b.id === d.boss_id);
-    const bossIcon = boss?.icon ? `/assets/img/bosses/${boss.icon.replace(/\.png$/i, '.webp')}` : null;
-    let rollBtnClass = 'roll-btn', rollBtnText = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>', rollBtnTitle = 'Открыть окно ролла';
-    if (hasWinner) { rollBtnClass += ' finished'; rollBtnText = '<i class="fa-solid fa-chart-simple"></i>'; rollBtnTitle = 'Просмотр результатов'; }
-    else if (isClosed) { rollBtnText = '<i class="fa-solid fa-lock"></i>'; rollBtnTitle = 'Рейд закрыт'; }
-    else if (isRolling) { rollBtnClass += ' rolling'; rollBtnText = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>'; rollBtnTitle = 'Идёт ролл'; }
-    const qualityClass = d.item_quality ? ` quality-${d.item_quality}` : '';
-    return `
-      <div class="drop-row">
-        <div class="drop-img${qualityClass}"><img loading="lazy" decoding="async" id="drop-img-${d.id}" alt="${d.item_name}" /></div>
-        <div>
-          <div class="drop-name">${d.item_name}</div>
-          <div class="drop-detail">${slotLabel} · ${lucentIcon()} ${(d.lucent_value_snapshot||0).toLocaleString()} L${d.property ? `<span class="drop-property"><i class="fa-solid fa-diamond" style="font-size:0.6rem"></i> ${d.property}</span>` : ''}</div>
-          ${boss ? `<div class="drop-boss-tag">${bossIcon ? `<img loading="lazy" decoding="async" src="${bossIcon}" />` : ''}${boss.name}</div>` : ''}
-        </div>
-        <div class="drop-winner">${hasWinner ? `<strong>${d.winner_nickname}</strong><span>${d.roll_type === 'main' ? 'Основная' : 'Дополнительная'}</span>` : `<span class="no-winner">${isRolling ? '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg> Ролл...' : 'Ожидает ролла'}</span>`}</div>
-        <div class="drop-actions">
-          <button class="${rollBtnClass}" onclick="openRollModal('${raidId}','${tryId}','${d.id}','${d.item_name.replace(/'/g,"\\'")}','${slotLabel}','${d.property||''}','${d.item_slot||''}','${d.item_quality||''}')" title="${rollBtnTitle}">${rollBtnText}</button>
-          ${canEdit ? `<button class="btn btn-danger btn-sm" onclick="confirmDeleteDrop('${raidId}','${tryId}','${d.id}','${d.item_name.replace(/'/g,"\\'")}')">Удалить</button>` : ''}
-        </div>
-      </div>
-    `;
-  }
+  // ── Заявка ──
+  function bidHTML() {
+    const r = S.raid, ph = r.phase;
+    const list = (manage ? participants() : myParticipants()).sort(byName);
+    if (!list.length) return `<div class="empty tile">${ic("users")}<b>Вас нет в списке участников этого рейда</b><span>Список участников формирует администратор при создании рейда.</span></div>`;
+    if (!list.some((c) => c.id === S.editChar)) S.editChar = (list.find((c) => c.user_id === currentUser.uid) || list[0]).id;
+    const ch = charById(S.editChar), d = draft(ch.id), proxy = ch.user_id !== currentUser.uid;
+    const editable = ph === "registration" && !d.ready && !r.archived;
+    const dm = dropMap(), why = (x) => lockReason(ch, x);
 
-  // ============================================================
-  // RENDER RAID DETAIL
-  // ============================================================
-  async function renderRaidDetail(raid) {
-    const detail = document.getElementById('raid-detail');
-    const tries = await getRaidTries(raid.id);
-    const canEdit = canEditRaid() && !raid.deleted && (raid.status === 'open' || raid.status === 'rolling' || raid.status === 'closed');
-    const admin = isAdmin();
-    const isClosed = raid.status === 'closed';
+    const prio = d.priorities.map((id) => dm.get(id)).filter((x) => x && !why(x));
+    const inP = new Set(prio.map((x) => x.id)), hid = new Set(d.hidden);
+    const rest = dropsOf().filter((x) => !inP.has(x.id));
+    const lockedL = rest.filter(why), avail = rest.filter((x) => !why(x) && !hid.has(x.id)), hidL = rest.filter((x) => !why(x) && hid.has(x.id));
 
-    detail.innerHTML = `
-      <div class="card">
-        <div class="flex justify-between items-center">
-          <div><h3 style="color:var(--accent-soft)">${formatDate(raid.date)}</h3><div class="text-muted" style="font-size:0.82rem;margin-top:2px">${raid.notes || ''}</div></div>
-          <div class="flex gap-1" style="flex-wrap:wrap;justify-content:flex-end">
-            ${canEdit ? (isClosed ? `<button class="btn btn-warning btn-sm" id="btn-reopen-raid">Открыть рейд</button>` : `<button class="btn btn-primary btn-sm" id="btn-add-try">+ Трай</button><button class="btn btn-ghost btn-sm" id="btn-close-raid">Закрыть рейд</button>`) : ''}
-            ${admin && !raid.deleted ? '<button class="btn btn-danger btn-sm" id="btn-delete-raid">Удалить</button>' : ''}
-            ${admin && raid.deleted ? '<button class="btn btn-ghost btn-sm" id="btn-restore-raid">Восстановить</button><button class="btn btn-danger btn-sm" id="btn-hard-delete-raid">Удалить навсегда</button>' : ''}
-          </div>
-        </div>
-        <div style="margin-top:1.25rem" id="tries-container">${tries.length ? '' : '<div class="text-muted" style="text-align:center;padding:1.5rem">Нет траёв</div>'}</div>
-      </div>
-    `;
+    const who = list.length > 1 || manage ? `<div class="who"><label for="who">${manage ? "Заявка участника" : "Персонаж"}</label><select id="who" data-sel="char">${list.map((c) => `<option value="${c.id}" ${c.id === ch.id ? "selected" : ""}>${esc(c.name)}${manage && S.bids[c.id]?.ready ? " ✓" : ""}</option>`).join("")}</select></div>` : "";
+    const banner = proxy ? `<div class="banner">${ic("pencil")} Вы редактируете заявку игрока ${esc(ch.name)} от имени администратора</div>` : "";
 
-    const triesContainer = document.getElementById('tries-container');
-    const dropsPerTry = await Promise.all(tries.map(t => getTryDrops(raid.id, t.id)));
-    tries.forEach((t, i) => {
-      const boss = allBosses.find(b => b.id === t.boss_id);
-      triesContainer.appendChild(buildTryBlock(t, i + 1, dropsPerTry[i], boss, raid.id, canEdit && !isClosed, raid));
-    });
+    const pool = avail.map((x, i) => itemCard(x, { i, acts: editable ? ib("add", "plus", "В заявку", "add") + ib("hide", "eyeoff", "Скрыть — не нужен") : "" })).join("");
+    const hiddenBlock = hidL.length ? `<details class="more"><summary>Скрытые · ${hidL.length}</summary><div class="stack">${hidL.map((x) => itemCard(x, { cls: "off", acts: editable ? ib("unhide", "eye", "Вернуть") : "" })).join("")}</div></details>` : "";
+    const lockedBlock = lockedL.length ? `<details class="more"><summary>${ic("lock")} Недоступны · ${lockedL.length}</summary><div class="stack">${lockedL.map((x) => itemCard(x, { cls: "off", extra: `<span class="why">${ic("lock")} ${why(x)}</span>` })).join("")}</div></details>` : "";
 
-    document.getElementById('btn-add-try')?.addEventListener('click', () => openTryModal());
-    document.getElementById('btn-close-raid')?.addEventListener('click', openCloseRaidModal);
-    document.getElementById('btn-reopen-raid')?.addEventListener('click', reopenRaid);
-    document.getElementById('btn-delete-raid')?.addEventListener('click', confirmDeleteRaid);
-    document.getElementById('btn-restore-raid')?.addEventListener('click', confirmRestoreRaid);
-    document.getElementById('btn-hard-delete-raid')?.addEventListener('click', confirmHardDeleteRaid);
-  }
+    const prioRows = prio.map((x, i) => itemCard(x, {
+      i, drag: editable, lead: `${editable ? `<span class="grip" aria-hidden="true">${ic("grip")}</span>` : ""}<span class="num">${i + 1}</span>`,
+      acts: editable ? ib("up", "up", "Выше", "", i === 0) + ib("down", "down", "Ниже", "", i === prio.length - 1) + ib("rm", "x", "Убрать из заявки", "danger") : "",
+    })).join("");
 
-  // ============================================================
-  // RAID ACTIONS
-  // ============================================================
-  async function reopenRaid() {
-    const ok = await openDialog('Открыть рейд', 'Открыть рейд для редактирования?', 'Открыть', 'Отмена');
-    if (!ok) return;
-    await updateRaid(activeRaid.id, { status: 'open' });
-    showToast('Рейд открыт');
-    allRaids = await getRaids();
-    activeRaid = allRaids.find(r => r.id === activeRaid.id);
-    selectRaid(activeRaid);
-  }
-
-  async function confirmHardDeleteRaid() {
-    const raid = activeRaid; if (!raid) return;
-    const ok1 = await openDialog('Удалить навсегда!', 'Все траи и дропы будут удалены безвозвратно.', 'Да', 'Отмена');
-    if (!ok1) return;
-    const ok2 = await openDialog('Последнее предупреждение', 'Точно удалить?', 'Да', 'Нет');
-    if (!ok2) return;
-    if (raidUnsubscribe) { raidUnsubscribe(); raidUnsubscribe = null; }
-    const tries = await getRaidTries(raid.id);
-    for (const t of tries) await deleteTry(raid.id, t.id);
-    await hardDeleteRaid(raid.id);
-    showToast('Рейд удалён навсегда');
-    allRaids = await getRaids();
-    activeRaid = null;
-    document.getElementById('raid-detail').innerHTML = '<div class="empty-raid"><div>—</div><div>Выбери рейд слева</div></div>';
-    renderRaidList();
-  }
-
-  async function confirmDeleteRaid() {
-    const raid = activeRaid; if (!raid) return;
-    const ok = await openDialog('Удалить рейд?', `Удалить рейд от ${formatDate(raid.date)}?`, 'Удалить', 'Отмена');
-    if (!ok) return;
-    if (raidUnsubscribe) { raidUnsubscribe(); raidUnsubscribe = null; }
-    await softDeleteRaid(raid.id);
-    showToast('Рейд удалён');
-    allRaids = await getRaids();
-    activeRaid = null;
-    document.getElementById('raid-detail').innerHTML = '<div class="empty-raid"><div>—</div><div>Выбери рейд слева</div></div>';
-    renderRaidList();
-  }
-
-  async function confirmRestoreRaid() {
-    const raid = activeRaid; if (!raid) return;
-    const ok = await openDialog('Восстановить рейд?', `Восстановить рейд от ${formatDate(raid.date)}?`, 'Восстановить', 'Отмена');
-    if (!ok) return;
-    if (raidUnsubscribe) { raidUnsubscribe(); raidUnsubscribe = null; }
-    await restoreRaid(raid.id);
-    showToast('Рейд восстановлен');
-    allRaids = await getRaids();
-    activeRaid = null;
-    document.getElementById('raid-detail').innerHTML = '<div class="empty-raid"><div>—</div><div>Выбери рейд слева</div></div>';
-    renderRaidList();
-  }
-
-  async function selectRaid(raid) {
-    if (raid.deleted && !isAdmin()) return;
-    const isSameRaid = activeRaid?.id === raid.id;
-    activeRaid = raid;
-    renderRaidList();
-    if (!isSameRaid) {
-      document.getElementById('raid-detail').innerHTML = '<div class="text-muted">Загрузка...</div>';
+    let bar = "";
+    if (ph === "registration" && !r.archived) {
+      bar = `<div class="ready-bar glass ${d.ready ? "is-ready" : ""}"><div class="st"><b>${d.ready ? "Заявка зафиксирована" : "Заявка не подтверждена"}</b><small>${plural(prio.length, "предмет", "предмета", "предметов")} в заявке · <span id="savest">${saveText()}</span></small></div>
+        ${d.ready ? btn("unready", "undo", "Отменить готовность") : `<button class="btn btn-primary" data-a="ready" ${prio.length ? "" : "disabled"}>${ic("check")} Готово</button>`}</div>`;
+    } else if (ph === "locked") {
+      bar = `<div class="ready-bar glass ${d.ready ? "is-ready" : ""}"><div class="st"><b>Регистрация закрыта</b><small>${d.ready ? "Заявка принята — ждём запуска ролла" : "Заявка не была подтверждена: игрок исключён из распределения"}</small></div></div>`;
     }
-    if (raidUnsubscribe) { raidUnsubscribe(); raidUnsubscribe = null; }
-    raidUnsubscribe = onSnapshot(doc(db, 'raids', raid.id), async (snap) => {
-      if (!snap.exists()) { raidUnsubscribe?.(); raidUnsubscribe = null; return; }
-      const updated = { id: snap.id, ...snap.data() };
-      if (updated.deleted && !isAdmin()) { raidUnsubscribe?.(); raidUnsubscribe = null; return; }
-      activeRaid = updated;
-      renderRaidList();
-      await renderRaidDetail(updated);
+
+    return `${who}${banner}<div class="ed">
+      <section class="tile"><div class="col-h"><h3>Предметы рейда</h3><small>${avail.length} доступно</small></div>
+        <div class="stack">${pool || `<div class="empty">${dropsOf().length ? "Все предметы уже в заявке, скрыты или недоступны" : "Предметов пока нет"}</div>`}</div>${hiddenBlock}${lockedBlock}</section>
+      <section class="tile prio"><div class="col-h"><h3>${proxy ? "Приоритеты: " + esc(ch.name) : "Мои приоритеты"}</h3><small>№1 — самый желанный</small></div>
+        <div class="stack" data-prio="${ch.id}">${prioRows || `<div class="empty">${editable ? "Добавьте предметы из списка слева" : "Заявка пуста"}</div>`}</div></section>
+    </div>${bar}`;
+  }
+
+  // ── Участники ──
+  function peopleHTML() {
+    const r = S.raid, ps = participants().sort(byName), ph = r.phase;
+    const R = S.result, pl = new Map((R?.players || []).map((p) => [p.id, p]));
+    const readyN = ps.filter((c) => S.bids[c.id]?.ready).length;
+    const head = manage && ph !== "done"
+      ? `<div class="col-h"><h3>Готовы ${readyN} из ${ps.length}</h3><small>${ph === "registration" ? "Неготовые будут исключены при закрытии регистрации" : "Регистрация закрыта"}</small></div><div class="progress" style="--w:${ps.length ? Math.round(readyN / ps.length * 100) : 0}%"><i></i></div>` : "";
+    if (!ps.length) return `${head}<div class="empty tile">${ic("users")}<b>Список участников пуст</b></div>`;
+    const myIds = new Set(myParticipants().map((c) => c.id));
+    const rows = ps.map((c, i) => {
+      let st = "";
+      if (ph === "done") { const p = pl.get(c.id); st = p ? `<span class="pill ${p.won_drop_id ? "ok" : ""}">#${p.place} · ролл ${p.roll}</span>` : `<span class="pill">Не был готов</span>`; }
+      else if (manage) { const b = S.bids[c.id], n = (b?.priorities || []).length; st = b?.ready ? `<span class="pill ok">Готов · ${n}</span>` : n ? `<span class="pill wait">Не подтвердил · ${n}</span>` : `<span class="pill">Не начал</span>`; }
+      const act = manage && ph === "registration" && !r.archived ? ib("edit-bid", "pencil", "Открыть заявку").replace("<button", `<button data-id="${c.id}"`) : "";
+      return `<div class="it ${myIds.has(c.id) ? "me" : ""}" style="--i:${i}"><div class="av">${esc((c.name || "?")[0].toUpperCase())}</div><div class="it-main"><div class="it-name">${esc(c.name)}${myIds.has(c.id) ? " · вы" : ""}</div></div>${st}${act ? `<div class="acts">${act}</div>` : ""}</div>`;
+    }).join("");
+    return `${head}<div class="grid">${rows}</div>`;
+  }
+
+  // ── Предметы ──
+  function itemsHTML() {
+    const r = S.raid, ds = r.phase === "done" && S.result ? S.result.drops : dropsOf();
+    const R = S.result, won = new Map((R?.assignments || []).map((a) => [a.drop_id, a.player_id])), pl = new Map((R?.players || []).map((p) => [p.id, p]));
+    const editable = manage && r.phase === "registration" && !r.archived;
+    if (!ds.length) return `<div class="empty tile">${ic("dice")}<b>Предметов пока нет</b><span>${editable ? "Добавьте выпавшие предметы кнопкой «Предмет»." : "Администратор добавит выпавшие предметы."}</span></div>`;
+    return `<div class="grid">${ds.map((x, i) => {
+      let extra = "";
+      if (R) { const w = pl.get(won.get(x.id)); extra = w ? `<span class="win">${ic("trophy")} ${esc(w.name)}</span>` : `<span class="win none">не распределён</span>`; }
+      return itemCard(x, { i, extra, acts: editable ? ib("rm-drop", "trash", "Убрать предмет", "danger") : "" });
+    }).join("")}</div>`;
+  }
+
+  // ── Итоги ──
+  function resultsHTML() {
+    const R = S.result;
+    if (!R) return `<div class="skeleton-box"></div>`;
+    const dm = new Map((R.drops || []).map((d) => [d.id, d]));
+    const pl = new Map(R.players.map((p) => [p.id, p]));
+    const won = new Map(R.assignments.map((a) => [a.drop_id, a.player_id]));
+    const mine = new Set(myParticipants().map((c) => c.id));
+    const empty = R.players.filter((p) => !p.won_drop_id).length;
+    const OUT = { won: "Получил", locked: "Слот уже заблокирован", annulled: "Аннулирована — предмет уже получен" };
+
+    const rows = [...R.players].sort((a, b) => a.place - b.place).map((p, i) => {
+      const got = dm.get(p.won_drop_id);
+      const tr = (p.trace || []).map((t, n) => {
+        const x = dm.get(t.drop_id);
+        const lbl = t.outcome === "taken" ? `Забрал(а) ${esc(pl.get(t.by)?.name || "другой игрок")}` : OUT[t.outcome] || "";
+        return `<li><b>№${n + 1}</b><span>${esc(x?.item_name || "Предмет")}</span><span class="o ${t.outcome}">${lbl}</span></li>`;
+      }).join("");
+      return `<details class="rrow ${mine.has(p.id) ? "me" : ""}" style="--i:${i}"><summary>
+        <span class="place">${p.place}</span><span class="rname">${esc(p.name)}${mine.has(p.id) ? " · вы" : ""}</span>
+        <span><span class="rollnum" data-v="${p.roll}">${p.roll}</span>${p.tb?.length ? `<span class="tb" title="Тай-брейк между равными">тай-брейк ${p.tb.join(" → ")}</span>` : ""}</span>
+        <span class="rget q-${esc(got?.item_quality || "epic")}">${got ? `<span class="qi">${itemImg(got.item_id) ? `<img src="${esc(itemImg(got.item_id))}" alt="" loading="lazy" decoding="async" />` : ""}</span><span>${esc(got.item_name)}</span>` : `<span class="win none">ничего не получил</span>`}</span></summary>
+        <ul class="trace">${tr || `<li>Заявка была пустой</li>`}</ul></details>`;
+    }).join("");
+
+    const grid = R.drops.map((x, i) => {
+      const w = pl.get(won.get(x.id));
+      return itemCard(x, { i, cls: w && mine.has(w.id) ? "me winner-card" : "", extra: w ? `<span class="win">${ic("trophy")} ${esc(w.name)} · ${w.roll}</span>` : `<span class="win none">не распределён</span>` });
+    }).join("");
+
+    const out = R.excluded?.length ? `<p class="text-muted" style="margin-top:1rem;font-size:.88rem">Не были готовы и исключены: ${R.excluded.map((c) => esc(c.name)).join(", ")}</p>` : "";
+    return `<div class="sumrow">
+        <div class="sum tile rise"><b>${R.assignments.length}<small style="font-size:1rem;color:var(--text-muted)"> / ${R.drops.length}</small></b><span>предметов распределено</span></div>
+        <div class="sum tile rise" style="--i:1"><b>${R.players.length}</b><span>участников ролла</span></div>
+        <div class="sum tile rise" style="--i:2"><b>${empty}</b><span>без предмета</span></div></div>
+      <div class="ed"><section class="tile"><div class="col-h"><h3>Предметы</h3></div><div class="stack">${grid}</div></section>
+      <section class="tile"><div class="col-h"><h3>Порядок ролла</h3><small>нажмите на строку — приоритеты игрока</small></div><div class="rank">${rows}</div>${out}</section></div>`;
+  }
+
+  function revealRolls() {
+    if (reduceMotion) return;
+    document.querySelectorAll(".rollnum").forEach((el, i) => {
+      const fin = el.dataset.v, t0 = performance.now() + i * 70, dur = 1300;
+      el.textContent = "··";
+      (function tick(now) {
+        const p = (now - t0) / dur;
+        if (p < 0) { requestAnimationFrame(tick); return; }
+        if (p < 1) { el.textContent = 1 + Math.floor(Math.random() * 100); requestAnimationFrame(tick); } else el.textContent = fin;
+      })(performance.now());
     });
   }
 
-  // ============================================================
-  // CREATE RAID / TRY / DROP
-  // ============================================================
-  document.getElementById('btn-create-raid').addEventListener('click', async () => {
-    if (!canEditRaid()) return showToast('Недостаточно прав', 'error');
-    const date = document.getElementById('raid-date').value;
-    const notes = document.getElementById('raid-notes').value.trim();
-    if (!date) { document.getElementById('raid-error').textContent = 'Выбери дату'; document.getElementById('raid-error').style.display = 'block'; return; }
-    const btn = document.getElementById('btn-create-raid');
-    btn.disabled = true; btn.textContent = 'Сохранение...';
-    try {
-      const newId = await createRaid({ date, notes });
-      showToast('Рейд создан');
-      closeModal('modal-raid');
-      allRaids = await getRaids();
-      renderRaidList();
-      const newRaid = allRaids.find(r => r.id === newId);
-      if (newRaid) { activeRaid = newRaid; renderRaidList(); await renderRaidDetail(newRaid); }
-    } catch (e) { document.getElementById('raid-error').textContent = e.message; document.getElementById('raid-error').style.display = 'block'; }
-    finally { btn.disabled = false; btn.textContent = 'Создать'; }
-  });
-
-  function openTryModal() { document.getElementById('try-boss-select').value = ''; document.getElementById('try-error').style.display = 'none'; openModal('modal-try'); }
-
-  document.getElementById('btn-create-try').addEventListener('click', async () => {
-    if (!canEditRaid()) return showToast('Недостаточно прав', 'error');
-    if (!activeRaid) return showToast('Сначала выберите рейд', 'error');
-    const bossId = document.getElementById('try-boss-select').value;
-    const boss = allBosses.find(b => b.id === bossId);
-    const tries = await getRaidTries(activeRaid.id);
-    const btn = document.getElementById('btn-create-try');
-    btn.disabled = true; btn.textContent = 'Добавление...';
-    try {
-      await addTry(activeRaid.id, { boss_id: bossId || null, boss_name: boss?.name || '', order: tries.length });
-      closeModal('modal-try');
-      selectRaid(activeRaid);
-      showToast('Трай добавлен');
-    } catch (e) { document.getElementById('try-error').textContent = e.message; document.getElementById('try-error').style.display = 'block'; }
-    finally { btn.disabled = false; btn.textContent = 'Добавить'; }
-  });
-
-  async function confirmDeleteTry(raidId, tryId) {
-    const ok = await openDialog('Удалить трай?', 'Удалить трай и все его дропы?', 'Удалить', 'Отмена');
-    if (!ok) return;
-    await deleteTry(raidId, tryId);
-    selectRaid(activeRaid);
-    showToast('Трай удалён');
+  // ── Старый формат (архив) ──
+  function legacyHTML() {
+    if (!S.legacy) return `<div class="skeleton-box"></div>`;
+    if (!S.legacy.length) return `<div class="empty tile"><b>В этом рейде не сохранено ни одного трая</b></div>`;
+    return S.legacy.map((t, n) => `<section class="tile" style="padding:1.3rem;margin-bottom:1rem"><div class="col-h"><h3>Трай ${n + 1}${t.boss_name ? ` · ${esc(t.boss_name)}` : ""}</h3><small>${plural(t.drops.length, "предмет", "предмета", "предметов")}</small></div>
+      <div class="grid">${t.drops.map((d, i) => itemCard(d, { i, extra: d.winner_nickname ? `<span class="win">${ic("trophy")} ${esc(d.winner_nickname)}</span>` : `<span class="win none">без победителя</span>` })).join("") || `<div class="empty">Дропов нет</div>`}</div></section>`).join("");
   }
-  window.confirmDeleteTry = confirmDeleteTry;
 
-  window.openAttendanceModalForTry = async (raidId, tryId) => {
-    currentEditingTryId = tryId;
-    const grid = document.getElementById('attendance-grid');
-    grid.innerHTML = '';
-    const approved = allCharacters.filter(c => c.status === 'approved' || c.approved === true);
-    const tries = await getRaidTries(raidId);
-    const currentTry = tries.find(t => t.id === tryId);
-    const attended = currentTry?.attended_player_ids || [];
-    tryAttendanceCache[tryId] = [...attended];
-    const idx = tries.findIndex(t => t.id === tryId);
-    let prev = [];
-    if (idx > 0) prev = tries[idx - 1]?.attended_player_ids || [];
-    approved.forEach(p => {
-      const el = document.createElement('div');
-      const isPresent = attended.includes(p.id);
-      el.className = `attendance-player${isPresent ? ' present' : ''}`;
-      el.dataset.id = p.id;
-      const weapons = (p.weapons || []).map(w => WEAPONS.find(wp => wp.id === w)?.label || w).join(', ');
-      el.innerHTML = `<span><i class="fa-solid ${isPresent ? 'fa-circle-check' : 'fa-circle'}"></i></span>${p.name}${weapons ? `<span class="char-weapon-tag">${weapons}</span>` : ''}`;
-      el.addEventListener('click', () => {
-        el.classList.toggle('present');
-        const present = el.classList.contains('present');
-        el.querySelector('span').innerHTML = `<i class="fa-solid ${present ? 'fa-circle-check' : 'fa-circle'}"></i>`;
+  // ═══════════════ формы ═══════════════
+  const today = () => new Date().toLocaleDateString("sv-SE");
+  const closeBtn = `<button class="btn-close" data-a="close-sheet" aria-label="Закрыть">✕</button>`;
+
+  function pickerHTML(sel, prevIds) {
+    const list = S.chars.filter(isApproved).sort(byName);
+    if (!list.length) return `<div class="empty">Нет подтверждённых персонажей</div>`;
+    return `<div class="row-tools"><input id="pp-q" placeholder="Поиск игрока…" autocomplete="off" />
+        <button class="btn btn-ghost btn-sm" data-pp="all">Все</button><button class="btn btn-ghost btn-sm" data-pp="none">Никого</button>${prevIds ? `<button class="btn btn-ghost btn-sm" data-pp="prev" data-ids="${esc(prevIds.join(","))}">Как в прошлом рейде</button>` : ""}</div>
+      <div class="people" id="pp-list">${list.map((c) => `<div class="pp ${sel.has(c.id) ? "on" : ""}" data-pp-id="${c.id}" data-n="${esc((c.name || "").toLowerCase())}">${ic("check")}<span>${esc(c.name)}</span></div>`).join("")}</div>
+      <small class="text-muted" id="pp-n"></small>`;
+  }
+  const pickedIds = () => [...document.querySelectorAll("#pp-list .pp.on")].map((e) => e.dataset.ppId);
+  const countPicked = () => { const n = $("#pp-n"); if (n) n.textContent = `Выбрано: ${pickedIds().length}`; };
+
+  function raidForm() {
+    const prev = S.raids.find((r) => r.version === 2 && !r.deleted && r.participant_ids?.length);
+    const sel = new Set(prev ? prev.participant_ids : S.chars.filter(isApproved).map((c) => c.id));
+    openSheet(`<div class="modal-head"><h3>Новый рейд</h3>${closeBtn}</div>
+      <div class="form-group"><label for="f-date">Дата</label><input type="date" id="f-date" value="${today()}" /></div>
+      <div class="form-group"><label for="f-notes">Заметки</label><textarea id="f-notes" rows="2" placeholder="Необязательно"></textarea></div>
+      <div class="lbl">Участники рейда</div>${pickerHTML(sel, prev?.participant_ids)}
+      <div class="err" id="f-err"></div>
+      <div class="foot"><button class="btn btn-ghost" data-a="close-sheet">Отмена</button><button class="btn btn-primary" data-a="save-raid">Создать рейд</button></div>`, "wide");
+    countPicked();
+  }
+
+  function peopleForm() {
+    openSheet(`<div class="modal-head"><h3>Участники рейда</h3>${closeBtn}</div>${pickerHTML(new Set(S.raid.participant_ids || []))}
+      <div class="err" id="f-err"></div>
+      <div class="foot"><button class="btn btn-ghost" data-a="close-sheet">Отмена</button><button class="btn btn-primary" data-a="save-people">Сохранить</button></div>`, "wide");
+    countPicked();
+  }
+
+  const PK = { sel: null, prop: "" };
+  function dropForm() {
+    PK.sel = null; PK.prop = "";
+    openSheet(`<div class="modal-head"><h3>Добавить предметы</h3>${closeBtn}</div>
+      <div class="row-tools"><input id="pk-q" placeholder="Поиск предмета…" autocomplete="off" /><select id="pk-boss" style="width:auto;max-width:200px"><option value="">Все боссы</option>${S.bosses.map((b) => `<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select></div>
+      <div class="picker" id="pk-list"></div><div id="pk-props"></div>
+      <div class="row-tools" style="margin-top:.9rem"><label for="pk-qty">Количество</label><input id="pk-qty" type="number" min="1" max="10" value="1" style="width:90px" /></div>
+      <div class="err" id="f-err"></div>
+      <div class="foot"><button class="btn btn-ghost" data-a="close-sheet">Готово</button><button class="btn btn-primary" data-a="save-drop">${ic("plus")} Добавить</button></div>`, "wide");
+    paintPicker();
+  }
+  function paintPicker() {
+    const q = ($("#pk-q")?.value || "").toLowerCase().trim(), boss = $("#pk-boss")?.value || "";
+    const list = [...S.items.values()].filter((i) => (!boss || i.boss_id === boss) && (!q || (i.name || "").toLowerCase().includes(q))).slice(0, 60);
+    $("#pk-list").innerHTML = list.map((i) => itemCard({ id: i.id, item_id: i.id, item_name: i.name, item_slot: i.slot, item_quality: i.quality, boss_name: i.boss_name }, { cls: PK.sel?.id === i.id ? "sel" : "" })).join("") || `<div class="empty">Ничего не найдено</div>`;
+    $("#pk-props").innerHTML = PK.sel?.properties?.length ? `<div class="lbl">Особенность предмета</div><div class="props">${PK.sel.properties.map((p) => `<button data-prop="${esc(p)}" class="${PK.prop === p ? "on" : ""}">${esc(p)}</button>`).join("")}</div>` : "";
+  }
+
+  // ═══════════════ действия ═══════════════
+  const fail = (e) => toast(e?.code === "permission-denied" ? "Недостаточно прав (проверьте правила Firestore)" : "Ошибка: " + (e?.message || e), "error");
+  async function run(fn, okMsg) { try { await fn(); if (okMsg) toast(okMsg); return true; } catch (e) { console.error(e); fail(e); return false; } }
+  const canEditBid = (cid) => S.raid?.phase === "registration" && !S.raid.archived && !draft(cid).ready;
+
+  async function closeReg() {
+    const r = S.raid, ps = participants(), ready = ps.filter((c) => S.bids[c.id]?.ready), out = ps.filter((c) => !S.bids[c.id]?.ready);
+    if (!r.drops?.length) return toast("Сначала добавьте предметы", "error");
+    if (!ready.length) return toast("Пока никто не нажал «Готово»", "error");
+    const ok = await ask("Закрыть регистрацию?", `Готовы: ${ready.length} из ${ps.length}.\n${out.length ? `Будут исключены из распределения: ${out.map((c) => c.name).join(", ")}.` : "Исключённых нет."}\n\nРедактировать заявки станет нельзя, пока вы не откроете редактирование заново.`, "Закрыть регистрацию");
+    if (ok) run(() => closeRegistration(r.id), "Регистрация закрыта");
+  }
+
+  // Ролл: все числа и распределение считаются здесь же, один раз, и сохраняются целиком.
+  // Транзакция не даёт провести ролл дважды (фаза должна быть «locked»).
+  async function doRoll() {
+    const r = S.raid; if (S.busy) return;
+    S.busy = true;
+    try {
+      const bids = await getBids(r.id), ps = participants();
+      const ready = ps.filter((c) => bids[c.id]?.ready), out = ps.filter((c) => !bids[c.id]?.ready);
+      if (!ready.length) return toast("Нет готовых участников", "error");
+      if (!dropsOf().length) return toast("В рейде нет предметов", "error");
+      const ok = await ask("Запустить ролл?", `Участвуют: ${ready.length}${out.length ? `, исключены как неготовые: ${out.length}` : ""}.\nКаждый получит один ролл 1–100. Результаты сохранятся и не изменятся, пока вы не перезапустите ролл.`, "Запустить ролл");
+      if (!ok) return;
+
+      await loadChars();                                   // свежие блокировки слотов
+      const drops = dropsOf(), dm = new Map(drops.map((d) => [d.id, d]));
+      const order = rollOrder(ready.map((c) => ({ id: c.id, name: c.name })));
+      const bidMap = {}, wonMap = {};
+      ready.forEach((c) => { bidMap[c.id] = (bids[c.id].priorities || []).filter((id) => dm.has(id)); wonMap[c.id] = charById(c.id)?.won_items || {}; });
+      const dist = distribute({ order, drops, bids: bidMap, wonByPlayer: wonMap });
+      const tr = new Map(dist.players.map((p) => [p.id, p]));
+
+      const players = order.map((o) => ({ id: o.id, name: o.name, roll: o.roll, tb: o.tb, place: o.place, priorities: bidMap[o.id], won_drop_id: tr.get(o.id).won_drop_id, trace: tr.get(o.id).trace }));
+      const locks = dist.assignments.filter((a) => a.key).map((a) => ({ player_id: a.player_id, key: a.key, item_id: dm.get(a.drop_id).item_id }));
+      const loot = dist.assignments.map((a) => {
+        const d = dm.get(a.drop_id);
+        return { drop_id: d.id, try_id: null, player_id: a.player_id, player_nickname: charById(a.player_id)?.name || "", item_id: d.item_id, item_name: d.item_name, item_slot: d.item_slot, item_quality: d.item_quality || null, boss_id: d.boss_id || null, boss_name: d.boss_name || "", lucent_value_snapshot: 0 };
       });
-      grid.appendChild(el);
-    });
-    window._previousTryAttendance = prev;
-    openModal('modal-attendance');
-  };
-
-  document.getElementById('btn-attendance-all').addEventListener('click', () => {
-    document.querySelectorAll('#attendance-grid .attendance-player').forEach(el => { el.classList.add('present'); el.querySelector('span').innerHTML = '<i class="fa-solid fa-circle-check"></i>'; });
-  });
-  document.getElementById('btn-attendance-copy').addEventListener('click', () => {
-    const prev = window._previousTryAttendance || [];
-    if (!prev.length) return showToast('Нет предыдущего трая', 'error');
-    document.querySelectorAll('#attendance-grid .attendance-player').forEach(el => {
-      const present = prev.includes(el.dataset.id);
-      el.classList.toggle('present', present);
-      el.querySelector('span').innerHTML = `<i class="fa-solid ${present ? 'fa-circle-check' : 'fa-circle'}"></i>`;
-    });
-    showToast(`Скопировано ${prev.length}`);
-  });
-  document.getElementById('btn-save-attendance').addEventListener('click', async () => {
-    const ids = [...document.querySelectorAll('#attendance-grid .attendance-player.present')].map(el => el.dataset.id);
-    const btn = document.getElementById('btn-save-attendance');
-    btn.disabled = true; btn.textContent = 'Сохранение...';
-    try {
-      await updateTryAttendance(activeRaid.id, currentEditingTryId, ids);
-      tryAttendanceCache[currentEditingTryId] = ids;
-      closeModal('modal-attendance');
-      showToast('Участие сохранено');
-      selectRaid(activeRaid);
-    } catch (e) { showToast('Ошибка: ' + e.message, 'error'); }
-    finally { btn.disabled = false; btn.textContent = 'Сохранить участие'; }
-  });
-
-  // ============================================================
-  // DROP MODAL
-  // ============================================================
-  window.openDropModal = async (raidId, tryId, bossId) => {
-    currentDropRaidId = raidId; currentDropTryId = tryId; currentDropBossId = bossId || null;
-    selectedItem = null; selectedProperty = null;
-    document.getElementById('item-search').value = '';
-    document.getElementById('drop-lucent').value = '';
-    document.getElementById('drop-error').style.display = 'none';
-    document.getElementById('property-error').style.display = 'none';
-    renderDropItems('');
-    renderProperties();
-    openModal('modal-drop');
-  };
-
-  function renderDropItems(query) {
-    const boss = allBosses.find(b => b.id === currentDropBossId);
-    let pool = boss ? allItems.filter(i => i.boss_id === boss.id) : allItems;
-    if (query) pool = pool.filter(i => i.name?.toLowerCase().includes(query.toLowerCase()));
-    const container = document.getElementById('item-search-results');
-    container.innerHTML = '';
-    if (boss) {
-      const h = document.createElement('div');
-      h.style.cssText = 'padding:4px 8px;font-size:0.72rem;color:var(--accent);background:var(--accent-glow);border-bottom:1px solid var(--border)';
-      h.textContent = `Предметы с ${boss.name} (${pool.length})`;
-      container.appendChild(h);
-    }
-    if (!pool.length) {
-      container.innerHTML = '<div style="padding:0.5rem;color:var(--text-muted)">Нет предметов</div>';
-      return;
-    }
-    pool.forEach(item => {
-      const row = document.createElement('div');
-      row.className = `item-search-row${selectedItem?.id === item.id ? ' selected' : ''}`;
-      const slotLabel = SLOTS.find(s => s.id === item.slot)?.label || item.slot;
-      const qc = item.quality ? ` quality-${item.quality}` : '';
-      row.innerHTML = `<div class="item-search-img${qc}"><img loading="lazy" decoding="async" alt="${item.name}" /></div><div><div style="font-weight:600">${item.name}</div><div style="font-size:0.72rem;color:var(--text-muted)">${slotLabel}</div></div>`;
-      setItemImage(row.querySelector('img'), item.image);
-      row.addEventListener('click', () => {
-        selectedItem = item; selectedProperty = null;
-        renderDropItems(document.getElementById('item-search').value);
-        renderProperties();
-        document.getElementById('property-error').style.display = 'none';
-      });
-      container.appendChild(row);
-    });
+      const result = { version: 2, players, assignments: dist.assignments.map((a) => ({ drop_id: a.drop_id, player_id: a.player_id })), locks, loot, drops, excluded: out.map((c) => ({ id: c.id, name: c.name })) };
+      S.justRolled = true;
+      if (!await run(() => commitRoll(r.id, { result, locks, loot, userId: currentUser.uid }), "Ролл проведён")) S.justRolled = false;
+    } catch (e) { fail(e); } finally { S.busy = false; }
   }
 
-  function renderProperties() {
-    const container = document.getElementById('property-select-grid');
-    container.innerHTML = '';
-    if (!selectedItem?.properties?.length) {
-      container.innerHTML = '<div style="color:var(--text-muted);font-size:0.82rem">Нет особенностей</div>';
-      return;
-    }
-    selectedProperty = null;
-    selectedItem.properties.forEach(prop => {
-      const btn = document.createElement('button');
-      btn.className = 'property-btn';
-      btn.textContent = prop;
-      btn.addEventListener('click', () => {
-        selectedProperty = prop;
-        document.querySelectorAll('.property-btn').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        document.getElementById('property-error').style.display = 'none';
-      });
-      container.appendChild(btn);
-    });
-  }
+  async function action(a, t) {
+    const r = S.raid, cid = S.editChar, dm = r ? dropMap() : null;
+    switch (a) {
+      case "new": return raidForm();
+      case "close-sheet": return closeSheet();
+      case "toggle-deleted": S.showDeleted = !S.showDeleted; if (!S.showDeleted && S.raid?.deleted) return pickDefault(); return paintAll();
 
-  document.getElementById('item-search').addEventListener('input', e => renderDropItems(e.target.value));
-  document.getElementById('btn-save-drop').addEventListener('click', async () => {
-    if (!canEditRaid()) return showToast('Недостаточно прав', 'error');
-    if (!selectedItem) return showDropError('Выбери предмет');
-    if (selectedItem.properties?.length && !selectedProperty) { document.getElementById('property-error').style.display = 'block'; return; }
-    const boss = allBosses.find(b => b.id === currentDropBossId);
-    const lucent = Number(document.getElementById('drop-lucent').value) || 0;
-    const btn = document.getElementById('btn-save-drop');
-    btn.disabled = true; btn.textContent = 'Сохранение...';
-    try {
-      await addDrop(currentDropRaidId, currentDropTryId, {
-        item_id: selectedItem.id, item_name: selectedItem.name, item_slot: selectedItem.slot,
-        item_image: selectedItem.image, item_quality: selectedItem.quality || null,
-        winner_player_id: null, winner_nickname: null,
-        boss_id: currentDropBossId || null, boss_name: boss?.name || '',
-        lucent_value_snapshot: lucent, roll_type: null, property: selectedProperty || null,
-      });
-      if (activeRaid?.status === 'open') { await updateRaidStatus(currentDropRaidId, 'rolling'); activeRaid.status = 'rolling'; }
-      closeModal('modal-drop');
-      allRaids = await getRaids();
-      activeRaid = allRaids.find(r => r.id === currentDropRaidId);
-      selectRaid(activeRaid);
-      showToast('Дроп добавлен');
-    } catch (e) { showDropError('Ошибка: ' + e.message); }
-    finally { btn.disabled = false; btn.textContent = 'Добавить дроп'; }
-  });
-
-  async function confirmDeleteDrop(raidId, tryId, dropId, name) {
-    const ok = await openDialog('Удалить дроп?', `Удалить «${name}»?`, 'Удалить', 'Отмена');
-    if (!ok) return;
-    await deleteDrop(raidId, tryId, dropId);
-    showToast('Дроп удалён');
-    allRaids = await getRaids();
-    activeRaid = allRaids.find(r => r.id === raidId) ?? activeRaid;
-    await renderRaidDetail(activeRaid);
-    renderRaidList();
-  }
-  window.confirmDeleteDrop = confirmDeleteDrop;
-
-  // ============================================================
-  // ROLL MODAL
-  // ============================================================
-  window.openRollModal = async (raidId, tryId, dropId, itemName, slotLabel, property, itemSlotRaw, itemQualityRaw) => {
-    if (rollUnsubscribe) { rollUnsubscribe(); rollUnsubscribe = null; }
-    rollHasResults = false; availablePlayersLoaded = false; joinRollInProgress = false;
-
-    const tries = await getRaidTries(raidId);
-    const currentTry = tries.find(t => t.id === tryId);
-    const tryAttendedIds = currentTry?.attended_player_ids || [];
-
-    if (!tryAttendedIds.length) {
-      if (canStartRoll()) {
-        const ok = await openDialog('Участие не отмечено', 'Сначала отметьте участников.', 'Открыть участие', 'Отмена');
-        if (ok) openAttendanceModalForTry(raidId, tryId);
-      } else {
-        await openDialog('Ожидайте', 'Участники трая ещё не отмечены.', 'Понятно', null);
-      }
-      return;
-    }
-
-    attendedPlayerIds = tryAttendedIds;
-    winsPreloadPromise = preloadWinsForAttendees();
-
-    rollState = {
-      dropId, raidId, tryId,
-      itemName,
-      itemDetail: `${slotLabel}${property ? ` · ${property}` : ''}`,
-      itemSlot: itemSlotRaw || null,
-      itemId: null, itemQuality: itemQualityRaw || null,
-      participants: [], isRolling: false, isFinished: false, winner: null,
-      currentUserId: currentUser?.uid || null,
-      currentPlayerId: rollState.currentPlayerId || null,
-      queue: 'main', rollResults: null, hasPendingWinner: false, animationTimer: null,
-    };
-
-    let shouldAnimateOnOpen = false;
-
-    try {
-      const snap = await getDoc(doc(db, 'raids', raidId, 'tries', tryId, 'drops', dropId));
-      if (snap.exists()) {
-        const data = snap.data();
-        rollState.itemId = data.item_id || null;
-        rollState.itemQuality = data.item_quality || itemQualityRaw || null;
-        if (data.item_slot) rollState.itemSlot = data.item_slot;
-        if (data.active_queue) rollState.queue = data.active_queue;
-        if (data.participants?.length) {
-          rollState.participants = data.participants.map(p => ({
-            playerId: p.playerId, nickname: p.nickname,
-            roll: p.roll ?? null, isBlocked: p.isBlocked || false, userId: p.userId || null,
-          }));
-        }
-        if (data.pending_winner && !data.winner_player_id) {
-          rollState.hasPendingWinner = true;
-          rollState.winner = data.pending_winner;
-          rollState.rollResults = data.roll_results || null;
-          rollHasResults = true;
-          if (data.rolling === true) {
-            rollState.isFinished = false;
-            shouldAnimateOnOpen = true;
-          } else {
-            rollState.isFinished = true;
-          }
-        }
-        if (data.winner_player_id && data.winner_nickname) {
-          rollState.isFinished = true;
-          rollState.hasPendingWinner = false;
-          rollHasResults = false;
-          rollState.winner = {
-            playerId: data.winner_player_id, nickname: data.winner_nickname,
-            roll: (data.roll_results || []).find(r => r.playerId === data.winner_player_id)?.roll,
-          };
-          rollState.rollResults = data.roll_results || null;
-          rollState.queue = data.roll_type || 'main';
-        }
-      }
-    } catch (e) {}
-
-    document.getElementById('roll-item-name').textContent = itemName;
-    document.getElementById('roll-item-detail').textContent = rollState.itemDetail;
-    const imgEl = document.getElementById('roll-item-img');
-    const fallEl = document.getElementById('roll-item-icon-fallback');
-    const iconContainer = document.getElementById('roll-item-icon-container');
-    const dropItem = allItems.find(i => i.id === rollState.itemId);
-    if (iconContainer) {
-      iconContainer.className = 'roll-modal-item-icon';
-      if (rollState.itemQuality) iconContainer.classList.add(`quality-${rollState.itemQuality}`);
-    }
-    if (dropItem?.image) { setItemImage(imgEl, dropItem.image); imgEl.style.display = 'block'; fallEl.style.display = 'none'; }
-    else { imgEl.style.display = 'none'; fallEl.style.display = ''; }
-
-    document.querySelectorAll('.roll-queue-tab').forEach(b => {
-      b.classList.toggle('active', b.dataset.queue === rollState.queue);
-      b.disabled = rollState.isFinished || rollState.isRolling;
-    });
-    document.getElementById('roll-admin-actions').style.display = canStartRoll() ? 'flex' : 'none';
-
-    updateRollUI();
-    openModal('modal-roll');
-    if (shouldAnimateOnOpen) startLocalRollAnimation();
-
-    const dropRef2 = doc(db, 'raids', raidId, 'tries', tryId, 'drops', dropId);
-    let isFirst = true;
-    rollUnsubscribe = onSnapshot(dropRef2, (snap) => {
-      if (!snap.exists()) return;
-      if (isFirst) { isFirst = false; return; }
-      const data = snap.data();
-      if (data.active_queue && data.active_queue !== rollState.queue) {
-        rollState.queue = data.active_queue;
-        document.querySelectorAll('.roll-queue-tab').forEach(b => b.classList.toggle('active', b.dataset.queue === rollState.queue));
-        availablePlayersLoaded = false;
-      }
-      if (data.participants?.length !== rollState.participants.length) availablePlayersLoaded = false;
-      if (data.participants?.length) {
-        rollState.participants = data.participants.map(p => ({
-          playerId: p.playerId, nickname: p.nickname,
-          roll: p.roll ?? null, isBlocked: p.isBlocked || false, userId: p.userId || null,
-        }));
-      }
-      if (data.winner_player_id && data.winner_nickname && !rollState.isFinished) {
-        rollState.isFinished = true; rollState.isRolling = false; rollState.hasPendingWinner = false; rollHasResults = false;
-        rollState.winner = { playerId: data.winner_player_id, nickname: data.winner_nickname, roll: (data.roll_results || []).find(r => r.playerId === data.winner_player_id)?.roll };
-        rollState.rollResults = data.roll_results || null;
-        rollState.queue = data.roll_type || rollState.queue;
-        updateRollUI();
-        if (rollUnsubscribe) { rollUnsubscribe(); rollUnsubscribe = null; }
+      // ── заявка игрока ──
+      case "add":   if (canEditBid(cid)) mutate(cid, (d) => { d.priorities = d.priorities.filter((x) => x !== t.closest(".it").dataset.id).concat(t.closest(".it").dataset.id); d.hidden = d.hidden.filter((x) => x !== t.closest(".it").dataset.id); }); return;
+      case "hide":  if (canEditBid(cid)) mutate(cid, (d) => { const id = t.closest(".it").dataset.id; d.priorities = d.priorities.filter((x) => x !== id); if (!d.hidden.includes(id)) d.hidden.push(id); }); return;
+      case "unhide": if (canEditBid(cid)) mutate(cid, (d) => { d.hidden = d.hidden.filter((x) => x !== t.closest(".it").dataset.id); }); return;
+      case "rm":    if (canEditBid(cid)) mutate(cid, (d) => { d.priorities = d.priorities.filter((x) => x !== t.closest(".it").dataset.id); }); return;
+      case "up": case "down": {
+        if (!canEditBid(cid)) return;
+        const id = t.closest(".it").dataset.id;
+        mutate(cid, (d) => { const i = d.priorities.indexOf(id), j = i + (a === "up" ? -1 : 1); if (i < 0 || j < 0 || j >= d.priorities.length) return; [d.priorities[i], d.priorities[j]] = [d.priorities[j], d.priorities[i]]; }, { flash: id });
         return;
       }
-      if (data.rolling === true && !rollState.isRolling && !rollState.isFinished) {
-        rollState.rollResults = data.roll_results || null;
-        if (data.pending_winner) { rollState.winner = data.pending_winner; rollState.hasPendingWinner = true; rollHasResults = true; }
-        startLocalRollAnimation();
+      case "ready": {
+        if (!(r.phase === "registration") || draft(cid).ready) return;
+        mutate(cid, (d) => { d.priorities = d.priorities.filter((id) => dm.has(id) && !lockReason(charById(cid), dm.get(id))); d.ready = d.priorities.length > 0; }, { now: true });
+        return toast("Заявка зафиксирована");
+      }
+      case "unready": if (r.phase === "registration") mutate(cid, (d) => { d.ready = false; }, { now: true }); return;
+      case "edit-bid": S.editChar = t.dataset.id; S.tab = "bid"; return paintDetail();
+
+      // ── управление рейдом ──
+      case "people-edit": return peopleForm();
+      case "add-drop": return dropForm();
+      case "rm-drop": { const id = t.closest(".it").dataset.id; if (await ask("Убрать предмет?", "Предмет исчезнет из заявок участников.", "Убрать", true)) run(() => removeRaidDrop(r.id, id)); return; }
+      case "close-reg": return closeReg();
+      case "roll": return doRoll();
+      case "reopen": {
+        const done = r.phase === "done";
+        if (await ask("Открыть редактирование заявок?", `${done ? "Результаты ролла будут удалены, а слоты победителей разблокированы.\n" : ""}Приоритеты сохранятся, но каждый участник должен снова нажать «Готово».`, "Открыть")) run(() => revertRoll(r.id, "registration"), "Редактирование открыто");
         return;
       }
-      if (data.pending_winner && !data.rolling && !data.winner_player_id && !rollState.isFinished) {
-        rollState.winner = data.pending_winner;
-        rollState.rollResults = data.roll_results || null;
-        rollState.hasPendingWinner = true; rollHasResults = true;
-        rollState.isFinished = true; rollState.isRolling = false;
-        updateRollUI();
+      case "reroll": if (await ask("Перезапустить ролл?", "Текущие результаты будут удалены, слоты победителей разблокированы. Затем вы сможете запустить ролл заново с теми же заявками.", "Перезапустить")) run(() => revertRoll(r.id, "locked"), "Результаты сброшены"); return;
+      case "archive": if (await ask("Перенести в архив?", r.phase === "done" ? "Рейд останется доступен в архиве." : "Рейд ещё не завершён. Он уйдёт в архив как есть.", "В архив")) run(() => setArchived(r.id, true), "Рейд в архиве"); return;
+      case "unarchive": return void run(() => setArchived(r.id, false), "Рейд возвращён");
+      case "delete": if (await ask("Удалить рейд?", `Рейд от ${fmtDate(r.date)} будет помечен удалённым. Его можно восстановить.`, "Удалить", true)) run(() => softDeleteRaid(r.id), "Рейд удалён"); return;
+      case "restore": return void run(() => restoreRaid(r.id), "Рейд восстановлен");
+      case "hard-delete":
+        if (await ask("Удалить навсегда?", "Рейд, заявки и итоги будут удалены безвозвратно. Слоты победителей разблокируются.", "Удалить", true) && await ask("Последнее предупреждение", "Точно удалить без возможности восстановления?", "Да, удалить", true)) {
+          run(() => hardDeleteRaid(r.id, r.version), "Рейд удалён навсегда");
+        }
+        return;
+
+      // ── формы ──
+      case "save-raid": {
+        const date = $("#f-date").value, ids = pickedIds(), err = $("#f-err");
+        if (!date) return void (err.textContent = "Выберите дату");
+        if (!ids.length) return void (err.textContent = "Выберите хотя бы одного участника");
+        t.disabled = true;
+        try { const id = await createRaid({ date, notes: $("#f-notes").value.trim(), participantIds: ids }); closeSheet(); toast("Рейд создан"); S.view = "active"; setTimeout(() => selectRaid(id), 0); }
+        catch (e) { fail(e); t.disabled = false; }
         return;
       }
-      updateRollUI();
-    });
-  };
-
-  function startLocalRollAnimation() {
-    if (rollState.isRolling) return;
-    rollState.isRolling = true; rollHasResults = true;
-    updateRollUI();
-
-    const totalDuration = 10000;
-    const startTime = Date.now();
-
-    function tick() {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / totalDuration, 1);
-
-      rollState.participants.forEach(p => {
-        if (!p.isBlocked) p._animRoll = Math.floor(Math.random() * 100) + 1;
-      });
-      renderRollParticipantsAnimating();
-
-      if (progress < 1) {
-        let delay;
-        if (progress < 0.3) {
-          delay = 50 + Math.random() * 60;
-        } else if (progress < 0.7) {
-          delay = Math.random() < 0.2
-            ? 30 + Math.random() * 40
-            : 120 + Math.random() * 180;
-        } else {
-          const slowdown = (progress - 0.7) / 0.3;
-          const base = 280 + slowdown * 520;
-          delay = base + (Math.random() - 0.5) * base * 0.4;
-        }
-        rollState.animationTimer = setTimeout(tick, Math.max(30, delay));
-      } else {
-        if (rollState.rollResults) {
-          rollState.participants = rollState.participants.map(p => {
-            const final = rollState.rollResults.find(r => r.playerId === p.playerId);
-            return { ...p, roll: final?.roll ?? p.roll };
-          });
-        }
-        rollState.animationTimer = null;
-        finishRoll();
+      case "save-people": { const ids = pickedIds(); if (!ids.length) return void ($("#f-err").textContent = "Нужен хотя бы один участник"); if (await run(() => setParticipants(r.id, ids), "Список участников сохранён")) closeSheet(); return; }
+      case "save-drop": {
+        const it = PK.sel, err = $("#f-err"); err.textContent = "";
+        if (!it) return void (err.textContent = "Выберите предмет");
+        if (it.properties?.length && !PK.prop) return void (err.textContent = "Выберите особенность предмета");
+        const qty = Math.min(10, Math.max(1, +$("#pk-qty").value || 1));
+        const drops = Array.from({ length: qty }, () => ({ id: uid(), item_id: it.id, item_name: it.name, item_slot: it.slot, item_quality: it.quality || null, boss_id: it.boss_id || null, boss_name: it.boss_name || "", property: PK.prop || null }));
+        if (await run(() => addRaidDrops(r.id, drops), `Добавлено: ${it.name}${qty > 1 ? " ×" + qty : ""}`)) { PK.sel = null; PK.prop = ""; paintPicker(); }
+        return;
       }
     }
-    tick();
   }
 
-  function renderRollParticipantsAnimating() {
-    const list = document.getElementById('roll-players-list');
-    const activeParticipants = rollState.participants.filter(p => !p.isBlocked);
-    list.innerHTML = '';
-    if (!activeParticipants.length) { list.innerHTML = '<div class="roll-empty-msg">Пока никто не присоединился</div>'; return; }
-    activeParticipants.forEach(p => {
-      const isMe = p.playerId === rollState.currentPlayerId;
-      const row = document.createElement('div');
-      row.className = 'roll-player-row joined-row';
-      row.innerHTML = `<span class="roll-player-name">${p.nickname}${isMe ? '<span class="roll-player-you">(вы)</span>' : ''}</span><span class="roll-player-status">В ролле</span><span class="roll-dice-result"><span class="dice-rolling"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span> ${p._animRoll ?? '—'}</span>`;
-      list.appendChild(row);
-    });
-  }
-
-  function finishRoll() {
-    rollState.isRolling = false; rollState.isFinished = true;
-    rollState.hasPendingWinner = true; rollHasResults = true;
-    updateRollUI();
-    if (rollState.winner) {
-      showToast(`${rollState.winner.nickname} выиграл с ${rollState.winner.roll}!`);
-      shootConfetti();
+  // ═══════════════ события ═══════════════
+  document.addEventListener("click", (e) => {
+    const g = (s) => e.target.closest(s);
+    let t;
+    if ((t = g("[data-a]"))) return void action(t.dataset.a, t);
+    if ((t = g("[data-tab]"))) { S.tab = t.dataset.tab; return paintDetail(); }
+    if ((t = g("[data-raid]"))) return selectRaid(t.dataset.raid);
+    if ((t = g("[data-view]"))) { if (S.view !== t.dataset.view) { S.view = t.dataset.view; pickDefault(); } return; }
+    if ((t = g("#btn-new"))) return raidForm();
+    if ((t = g("[data-pp-id]"))) { t.classList.toggle("on"); return countPicked(); }
+    if ((t = g("[data-pp]"))) {
+      const ids = new Set(t.dataset.pp === "prev" ? t.dataset.ids.split(",") : []);
+      document.querySelectorAll("#pp-list .pp").forEach((p) => p.classList.toggle("on", t.dataset.pp === "all" || ids.has(p.dataset.ppId)));
+      return countPicked();
     }
-  }
+    if ((t = g("#pk-list .it"))) { PK.sel = S.items.get(t.dataset.id) || null; PK.prop = ""; return paintPicker(); }
+    if ((t = g("[data-prop]"))) { PK.prop = t.dataset.prop; return paintPicker(); }
+  });
+  document.addEventListener("input", (e) => {
+    if (e.target.id === "pp-q") { const q = e.target.value.toLowerCase().trim(); document.querySelectorAll("#pp-list .pp").forEach((p) => { p.hidden = !!q && !p.dataset.n.includes(q); }); }
+    if (e.target.id === "pk-q") paintPicker();
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.dataset.sel === "char") { S.editChar = e.target.value; paintPane(); }
+    if (e.target.id === "pk-boss") paintPicker();
+  });
 
-  let updateUITimeout = null;
-  function updateRollUI() {
-    if (updateUITimeout) { clearTimeout(updateUITimeout); updateUITimeout = null; }
-    updateUITimeout = setTimeout(() => {
-      updateStatusBar(); renderRollParticipants(); renderAvailablePlayers();
-      updateResultCard(); updateFooterButtons(); updateUITimeout = null;
-    }, 20);
-  }
+  // перетаскивание приоритетов (на телефоне — кнопки ↑ ↓)
+  const clearOver = () => { document.querySelectorAll(".over-top,.over-bot,.dragging").forEach((n) => n.classList.remove("over-top", "over-bot", "dragging")); if (S.deferPaint) { S.deferPaint = false; paintPaneSoon(); } };
+  document.addEventListener("dragstart", (e) => {
+    const it = e.target.closest?.('.prio .it[draggable="true"]'); if (!it) return;
+    dragId = it.dataset.id; it.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragId);
+  });
+  document.addEventListener("dragover", (e) => {
+    const it = e.target.closest?.(".prio .it"); if (!dragId || !it || it.dataset.id === dragId) return;
+    e.preventDefault();
+    const b = it.getBoundingClientRect(), after = e.clientY > b.top + b.height / 2;
+    document.querySelectorAll(".over-top,.over-bot").forEach((n) => n.classList.remove("over-top", "over-bot"));
+    it.classList.add(after ? "over-bot" : "over-top");
+  });
+  document.addEventListener("drop", (e) => {
+    const it = e.target.closest?.(".prio .it"); if (!dragId || !it) return;
+    e.preventDefault();
+    const b = it.getBoundingClientRect(), after = e.clientY > b.top + b.height / 2, id = dragId, target = it.dataset.id;
+    dragId = null; clearOver();
+    if (id === target || !canEditBid(S.editChar)) return;
+    mutate(S.editChar, (d) => { const arr = d.priorities.filter((x) => x !== id), i = arr.indexOf(target); if (i < 0) return; arr.splice(after ? i + 1 : i, 0, id); d.priorities = arr; }, { flash: id });
+  });
+  document.addEventListener("dragend", () => { dragId = null; clearOver(); });
 
-  function updateStatusBar() {
-    const dot = document.getElementById('roll-status-dot');
-    const text = document.getElementById('roll-status-text');
-    const live = document.getElementById('roll-live-badge');
-    if (rollState.isFinished) { dot.className = 'roll-status-dot done'; text.textContent = `Победитель: ${rollState.winner?.nickname || '—'}`; live.style.display = 'none'; }
-    else if (rollState.isRolling) { dot.className = 'roll-status-dot rolling'; text.textContent = 'Идёт ролл...'; live.style.display = ''; }
-    else if (rollState.participants.filter(p => !p.isBlocked).length) { dot.className = 'roll-status-dot active'; text.textContent = 'Участники подключились'; live.style.display = ''; }
-    else { dot.className = 'roll-status-dot waiting'; text.textContent = 'Ожидание участников'; live.style.display = 'none'; }
-  }
-
-  function renderRollParticipants() {
-    if (rollState.isRolling) { renderRollParticipantsAnimating(); return; }
-    const list = document.getElementById('roll-players-list');
-    const count = document.getElementById('roll-players-count');
-    const active = rollState.participants.filter(p => !p.isBlocked);
-    list.innerHTML = '';
-    count.textContent = active.length;
-    if (!active.length) { list.innerHTML = '<div class="roll-empty-msg">Пока никто не присоединился</div>'; return; }
-    const showWinner = rollState.isFinished && !rollState.isRolling;
-    const sorted = [...active].sort((a, b) => {
-      if (showWinner && rollState.winner?.playerId === a.playerId) return -1;
-      if (showWinner && rollState.winner?.playerId === b.playerId) return 1;
-      return (b.roll || 0) - (a.roll || 0);
-    });
-    const canRemove = canStartRoll() && !rollState.isFinished && !rollState.isRolling;
-    sorted.forEach(p => {
-      const isWinner = showWinner && rollState.winner?.playerId === p.playerId;
-      const isMe = p.playerId === rollState.currentPlayerId;
-      const hasRoll = p.roll !== null && p.roll !== undefined;
-      const row = document.createElement('div');
-      row.className = `roll-player-row ${isWinner ? 'winner-row' : 'joined-row'}`;
-      let dice = '';
-      if (rollState.isRolling && !hasRoll) dice = '<span class="roll-dice-result pending-dice"><span class="dice-rolling"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span></span>';
-      else if (hasRoll) dice = `<span class="roll-dice-result ${isWinner ? 'winner-dice' : ''}">${p.roll}</span>`;
-      else dice = '<span class="roll-dice-result pending-dice">—</span>';
-      const removeBtn = canRemove ? `<button class="btn-remove-from-roll" onclick="removeFromRoll('${p.playerId}')" title="Убрать из ролла"><i class="fa-solid fa-xmark"></i></button>` : '';
-      row.innerHTML = `<span class="roll-player-name">${isWinner ? '<i class="fa-solid fa-trophy" style="color:#eab308;margin-right:4px;"></i>' : ''}${p.nickname}${isMe ? '<span class="roll-player-you">(вы)</span>' : ''}</span><span class="roll-player-status">${isWinner ? 'Победитель' : (rollState.isFinished ? '' : 'В ролле')}</span>${dice}${removeBtn}`;
-      list.appendChild(row);
-    });
-  }
-
-  let renderAvailableVersion = 0, renderAvailableTimeout = null;
-  function renderAvailablePlayers() {
-    if (rollState.isFinished || rollState.isRolling) return;
-    if (availablePlayersLoaded) return;
-    renderAvailableVersion++;
-    const v = renderAvailableVersion;
-    if (renderAvailableTimeout) { clearTimeout(renderAvailableTimeout); renderAvailableTimeout = null; }
-    renderAvailableTimeout = setTimeout(() => {
-      const list = document.getElementById('roll-available-list');
-      const count = document.getElementById('roll-available-count');
-      if (v !== renderAvailableVersion) { renderAvailableTimeout = null; return; }
-      list.innerHTML = '';
-      const inRoll = new Set(rollState.participants.map(p => p.playerId));
-      const approved = allCharacters.filter(c => c.status === 'approved' || c.approved === true);
-      const available = approved.filter(c => !inRoll.has(c.id));
-      const isAdminOrLeader = canStartRoll();
-      Promise.all(available.map(async (char) => {
-        const isMe = char.id === rollState.currentPlayerId;
-        if (!attendedPlayerIds.includes(char.id)) return null;
-        const check = await canJoinCurrentQueue(char.id);
-        return { char, check, isMe };
-      })).then(results => {
-        if (v !== renderAvailableVersion) { renderAvailableTimeout = null; return; }
-        const filtered = results.filter(r => r !== null);
-        const seen = new Set();
-        const deduped = filtered.filter(({ char }) => { if (seen.has(char.id)) return false; seen.add(char.id); return true; });
-        deduped.sort((a, b) => (b.check.can ? 1 : 0) - (a.check.can ? 1 : 0));
-        count.textContent = deduped.length;
-        if (!deduped.length) { list.innerHTML = '<div class="roll-empty-msg">Нет доступных</div>'; renderAvailableTimeout = null; return; }
-        const frag = document.createDocumentFragment();
-        deduped.forEach(({ char, check, isMe }) => {
-          const row = document.createElement('div');
-          row.className = 'roll-available-row';
-          let action = '';
-          if (!check.can) action = `<span class="roll-available-reason blocked">${check.reason}</span>`;
-          else if (isMe) action = `<button class="btn-add-to-roll" onclick="joinRoll('${char.id}','${char.name.replace(/'/g,"\\'")}')">Присоединиться</button>`;
-          else if (isAdminOrLeader) action = `<button class="btn-add-to-roll" onclick="joinRoll('${char.id}','${char.name.replace(/'/g,"\\'")}')">+ Добавить</button>`;
-          else action = '<span class="roll-available-reason can-join">Доступен</span>';
-          row.innerHTML = `<span class="roll-available-name">${char.name}${isMe ? ' <span style="font-size:0.75rem;color:var(--text-muted)">(вы)</span>' : ''}</span>${action}`;
-          frag.appendChild(row);
-        });
-        list.appendChild(frag);
-        availablePlayersLoaded = true;
-        renderAvailableTimeout = null;
-      }).catch(() => { renderAvailableTimeout = null; });
-    }, 50);
-  }
-
-  function updateResultCard() {
-    const card = document.getElementById('roll-result-card');
-    if (!rollState.isFinished || !rollState.winner) { card.classList.add('hidden'); return; }
-    card.classList.remove('hidden');
-    document.getElementById('roll-winner-name').textContent = rollState.winner.nickname;
-    document.getElementById('roll-winner-roll').textContent = `Бросок: ${rollState.winner.roll || '—'} из 100`;
-    const breakdown = document.getElementById('roll-results-breakdown');
-    breakdown.innerHTML = '';
-    if (rollState.rollResults?.length) {
-      [...rollState.rollResults].sort((a, b) => b.roll - a.roll).forEach(r => {
-        const chip = document.createElement('span');
-        chip.className = `roll-breakdown-chip ${r.playerId === rollState.winner.playerId ? 'winner-chip' : ''}`;
-        chip.textContent = `${r.nickname}: ${r.roll}`;
-        breakdown.appendChild(chip);
-      });
-    }
-  }
-
-  function updateFooterButtons() {
-    const isParticipant = rollState.participants.some(p => p.playerId === rollState.currentPlayerId && !p.isBlocked);
-    const canAct = !rollState.isRolling && !rollState.isFinished;
-    document.getElementById('btn-join-roll').disabled = isParticipant || !canAct;
-    document.getElementById('btn-leave-roll').disabled = !isParticipant || !canAct;
-    const startBtn = document.getElementById('btn-start-roll');
-    const activeCount = rollState.participants.filter(p => !p.isBlocked).length;
-    const canStart = activeCount >= 1 && canAct && canStartRoll();
-    startBtn.disabled = !canStart;
-    startBtn.style.display = rollState.isFinished ? 'none' : 'flex';
-    startBtn.innerHTML = activeCount === 1
-      ? '<i class="ti ti-check"></i> Присудить победу'
-      : '<i class="ti ti-dice"></i> Запустить ролл';
-    const confirmBtn = document.getElementById('btn-confirm-roll');
-    confirmBtn.style.display = (rollState.isFinished && rollState.winner && canStartRoll() && rollState.hasPendingWinner) ? 'flex' : 'none';
-    document.querySelectorAll('.roll-queue-tab').forEach(b => b.disabled = rollState.isRolling || rollState.isFinished);
-  }
-
-  window.joinRoll = async (playerId, nickname) => {
-    if (rollState.isRolling || rollState.isFinished || joinRollInProgress) return;
-    joinRollInProgress = true;
+  // ═══════════════ старт ═══════════════
+  (async function init() {
     try {
-      if (playerId !== rollState.currentPlayerId && !canStartRoll()) { showToast('Вы можете добавить только себя', 'error'); return; }
-      if (rollState.participants.some(p => p.playerId === playerId)) { showToast('Этот игрок уже в ролле', 'error'); return; }
-      if (winsPreloadPromise) await winsPreloadPromise;
-      const check = await canJoinCurrentQueue(playerId);
-      if (!check.can) { showToast(check.reason, 'error'); return; }
-      const char = allCharacters.find(c => c.id === playerId);
-      rollState.participants.push({ playerId, nickname, roll: null, isBlocked: false, userId: char?.user_id || null });
-      await saveParticipants();
-      availablePlayersLoaded = false;
-      renderAvailableVersion++;
-      updateRollUI();
-    } finally {
-      joinRollInProgress = false;
-    }
-  };
+      const [items, bosses] = await Promise.all([getItems(), getBosses(), loadChars()]);
+      S.items = new Map(items.map((i) => [i.id, i])); S.bosses = bosses;
+    } catch (e) { console.error(e); toast("Не удалось загрузить данные", "error"); }
 
-  window.removeFromRoll = async (playerId) => {
-    if (rollState.isRolling || rollState.isFinished || !canStartRoll()) return;
-    rollState.participants = rollState.participants.filter(p => p.playerId !== playerId);
-    await saveParticipants();
-    availablePlayersLoaded = false;
-    renderAvailableVersion++;
-    updateRollUI();
-  };
-
-  document.getElementById('btn-join-roll').addEventListener('click', () => {
-    if (!rollState.currentPlayerId) return showToast('Нет персонажа', 'error');
-    const char = allCharacters.find(c => c.id === rollState.currentPlayerId);
-    if (!char) return showToast('Персонаж не найден', 'error');
-    window.joinRoll(char.id, char.name);
-  });
-
-  document.getElementById('btn-leave-roll').addEventListener('click', async () => {
-    if (rollState.isRolling || rollState.isFinished || !rollState.currentPlayerId) return;
-    rollState.participants = rollState.participants.filter(p => p.playerId !== rollState.currentPlayerId);
-    await saveParticipants();
-    availablePlayersLoaded = false;
-    renderAvailableVersion++;
-    updateRollUI();
-  });
-
-  async function saveParticipants() {
-    try {
-      await firestoreUpdate(doc(db, 'raids', rollState.raidId, 'tries', rollState.tryId, 'drops', rollState.dropId), {
-        participants: rollState.participants.map(p => ({
-          playerId: p.playerId, nickname: p.nickname, roll: p.roll ?? null,
-          isBlocked: p.isBlocked || false, userId: p.userId || null,
-        })),
-      });
-    } catch (e) {
-      showToast(e.code === 'permission-denied' ? 'Недостаточно прав' : 'Ошибка: ' + e.message, 'error');
-      throw e;
-    }
-  }
-
-  document.querySelectorAll('.roll-queue-tab').forEach(btn => {
-    btn.addEventListener('click', async function () {
-      if (rollState.isRolling || rollState.isFinished || !canStartRoll()) return;
-      document.querySelectorAll('.roll-queue-tab').forEach(b => b.classList.remove('active'));
-      this.classList.add('active');
-      rollState.queue = this.dataset.queue;
-      rollState.participants = [];
-      availablePlayersLoaded = false;
-      try {
-        await firestoreUpdate(doc(db, 'raids', rollState.raidId, 'tries', rollState.tryId, 'drops', rollState.dropId), {
-          active_queue: rollState.queue,
-          participants: [],
-        });
-      } catch (e) {
-        showToast(e.code === 'permission-denied' ? 'Недостаточно прав' : 'Ошибка: ' + e.message, 'error');
-      }
-      updateRollUI();
-      showToast(`Очередь: ${this.querySelector('.queue-tab-title').textContent}`);
-    });
-  });
-
-  function rollWithTiebreak(participants) {
-    let current = participants.map(p => ({ ...p, roll: p.isBlocked ? null : Math.floor(Math.random() * 100) + 1 }));
-    let tiedGroup = [];
-    while (true) {
-      const active = current.filter(p => !p.isBlocked);
-      const maxRoll = Math.max(...active.map(p => p.roll));
-      const tied = active.filter(p => p.roll === maxRoll);
-      if (tied.length <= 1) return { finalRolls: current, winner: tied[0], hadTie: tiedGroup.length > 0, tiedGroup };
-      tiedGroup = tied.map(p => p.nickname);
-      const tiedIds = new Set(tied.map(p => p.playerId));
-      current = current.map(p => tiedIds.has(p.playerId) ? { ...p, roll: Math.floor(Math.random() * 100) + 1 } : p);
-    }
-  }
-
-  document.getElementById('btn-start-roll').addEventListener('click', async () => {
-    const active = rollState.participants.filter(p => !p.isBlocked);
-    if (active.length < 1 || rollState.isRolling || rollState.isFinished || !canStartRoll()) return;
-    const dropRef = doc(db, 'raids', rollState.raidId, 'tries', rollState.tryId, 'drops', rollState.dropId);
-
-    if (active.length === 1) {
-      const onlyPlayer = active[0];
-      await firestoreUpdate(dropRef, {
-        rolling: false,
-        roll_results: [{ playerId: onlyPlayer.playerId, nickname: onlyPlayer.nickname, roll: 100 }],
-        pending_winner: { playerId: onlyPlayer.playerId, nickname: onlyPlayer.nickname, roll: 100 },
-        participants: rollState.participants.map(p => ({ playerId: p.playerId, nickname: p.nickname, roll: p.playerId === onlyPlayer.playerId ? 100 : null, isBlocked: p.isBlocked || false, userId: p.userId || null })),
-      });
+    if (!manage && !S.chars.some((c) => c.user_id === currentUser.uid && isApproved(c))) {
+      $("main").innerHTML = `<div class="empty tile" style="margin-top:3rem">${ic("lock")}<b style="font-size:1.1rem">Доступ закрыт</b><span>Страница доступна только участникам гильдии.<br>Дождитесь подтверждения вашего персонажа администратором.</span><a href="/pages/profile.html" class="btn btn-primary btn-sm">Мой профиль</a></div>`;
       return;
     }
-
-    const { finalRolls, winner, hadTie, tiedGroup } = rollWithTiebreak(rollState.participants);
-    if (hadTie) showToast(`Ничья между ${tiedGroup.join(', ')} — переролл!`);
-    await firestoreUpdate(dropRef, {
-      rolling: true,
-      roll_results: finalRolls.map(p => ({ playerId: p.playerId, nickname: p.nickname, roll: p.roll })),
-      pending_winner: { playerId: winner.playerId, nickname: winner.nickname, roll: winner.roll },
-      participants: finalRolls.map(p => ({ playerId: p.playerId, nickname: p.nickname, roll: p.roll ?? null, isBlocked: p.isBlocked || false, userId: p.userId || null })),
+    onSnapshot(query(collection(db, "raids"), orderBy("date", "desc")), onRaidsSnapshot, (e) => {
+      console.error(e); $("#detail").innerHTML = `<div class="empty tile"><b>Не удалось загрузить рейды</b><span>${esc(e.message)}</span></div>`;
     });
-  });
-
-   async function confirmRollWinner() {
-    if (!rollState.winner || !canStartRoll()) return;
-    const btn = document.getElementById('btn-confirm-roll');
-    btn.disabled = true; btn.textContent = 'Сохранение...';
-    try {
-      await updateDropWinner(rollState.raidId, rollState.tryId, rollState.dropId, rollState.winner.playerId, rollState.winner.nickname, rollState.queue);
-
-      // ── Записываем won_items на персонажа ──────────────────────────
-      // Блокируем слот только за победу в ОСНОВНОЙ очереди — выигрыш в
-      // дополнительной не должен закрывать желаемый слот персонажа.
-      // Находим конкретный ключ слота в desired_loot победителя
-      // (weapon1/weapon2, ring1/ring2 или обычный слот)
-      try {
-        const winnerChar = allCharacters.find(c => c.id === rollState.winner.playerId);
-        if (winnerChar && rollState.itemId && rollState.itemSlot && rollState.queue === 'main') {
-          const desired = winnerChar.desired_loot || {};
-          // Ищем ключ в desired_loot где значение совпадает с выигранным itemId
-          let wonKey = Object.keys(desired).find(k => desired[k] === rollState.itemId);
-          // Fallback: если предмета нет в desired_loot — пишем по базовому слоту
-          if (!wonKey) wonKey = rollState.itemSlot;
-          await firestoreUpdate(doc(db, 'characters', rollState.winner.playerId), {
-            [`won_items.${wonKey}`]: rollState.itemId,
-          });
-        }
-      } catch(e) {
-        console.warn('Не удалось обновить won_items:', e);
-        // Не критично — не прерываем основной флоу
-      }
-      // ───────────────────────────────────────────────────────────────
-
-      patchWinIntoCaches({
-        player_id: rollState.winner.playerId,
-        raid_id: rollState.raidId,
-        item_id: rollState.itemId,
-        item_name: rollState.itemName,
-        item_slot: rollState.itemSlot,
-        roll_type: rollState.queue,
-        won_at: new Date().toISOString(),
-      });
-      await firestoreUpdate(doc(db, 'raids', rollState.raidId, 'tries', rollState.tryId, 'drops', rollState.dropId), {
-        roll_results: rollState.rollResults, roll_type: rollState.queue,
-        participants: rollState.participants.map(p => ({ playerId: p.playerId, nickname: p.nickname, roll: p.roll, isBlocked: p.isBlocked || false, userId: p.userId || null })),
-        rolling: false, pending_winner: null, updated_at: new Date().toISOString(),
-      });
-      rollState.hasPendingWinner = false; rollHasResults = false;
-      if (rollUnsubscribe) { rollUnsubscribe(); rollUnsubscribe = null; }
-      showToast(`${rollState.winner.nickname} получает предмет!`);
-      btn.style.display = 'none';
-      allRaids = await getRaids();
-      activeRaid = allRaids.find(r => r.id === rollState.raidId);
-      if (activeRaid) selectRaid(activeRaid);
-      closeRollModalForce();
-    } catch (e) { showToast('Ошибка: ' + e.message, 'error'); }
-    finally { btn.disabled = false; btn.textContent = 'Зафиксировать победителя'; }
-  }
-  document.getElementById('btn-confirm-roll').addEventListener('click', confirmRollWinner);
-
-  function closeRollModal() {
-    const hasUnfinished = rollHasResults || rollState.hasPendingWinner || (rollState.isFinished && rollState.winner && !rollState.rollResults);
-    if (hasUnfinished && canStartRoll()) {
-      openDialog('Ролл завершён, но не зафиксирован', 'Зафиксировать результаты?', 'Зафиксировать', 'Закрыть').then(ok => {
-        if (ok) closeRollModalAndConfirm();
-        else closeRollModalForce();
-      });
-      return;
-    }
-    if (!rollState.isFinished && rollState.participants.filter(p => !p.isBlocked).length) {
-      openDialog('Есть участники', 'Выйти?', 'Выйти', 'Остаться').then(ok => { if (ok) closeRollModalForce(); });
-      return;
-    }
-    closeRollModalForce();
-  }
-  window.closeRollModal = closeRollModal;
-
-  function closeRollModalForce() {
-    closeModal('modal-roll');
-    if (rollState.animationTimer) { clearTimeout(rollState.animationTimer); rollState.animationTimer = null; }
-    if (rollUnsubscribe) { rollUnsubscribe(); rollUnsubscribe = null; }
-    rollState.isRolling = false; rollHasResults = false; joinRollInProgress = false;
-    closeDialog();
-  }
-  window.closeRollModalForce = closeRollModalForce;
-
-  function closeRollModalAndConfirm() {
-    closeDialog();
-    if (!rollState.winner || !canStartRoll()) return showToast('Нет победителя', 'error');
-    confirmRollWinner();
-  }
-  window.closeRollModalAndConfirm = closeRollModalAndConfirm;
-
-  // ============================================================
-  // CLOSE RAID
-  // ============================================================
-  async function openCloseRaidModal() {
-    const tries = await getRaidTries(activeRaid.id);
-    let missing = null;
-    for (const t of tries) { if (!t.attended_player_ids?.length) { missing = t; break; } }
-    if (missing) {
-      const num = tries.findIndex(t => t.id === missing.id) + 1;
-      const ok = await openDialog('Участие не отмечено', `В трае #${num} не отмечено участие!`, 'Открыть участие', 'Продолжить');
-      if (ok) { openAttendanceModalForTry(activeRaid.id, missing.id); return; }
-    }
-    openModal('modal-close-raid');
-  }
-
-  document.getElementById('btn-confirm-close').addEventListener('click', async () => {
-    const btn = document.getElementById('btn-confirm-close');
-    btn.disabled = true; btn.textContent = 'Закрываем...';
-    try {
-      const tries = await getRaidTries(activeRaid.id);
-      const allAttended = new Set();
-      tries.forEach(t => t.attended_player_ids?.forEach(id => allAttended.add(id)));
-      await closeRaid(activeRaid.id, Array.from(allAttended), allCharacters.map(p => p.id));
-      closeModal('modal-close-raid');
-      allRaids = await getRaids();
-      allCharacters = await loadCharacters();
-      activeRaid = allRaids.find(r => r.id === activeRaid.id);
-      selectRaid(activeRaid);
-      showToast('Рейд закрыт');
-    } catch (e) { showToast('Ошибка: ' + e.message, 'error'); }
-    finally { btn.disabled = false; btn.textContent = 'Закрыть рейд'; }
-  });
-
-  // ============================================================
-  // INIT
-  // ============================================================
-  async function init() {
-    try {
-      [allRaids, allCharacters, allBosses, allItems] = await Promise.all([
-        getRaids(), loadCharacters(), getBosses(), getItems(),
-      ]);
-      await loadLockSettings();
-
-      rollState.currentUserId = currentUser?.uid || null;
-      if (rollState.currentUserId) {
-        const player = allCharacters.find(p => p.user_id === rollState.currentUserId);
-        if (player) rollState.currentPlayerId = player.id;
-        if (!isAdmin() && !isGuildLeader() && currentRole !== 'moderator') {
-          const hasApproved = allCharacters.some(p => p.user_id === rollState.currentUserId && (p.status === 'approved' || p.approved === true));
-          if (!hasApproved) {
-            const mainEl = document.querySelector('main');
-            if (mainEl) {
-              mainEl.innerHTML = `
-                <div class="empty-raid" style="margin-top:3rem">
-                  <div style="font-size:2.5rem"><i class="fa-solid fa-lock"></i></div>
-                  <div style="font-size:1.1rem;font-weight:600;margin-top:0.5rem">Доступ закрыт</div>
-                  <div class="text-muted mt-1" style="font-size:0.9rem;max-width:360px;margin:0.5rem auto 0">
-                    Страница доступна только участникам гильдии.<br>
-                    Дождитесь подтверждения вашего персонажа администратором.
-                  </div>
-                  <a href="/pages/profile.html" class="btn btn-primary btn-sm" style="margin-top:1.25rem">Мой профиль</a>
-                </div>
-              `;
-            }
-            return;
-          }
-        }
-      }
-
-      populateBossSelect();
-      renderRaidList();
-
-      const active = allRaids.find(r => !r.deleted);
-      if (active) {
-        selectRaid(active);
-      } else {
-        const detailEl = document.getElementById('raid-detail');
-        if (detailEl) {
-          detailEl.innerHTML = `
-            <div class="empty-raid">
-              <div style="font-size:2rem">—</div>
-              <div class="mt-1">Нет активных рейдов</div>
-              ${canEditRaid() ? '<button class="btn btn-primary btn-sm mt-1" id="btn-create-empty-raid">+ Создать рейд</button>' : ''}
-            </div>
-          `;
-          document.getElementById('btn-create-empty-raid')?.addEventListener('click', () => {
-            editingRaidId = null;
-            document.getElementById('modal-raid-title').textContent = 'Новый рейд';
-            document.getElementById('raid-date').value = todayStr();
-            document.getElementById('raid-notes').value = '';
-            document.getElementById('raid-error').style.display = 'none';
-            openModal('modal-raid');
-          });
-        }
-      }
-    } catch (e) {
-      console.error('Ошибка инициализации:', e);
-      showToast('Ошибка загрузки данных', 'error');
-    }
-  }
-
-  init();
+  })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </body>
 </html>
