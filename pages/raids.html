@@ -186,7 +186,7 @@
     .trace { padding: 0.2rem 1rem 0.9rem 4rem; display: grid; gap: 0.35rem; font-size: 0.84rem; }
     .trace li { list-style: none; display: flex; align-items: center; gap: 0.6rem; color: var(--text-muted); }
     .trace .o { font-weight: 700; font-size: 0.78rem; }
-    .o.won { color: var(--success); } .o.locked, .o.taken { color: var(--danger); } .o.annulled { color: var(--text-faint); }
+    .o.won { color: var(--success); } .o.locked, .o.owned, .o.taken { color: var(--danger); } .o.annulled { color: var(--text-faint); }
     .winner-card { animation: pop 0.7s var(--spring) both; }
     @keyframes pop { from { transform: scale(0.9); opacity: 0; } }
     .skeleton-box { height: 220px; border-radius: var(--radius); background: var(--bg-card2); animation: shimmer 1.4s ease-in-out infinite; }
@@ -313,7 +313,7 @@
     saveBid, closeRegistration, commitRoll, revertRoll, setArchived, softDeleteRaid, restoreRaid, hardDeleteRaid,
     raidRef, bidsCol, resultRef,
   } from "../js/modules/raids.js";
-  import { rollOrder, distribute, isSlotLocked, capOf } from "../js/modules/loot-engine.js";
+  import { rollOrder, distribute, isSlotLocked, ownsItem } from "../js/modules/loot-engine.js";
   import { getBosses } from "../js/modules/bosses.js";
   import { getItems } from "../js/modules/items.js";
   import { SLOTS } from "../js/constants.js";
@@ -375,7 +375,7 @@
   $("#ask-yes").onclick = () => endAsk(true);
   $("#ask-no").onclick = () => endAsk(false);
   askEl.addEventListener("pointerdown", (e) => { if (e.target === askEl) endAsk(false); });
-  document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; askEl.classList.contains("open") ? endAsk(false) : RV ? stopReveal() : closeSheet(); });
+  document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; askEl.classList.contains("open") ? endAsk(false) : RV ? stopReveal(true) : closeSheet(); });
 
   // ═══════════════ состояние ═══════════════
   let dragId = null;
@@ -441,6 +441,7 @@
     paintPane(false);
   }
   function lockReason(ch, drop) {
+    if (ownsItem(ch.won_items, drop.item_id)) return "Этот предмет уже получен ранее";
     if (!isSlotLocked(ch.won_items, drop.item_slot)) return "";
     return drop.item_slot === "weapon" ? "Уже получено 2 оружия" : drop.item_slot === "ring" ? "Уже получено 2 кольца" : `Слот «${slotLabel(drop.item_slot)}» уже занят`;
   }
@@ -457,6 +458,7 @@
     teardown();
     S.raid = S.raids.find((r) => r.id === id) || null;
     S.tab = ""; S.editChar = null; S.painted = null;
+    loadChars().then(paintAll).catch(() => {});             // свежие блокировки слотов и полученные предметы
     if (S.raid) S.lastPhase[S.raid.id] = S.raid.phase;
     if (S.raid && isLegacy(S.raid)) loadLegacy(S.raid);
     else if (S.raid) {
@@ -710,7 +712,7 @@
     const won = new Map(R.assignments.map((a) => [a.drop_id, a.player_id]));
     const mine = new Set(myParticipants().map((c) => c.id));
     const empty = R.players.filter((p) => !p.won_drop_id).length;
-    const OUT = { won: "Получил", locked: "Слот уже заблокирован", annulled: "Аннулирована — предмет уже получен" };
+    const OUT = { won: "Получил", owned: "Предмет уже получен ранее", locked: "Слот уже заблокирован", annulled: "Аннулирована — предмет уже получен" };
 
     const rows = [...R.players].sort((a, b) => a.place - b.place).map((p, i) => {
       const got = dm.get(p.won_drop_id);
@@ -745,7 +747,11 @@
   // поэтому показ — только визуализация: места раскрываются от последнего к первому, затем идёт раздача предметов.
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let RV = null;
-  function stopReveal() { if (!RV) return; RV.stop = true; RV.el?.remove(); RV = null; }
+  function stopReveal(toResults = false) {
+    if (!RV) return;
+    RV.stop = true; RV.el?.remove(); RV = null;
+    if (toResults && S.raid?.phase === "done") { S.tab = "results"; paintDetail(); scrollTo({ top: 0 }); }
+  }
 
   async function playReveal(R) {
     if (reduceMotion || RV || !R?.players?.length) return;
@@ -755,12 +761,12 @@
     const dm = new Map(R.drops.map((d) => [d.id, d]));
     const mine = new Set(myParticipants().map((c) => c.id));
     const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-    const rollMs = clamp(15000 / n, 1100, 2200), giveMs = clamp(13000 / n, 800, 1700);
+    const rollMs = clamp(30000 / n, 2600, 4500), giveMs = clamp(24000 / n, 1800, 3000);
     const miniImg = (x) => plate(x.item_id, x.item_quality);
 
     const el = document.createElement("div");
     el.className = "rv"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Ролл");
-    el.innerHTML = `<button class="btn btn-ghost btn-sm rv-skip" data-a="rv-skip">Пропустить</button>
+    el.innerHTML = `<button class="btn btn-ghost btn-sm rv-skip" data-a="rv-skip" id="rv-close">Пропустить</button>
       <div class="rv-top"><div class="rv-k" id="rv-k">Ролл</div><div class="rv-bar"><i id="rv-p"></i></div></div>
       <div class="rv-body"><div class="rv-main">
         <div class="rv-stage glass" aria-live="polite"><div class="rv-num" id="rv-num">3</div><div class="rv-name" id="rv-name">Ролл начинается</div><div class="rv-sub" id="rv-sub"></div><div class="rv-prize" id="rv-prize"></div></div>
@@ -778,17 +784,26 @@
       b.innerHTML = Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * Math.PI * 2, r = 90 + Math.random() * 90; return `<i style="--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px;--c:${["var(--accent)", "#f59e0b", "#38bdf8"][i % 3]}"></i>`; }).join("");
       stage.appendChild(b); setTimeout(() => b.remove(), 1200);
     };
-    // «прокрутка» с замедлением: числа мелькают всё реже и останавливаются на итоговом
-    async function spin(node, final, ms) {
-      const t0 = performance.now(); let d = 40;
-      while (live() && performance.now() - t0 < ms / k) { node.textContent = 1 + Math.floor(Math.random() * 100); await wait(d); d = Math.min(220, d * 1.13); }
-      if (live()) node.textContent = final;
-    }
+    // Плавная «рулетка»: число непрерывно бежит по кругу 1…100 и тормозит по кривой easeOutQuart — последние
+    // значения сменяются всё медленнее и остаются на итоговом. Размытие следует за скоростью.
+    const spin = (node, final, ms, cycles = 3) => new Promise((resolve) => {
+      const start = 1 + Math.floor(Math.random() * 100), dist = cycles * 100 + ((final - start + 100) % 100), dur = ms / k, t0 = performance.now();
+      const frame = (now) => {
+        if (!live()) { node.style.filter = ""; return resolve(); }
+        const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 4);
+        const v = Math.floor(start - 1 + dist * e + 1e-6);
+        node.textContent = (v % 100) + 1;
+        const speed = (dist * 4 * Math.pow(1 - t, 3)) / (dur / 1000);       // чисел в секунду
+        node.style.filter = t < 1 ? `blur(${Math.min(3, speed / 140).toFixed(2)}px)` : "";
+        if (t < 1) requestAnimationFrame(frame); else { node.textContent = final; resolve(); }
+      };
+      requestAnimationFrame(frame);
+    });
     const settle = (node) => { node.classList.remove("settle"); void node.offsetWidth; node.classList.add("settle"); };
 
     try {
       // 0. обратный отсчёт
-      for (const c of [3, 2, 1]) { if (!live()) return; num.textContent = c; settle(num); await wait(750); }
+      for (const c of [3, 2, 1]) { if (!live()) return; num.textContent = c; settle(num); await wait(1000); }
 
       // 1. роллы — от последнего места к первому
       q("#rv-k").textContent = "Кто сколько выбросил";
@@ -799,16 +814,16 @@
         await spin(num, p.roll, rollMs); if (!live()) return; settle(num);
         if (p.tb?.length) {
           sub.innerHTML = `одинаковый ролл — тай-брейк <b id="rv-tb"></b>`;
-          for (const v of p.tb) { await spin(q("#rv-tb"), v, 1000); await wait(300); if (!live()) return; }
+          for (const v of p.tb) { await spin(q("#rv-tb"), v, 2200, 2); await wait(600); if (!live()) return; }
         }
         r.classList.add("on"); r.querySelector(".rname").textContent = p.name;
         r.querySelector(".rroll").textContent = p.roll + (p.tb?.length ? ` · ${p.tb.join("→")}` : "");
         if (p.place === 1) burst();
-        bar(n - i + 1); await wait(i === 1 ? 1100 : 450);
+        bar(n - i + 1); await wait(i === 1 ? 2200 : 900);
       }
 
       // 2. раздача предметов — от самого высокого ролла
-      await wait(400);
+      await wait(900);
       q("#rv-k").textContent = "Распределение предметов";
       for (let i = 1; i <= n; i++) {
         if (!live()) return;
@@ -826,9 +841,9 @@
         bar(n + i); await wait(giveMs * 0.55);
       }
       el.querySelectorAll(".rv-it:not(.lit)").forEach((t) => { t.classList.add("none"); t.querySelector("small").textContent = "не распределён"; });
-      q("#rv-k").textContent = "Готово"; nameEl.textContent = "Итоги ролла"; sub.textContent = ""; prize.innerHTML = ""; num.textContent = "✓"; settle(num);
-      await wait(1500);
-    } finally { if (RV === me) stopReveal(); }
+      q("#rv-k").textContent = "Готово"; nameEl.textContent = "Итоги ролла"; sub.textContent = "Окно закроется, когда вы нажмёте «К итогам»"; prize.innerHTML = ""; num.textContent = "✓"; settle(num);
+      const c = q("#rv-close"); if (c) { c.textContent = "К итогам"; c.className = "btn btn-primary rv-skip"; }
+    } catch (e) { console.error(e); stopReveal(true); }
   }
 
   // ── Старый формат (архив) ──
@@ -942,7 +957,7 @@
     switch (a) {
       case "new": return raidForm();
       case "close-sheet": return closeSheet();
-      case "rv-skip": return stopReveal();
+      case "rv-skip": return stopReveal(true);
       case "toggle-deleted": S.showDeleted = !S.showDeleted; if (!S.showDeleted && S.raid?.deleted) return pickDefault(); return paintAll();
 
       // ── заявка игрока ──
