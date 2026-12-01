@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Перенос рейдов в архив — разовый скрипт</title>
+  <link rel="stylesheet" href="../css/main.css" />
+  <style>
+    body { padding: 2rem; max-width: 760px; margin: 0 auto; }
+    #log { white-space: pre-wrap; font-family: var(--font-mono); font-size: 0.82rem; background: var(--bg-card2); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; margin-top: 1rem; max-height: 60vh; overflow-y: auto; }
+    .ok { color: var(--success); } .err { color: var(--danger); }
+    ul { margin: 0.6rem 0 1rem 1.2rem; line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <h2>Переход на новую систему распределения</h2>
+  <p class="text-muted">Разовый скрипт. Что он делает:</p>
+  <ul>
+    <li>все рейды старого формата (без <code>version: 2</code>) помечает <code>archived: true</code> и закрывает — они остаются в «Архиве» и в статистике;</li>
+    <li>у всех персонажей очищает <code>won_items</code> — слоты разблокируются;</li>
+    <li>удаляет старые блокировки <code>players/*/locks</code>.</li>
+  </ul>
+  <p><strong>Только для админа.</strong> Сначала «Проверить» (ничего не пишет), затем «Запустить». После успешного запуска удалите этот файл.</p>
+  <button class="btn btn-ghost" id="btn-dry">Проверить</button>
+  <button class="btn btn-primary" id="btn-run">Запустить</button>
+  <div id="log"></div>
+
+  <script type="module">
+    import { initAuth, authReady, isAdmin, currentUser } from "../js/modules/auth.js";
+    import { collection, doc, getDocs, writeBatch, deleteField, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { db } from "../js/firebase.js";
+
+    await initAuth(); await authReady;
+    const logEl = document.getElementById("log");
+    const log = (m, c) => { const d = document.createElement("div"); if (c) d.className = c; d.textContent = m; logEl.appendChild(d); };
+    const buttons = [...document.querySelectorAll("button")];
+    if (!currentUser || !isAdmin()) { buttons.forEach((b) => (b.disabled = true)); log("Доступ запрещён: нужен админ-аккаунт.", "err"); }
+
+    // Firestore: не больше 500 операций в батче
+    async function commit(ops) {
+      for (let i = 0; i < ops.length; i += 400) {
+        const b = writeBatch(db);
+        ops.slice(i, i + 400).forEach((f) => f(b));
+        await b.commit();
+      }
+    }
+
+    async function run(dry) {
+      buttons.forEach((b) => (b.disabled = true));
+      logEl.innerHTML = "";
+      try {
+        const ops = [];
+
+        const raids = (await getDocs(collection(db, "raids"))).docs.filter((d) => d.data().version !== 2 && !d.data().archived);
+        raids.forEach((d) => { log(`Рейд ${d.data().date || d.id} → архив`); ops.push((b) => b.update(d.ref, { archived: true, archived_at: serverTimestamp(), status: "closed" })); });
+
+        const chars = (await getDocs(collection(db, "characters"))).docs.filter((d) => Object.keys(d.data().won_items || {}).length);
+        chars.forEach((d) => { log(`Персонаж ${d.data().name || d.id}: снимаем блокировку слотов (${Object.keys(d.data().won_items).join(", ")})`); ops.push((b) => b.update(d.ref, { won_items: {} })); });
+
+        const players = (await getDocs(collection(db, "players"))).docs;
+        let locks = 0;
+        for (const p of players) {
+          const ls = await getDocs(collection(db, "players", p.id, "locks"));
+          ls.docs.forEach((l) => { locks++; ops.push((b) => b.delete(l.ref)); });
+        }
+        if (locks) log(`Старых блокировок players/*/locks: ${locks}`);
+
+        log(`\nИтого: рейдов в архив — ${raids.length}, персонажей разблокировано — ${chars.length}, блокировок удалено — ${locks}.`, "ok");
+        if (dry) log("Это проверка — ничего не записано.");
+        else { await commit(ops); log("Готово. Данные обновлены.", "ok"); }
+      } catch (e) { log("Ошибка: " + e.message, "err"); }
+      buttons.forEach((b) => (b.disabled = false));
+    }
+    document.getElementById("btn-dry").onclick = () => run(true);
+    document.getElementById("btn-run").onclick = () => run(false);
+  </script>
+</body>
+</html>
