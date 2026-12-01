@@ -45,14 +45,16 @@ function initSheen() {
 export function initNavIndicator() {
   const links = document.querySelector(".nav-links");
   if (!links) return;
-  links.querySelector(".nav-indicator")?.remove();
-
   const active = links.querySelector("a.active");
-  if (!active) return;
+  if (!active) { links.querySelector(".nav-indicator")?.remove(); return; }
 
-  const ind = document.createElement("span");
-  ind.className = "nav-indicator";
-  links.prepend(ind);
+  let ind = links.querySelector(".nav-indicator");
+  const cached = !!ind;                       // плашка пришла из кэша навбара — просто уточняем позицию
+  if (!ind) {
+    ind = document.createElement("span");
+    ind.className = "nav-indicator";
+    links.prepend(ind);
+  }
 
   const place = (animate) => {
     if (getComputedStyle(links).flexDirection === "column") { ind.style.display = "none"; return; }
@@ -64,13 +66,17 @@ export function initNavIndicator() {
     ind.style.opacity = "1";
   };
 
-  // старт слева от активной ссылки, затем выезд
-  const first = links.querySelector("a");
-  ind.style.transition = "none";
-  ind.style.width = first.offsetWidth + "px";
-  ind.style.height = first.offsetHeight + "px";
-  ind.style.transform = `translate(${first.offsetLeft}px, ${first.offsetTop}px)`;
-  requestAnimationFrame(() => requestAnimationFrame(() => place(!reduceMotion)));
+  if (cached) {
+    place(false);
+  } else {
+    // первый визит: старт у первой ссылки, затем плавный выезд
+    const first = links.querySelector("a");
+    ind.style.transition = "none";
+    ind.style.width = first.offsetWidth + "px";
+    ind.style.height = first.offsetHeight + "px";
+    ind.style.transform = `translate(${first.offsetLeft}px, ${first.offsetTop}px)`;
+    requestAnimationFrame(() => requestAnimationFrame(() => place(!reduceMotion)));
+  }
 
   window.addEventListener("resize", () => place(false), { passive: true });
   document.fonts?.ready.then(() => place(false));
