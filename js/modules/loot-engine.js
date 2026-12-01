@@ -1,0 +1,98 @@
+// ====================================================
+// loot-engine.js — чистая логика распределения лута
+// Без Firebase и DOM: можно тестировать отдельно.
+//
+//   1. каждый участник получает один ролл 1–100;
+//   2. при равенстве — тай-брейк только между равными (рекурсивно);
+//   3. игроки обрабатываются от большего ролла к меньшему;
+//   4. игрок берёт первый доступный предмет из своих приоритетов,
+//      остальные его заявки аннулируются;
+//   5. слот блокируется: 2 оружия, 2 кольца, по 1 предмету остальных.
+// ====================================================
+
+const SLOT_CAP = { weapon: 2, ring: 2 };
+
+export const capOf = (slot) => SLOT_CAP[slot] || 1;
+
+// Ключи в characters.won_items: weapon1/weapon2, ring1/ring2, остальные — по id слота
+export const lockKeys = (slot) =>
+  capOf(slot) === 1 ? [slot] : Array.from({ length: capOf(slot) }, (_, i) => slot + (i + 1));
+
+const keyBelongs = (key, slot) => key === slot || (key.startsWith(slot) && /^\d+$/.test(key.slice(slot.length)));
+
+export const usedKeys = (won, slot) =>
+  Object.keys(won || {}).filter((k) => won[k] && keyBelongs(k, slot));
+
+export const isSlotLocked = (won, slot) => !!slot && usedKeys(won, slot).length >= capOf(slot);
+
+export const freeKey = (won, slot) => lockKeys(slot).find((k) => !won?.[k]) || null;
+
+// Равномерный целый min..max включительно (crypto + отбраковка, без смещения)
+export function randInt(min = 1, max = 100) {
+  const range = max - min + 1;
+  const limit = Math.floor(2 ** 32 / range) * range;
+  const buf = new Uint32Array(1);
+  let x;
+  do { crypto.getRandomValues(buf); x = buf[0]; } while (x >= limit);
+  return min + (x % range);
+}
+
+function breakTies(group, rnd, depth) {
+  group.forEach((r) => r.tb.push(rnd(1, 100)));
+  const sub = new Map();
+  group.forEach((r) => {
+    const v = r.tb[depth];
+    if (!sub.has(v)) sub.set(v, []);
+    sub.get(v).push(r);
+  });
+  sub.forEach((g) => { if (g.length > 1) breakTies(g, rnd, depth + 1); });
+}
+
+function cmpTb(a, b) {
+  for (let i = 0; i < Math.min(a.tb.length, b.tb.length); i++) {
+    if (a.tb[i] !== b.tb[i]) return b.tb[i] - a.tb[i];
+  }
+  return 0;
+}
+
+// players: [{ id, name }] → отсортированный порядок с роллами и тай-брейками
+export function rollOrder(players, rnd = randInt) {
+  const rows = players.map((p) => ({ id: p.id, name: p.name, roll: rnd(1, 100), tb: [] }));
+  const byRoll = new Map();
+  rows.forEach((r) => {
+    if (!byRoll.has(r.roll)) byRoll.set(r.roll, []);
+    byRoll.get(r.roll).push(r);
+  });
+  byRoll.forEach((g) => { if (g.length > 1) breakTies(g, rnd, 0); });
+  rows.sort((a, b) => b.roll - a.roll || cmpTb(a, b));
+  rows.forEach((r, i) => { r.place = i + 1; });
+  return rows;
+}
+
+// order — результат rollOrder; drops — [{ id, item_slot }];
+// bids — { playerId: [dropId, ...] } (по приоритету); wonByPlayer — { playerId: won_items }
+export function distribute({ order, drops, bids, wonByPlayer }) {
+  const dropById = new Map(drops.map((d) => [d.id, d]));
+  const takenBy = new Map();
+  const players = [];
+  const assignments = [];
+
+  for (const p of order) {
+    const won = wonByPlayer[p.id] || {};
+    const trace = [];
+    let got = null;
+    for (const dropId of bids[p.id] || []) {
+      const drop = dropById.get(dropId);
+      if (!drop) continue;
+      if (got) { trace.push({ drop_id: dropId, outcome: 'annulled' }); continue; }
+      if (isSlotLocked(won, drop.item_slot)) { trace.push({ drop_id: dropId, outcome: 'locked' }); continue; }
+      if (takenBy.has(dropId)) { trace.push({ drop_id: dropId, outcome: 'taken', by: takenBy.get(dropId) }); continue; }
+      takenBy.set(dropId, p.id);
+      got = drop;
+      trace.push({ drop_id: dropId, outcome: 'won' });
+      assignments.push({ drop_id: dropId, player_id: p.id, key: freeKey(won, drop.item_slot) });
+    }
+    players.push({ id: p.id, won_drop_id: got?.id || null, trace });
+  }
+  return { players, assignments };
+}
