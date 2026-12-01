@@ -37,15 +37,21 @@ export async function initNavbar() {
   const nav = document.getElementById("main-nav");
   if (!nav) return true;
 
-  renderNav(nav);
+  // Рисуем во временном элементе и подменяем DOM только если разметка изменилась:
+  // навбар, показанный из кэша boot.js, остаётся на месте — без «моргания».
+  const probe = document.createElement("nav");
+  renderNav(probe);
+  const norm = (h) => h.replace(/<span class="nav-indicator[^>]*><\/span>/, "").replace(/>\s+</g, "><").trim();
+  if (norm(probe.innerHTML) !== norm(nav.innerHTML)) nav.innerHTML = probe.innerHTML;
   updateRoleElements();
   setupMobileMenu();
   setupThemeControls();
   initNavIndicator();
   initFx();
 
-  // Запоминаем готовую разметку: на следующей странице boot.js покажет её мгновенно
-  try { localStorage.setItem(NAV_KEY + location.pathname, nav.innerHTML.replace(/<span class="nav-indicator[^>]*><\/span>/, "")); } catch {}
+  // Запоминаем готовую разметку (вместе с положением плашки, когда она доехала):
+  // на следующей странице boot.js покажет её мгновенно
+  setTimeout(() => { try { localStorage.setItem(NAV_KEY + location.pathname, nav.innerHTML); } catch {} }, 900);
   return true;
 }
 
