@@ -23,18 +23,8 @@
     [data-theme="tl"] .home { --title-a: var(--text); --title-b: var(--accent-soft); }
 
     /* ── Появление при прокрутке ── */
-    /* Блоки видны сразу; плавное появление при прокрутке — только там, где браузер умеет scroll-driven анимации.
-       Всё, что уже на экране при загрузке, не анимируется: страницу и так плавно открывает view-transition. */
-    @supports (animation-timeline: view()) {
-      .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 30%; }
-      @keyframes reveal { from { opacity: 0; transform: translateY(22px) scale(0.985); } }
-    }
-
-    /* Повторная отрисовка данных (кэш → свежие) не должна заново проигрывать анимации */
-    .settled .bar-col, .settled .brow-fill { animation: none; transform: none; }
-    .settled .spark path { animation: none; stroke-dashoffset: 0; }
-    .settled .spark .area { animation: none; opacity: 1; }
-    .settled .bar-val { opacity: 1; transition: none; }
+    .reveal { opacity: 0; transform: translateY(22px) scale(0.985); transition: opacity 0.8s var(--ease), transform 0.9s var(--ease); transition-delay: var(--d, 0s); }
+    .reveal.in { opacity: 1; transform: none; }
 
     /* ── Hero ── */
     .hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr); align-items: center; gap: 2rem; padding: 2.5rem 0 4.5rem; min-height: 520px; }
@@ -167,8 +157,8 @@
     .loot-row { display: flex; align-items: center; gap: 0.9rem; padding: 0.7rem 0; border-bottom: 1px solid var(--border-soft); }
     .loot-row:last-child { border-bottom: 0; }
     .loot-img { width: 46px; height: 46px; flex-shrink: 0; border-radius: 13px; display: grid; place-items: center; overflow: hidden; background: var(--bg-card2); border: 1px solid var(--glass-line); }
-    .loot-img.q-epic { border-color: rgba(168,85,247,0.6); box-shadow: 0 0 18px -6px rgba(168,85,247,0.7); }
-    .loot-img.q-epic_ii { border-color: rgba(var(--accent-rgb), 0.8); box-shadow: 0 0 20px -5px rgba(var(--accent-rgb), 0.8); }
+    .loot-img.q-epic, .loot-img.q-epic_ii { border-color: rgba(14,165,233,0.6); box-shadow: 0 0 18px -6px rgba(14,165,233,0.7); }
+    .loot-img.q-epic_iii { border-color: rgba(168,85,247,0.75); box-shadow: 0 0 20px -5px rgba(168,85,247,0.8); }
     .loot-img img { width: 100%; height: 100%; object-fit: contain; }
     .loot-img svg { width: 20px; height: 20px; stroke: var(--text-faint); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .loot-info { min-width: 0; flex: 1; }
@@ -355,7 +345,6 @@
 
     // initNavbar() вернёт true только для администратора: остальным показывается заглушка, данные не грузим
     const gate = initNavbar();
-    const hint = localStorage.getItem('tl_admin_hint') === '1';   // браузер уже был админским → не ждём проверку доступа
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -419,12 +408,7 @@
       bars();
     });
 
-    let painted = '';
     function paint(d, images = {}) {
-      const sig = JSON.stringify(d, (k, v) => k === 't' ? undefined : v) + '|' + Object.keys(images).length;
-      if (sig === painted) return;                          // кэш совпал со свежими данными — ничего не перерисовываем
-      if (painted) document.querySelector('.home').classList.add('settled');
-      painted = sig;
       const s = d.stats;
       setNum('s-tries', s.tries); setNum('s-items', s.items); setNum('s-winners', s.winners); setNum('s-lucent', s.lucent);
       setNum('orb-winners', s.winners); setNum('sat-items', s.items); setNum('sat-rollers', s.rollers ?? 0); setNum('sat-raids', s.raids);
@@ -448,21 +432,24 @@
         $('last-body').innerHTML = `<div class="empty">Активные рейды не найдены</div>`;
       } else {
         const open = l.status !== 'closed';
+        const PHASE = { registration: 'Идёт регистрация', locked: 'Регистрация закрыта' };
+        const phase = l.v2 && open ? (PHASE[l.phase] || 'Активен') : (open ? 'Активен' : 'Завершён');
         dot.forEach(x => x.classList.toggle('off', !open));
-        $('hero-status').textContent = open ? `Рейд идёт · ${fmtDate(l.date)}` : `Последний рейд завершён · ${fmtDate(l.date)}`;
+        $('hero-status').textContent = open ? `${l.v2 && PHASE[l.phase] ? PHASE[l.phase] : 'Рейд идёт'} · ${fmtDate(l.date)}` : `Последний рейд завершён · ${fmtDate(l.date)}`;
         $('last-name').textContent = l.name || 'Рейд';
-        $('last-meta').innerHTML = `<span class="${open ? 'is-open' : ''}">${open ? 'Активен' : 'Завершён'}</span><span>${esc(fmtDate(l.date))}</span><span>${l.drops} ${plural(l.drops, 'дроп', 'дропа', 'дропов')}</span>${l.attended ? `<span>${l.attended} ${plural(l.attended, 'участник', 'участника', 'участников')}</span>` : ''}`;
+        const dropsText = l.v2 && !open ? `${l.given} из ${l.drops} предметов распределено` : `${l.drops} ${plural(l.drops, 'дроп', 'дропа', 'дропов')}`;
+        $('last-meta').innerHTML = `<span class="${open ? 'is-open' : ''}">${phase}</span><span>${esc(fmtDate(l.date))}</span><span>${dropsText}</span>${l.attended ? `<span>${l.attended} ${plural(l.attended, 'участник', 'участника', 'участников')}</span>` : ''}`;
         $('last-body').innerHTML = l.loot.length ? l.loot.map(it => {
           const img = images[it.key];
           return `<div class="loot-row">
             <div class="loot-img q-${esc(it.quality)}">${img ? `<img src="${esc(img)}" alt="" width="46" height="46" loading="lazy" decoding="async" />` : BAG}</div>
             <div class="loot-info">
               <div class="loot-name">${esc(it.name)}${it.slot ? `<span class="slot-badge">${esc(SLOT[it.slot] ?? it.slot)}</span>` : ''}</div>
-              <div class="loot-who"><b>${esc(it.winner || '—')}</b>${it.roll ? ' · ' + esc({ main: 'Основная', open: 'Дополнительная' }[it.roll] ?? it.roll) : ''}</div>
+              <div class="loot-who"><b>${esc(it.winner || '—')}</b>${it.v2 ? (it.rollValue != null ? ` · ролл ${esc(it.rollValue)}` : '') : (it.roll ? ' · ' + esc({ main: 'Основная', open: 'Дополнительная' }[it.roll] ?? it.roll) : '')}</div>
             </div>
-            <div class="loot-lucent ${it.lucent ? '' : 'zero'}">${it.lucent ? LUC + fmt(it.lucent) : '—'}</div>
+            ${it.v2 && !it.lucent ? '' : `<div class="loot-lucent ${it.lucent ? '' : 'zero'}">${it.lucent ? LUC + fmt(it.lucent) : '—'}</div>`}
           </div>`;
-        }).join('') : `<div class="empty">Лут-лог пуст</div>`;
+        }).join('') : `<div class="empty">${l.v2 && open ? 'Лут ещё не распределён' : 'Лут-лог пуст'}</div>`;
       }
 
       lucky('board-items', d.topItems, (p) => `${p.count} ${plural(p.count, 'предмет', 'предмета', 'предметов')}`, 'count');
@@ -485,7 +472,7 @@
     }
 
     // ── Кэш: повторный заход не ходит в сеть, пока данным меньше 5 минут ──
-    const KEY = 'tl_home_v4', IMG_KEY = 'tl_home_img_v4', FRESH_MS = 5 * 60 * 1000;
+    const KEY = 'tl_home_v5', IMG_KEY = 'tl_home_img_v5', FRESH_MS = 5 * 60 * 1000;
     const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
@@ -528,9 +515,19 @@
       let last = null; const images = {};
       const l = raids[0];
       if (l) {
-        const ll = loot.filter(d => d.raid_id === l.id);
-        const rows = ll.map((it, i) => ({ key: it.item_id || ('r' + i), itemId: it.item_id, name: it.item_name || 'Предмет', slot: it.item_slot || '', quality: it.item_quality || 'epic', winner: it.player_nickname || '', roll: it.roll_type || '', lucent: lv(it), snap: it.item_image || null }));
-        last = { name: ll[0]?.boss_name || l.boss_name || 'Рейд', status: l.status, date: l.date, drops: l.drop_count || ll.length, attended: l.attended_player_ids?.length || 0, loot: rows.map(({ snap, itemId, ...r }) => r) };
+        // Рейды новой системы (version: 2): один рейд = одна сессия, предметы по порядку ролла победителей
+        const v2 = l.version === 2;
+        let ll = loot.filter(d => d.raid_id === l.id);
+        if (v2) ll = [...ll].sort((a, b) => (a.place ?? 999) - (b.place ?? 999));
+        const rows = ll.map((it, i) => ({ key: it.item_id || ('r' + i), itemId: it.item_id, name: it.item_name || 'Предмет', slot: it.item_slot || '', quality: it.item_quality || 'epic', winner: it.player_nickname || '', roll: it.roll_type || '', rollValue: it.roll_value ?? null, v2, lucent: lv(it), snap: it.item_image || null }));
+        last = {
+          v2, phase: l.phase || null,
+          name: v2 ? ((l.notes || '').trim() || 'Рейд') : (ll[0]?.boss_name || l.boss_name || 'Рейд'),
+          status: v2 ? (l.phase === 'done' ? 'closed' : 'open') : l.status,
+          date: l.date, drops: l.drop_count || ll.length, given: ll.length,
+          attended: v2 ? (l.participant_ids?.length || 0) : (l.attended_player_ids?.length || 0),
+          loot: rows.map(({ snap, itemId, ...r }) => r),
+        };
         const need = [...new Set(rows.filter(r => !r.snap && r.itemId).map(r => r.itemId))].slice(0, 15);
         const docs = await Promise.all(need.map(id => getDoc(doc(db, 'items', id)).catch(() => null)));
         const byId = {}; docs.forEach(s => { if (s?.exists()) byId[s.id] = s.data(); });
@@ -544,29 +541,24 @@
     }
 
     // кэш рисуем сразу только если раньше этот браузер был админским (убирает мигание)
-    const cached = hint ? read(KEY) : null;
+    const cached = localStorage.getItem('tl_admin_hint') === '1' ? read(KEY) : null;
     if (cached) paint(cached, read(IMG_KEY) || {});
 
-    // Свежие данные грузим параллельно с авторизацией (для админского браузера стартуем сразу)
-    const stale = !cached || Date.now() - (cached.t || 0) > FRESH_MS;
-    const early = hint && stale ? fetchFresh().then((v) => ({ v }), (e) => ({ e })) : null;
-
-    if (await gate && stale) {
-      const res = await (early ?? fetchFresh().then((v) => ({ v }), (e) => ({ e })));
-      if (res.e) {
-        console.error('Ошибка загрузки статистики:', res.e);
-        if (!cached) {
-          $('hero-status').textContent = 'Не удалось загрузить данные';
-          ['s-tries','s-items','s-winners','s-lucent'].forEach(id => $(id).textContent = '—');
-          $('last-name').textContent = 'Нет данных';
-        }
-      } else {
-        const { data, images } = res.v;
+    if (await gate && (!cached || Date.now() - (cached.t || 0) > FRESH_MS)) {
+      try {
+        const { data, images } = await fetchFresh();
         paint(data, images);
         write(KEY, data);
         // в кэш — только небольшие картинки, чтобы не упереться в лимит localStorage
         const small = {}; Object.entries(images).forEach(([k, v]) => { if (v.length < 40_000) small[k] = v; });
         write(IMG_KEY, small);
+      } catch (e) {
+        console.error('Ошибка загрузки статистики:', e);
+        if (!cached) {
+          $('hero-status').textContent = 'Не удалось загрузить данные';
+          ['s-tries','s-items','s-winners','s-lucent'].forEach(id => $(id).textContent = '—');
+          $('last-name').textContent = 'Нет данных';
+        }
       }
     }
   </script>
