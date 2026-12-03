@@ -23,8 +23,8 @@
 
     :root { --plate: linear-gradient(145deg, #ffffff, #d9e4fa); }
     [data-theme="tl"] { --plate: linear-gradient(145deg, #2a3656, #131b33); }
-    .raids, .rv { --title-a: #1e3a8a; --title-b: #38bdf8; }
-    [data-theme="tl"] .raids, [data-theme="tl"] .rv { --title-a: var(--text); --title-b: var(--accent-soft); }
+    .raids, .rv { --title-a: #1e3a8a; --title-b: #38bdf8; --bar-b: #38bdf8; --orb-b: 56, 189, 248; --num-a: #38bdf8; --num-b: var(--accent); }
+    [data-theme="tl"] .raids, [data-theme="tl"] .rv { --title-a: #fbefcf; --title-b: #c08a3e; --bar-b: var(--accent-soft); --orb-b: 236, 212, 154; --num-a: #fbefcf; --num-b: #c9aa71; }
     :where(.raids, .modal-overlay) :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     /* ── Поверхности ── */
@@ -43,7 +43,15 @@
     .seg .cnt { margin-left: 0.4rem; opacity: 0.75; font-weight: 500; }
 
     /* ── Выбор рейда ── */
-    .chips { display: flex; gap: 0.6rem; overflow-x: auto; padding: 0.3rem 0.2rem 0.9rem; margin: 0 -0.2rem 0.6rem; scrollbar-width: none; }
+    .chips-wrap { position: relative; margin-bottom: 0.6rem; }
+    .chips { position: relative; display: flex; gap: 0.6rem; overflow-x: auto; padding: 0.3rem 0.2rem 0.9rem; scrollbar-width: none; scroll-snap-type: x proximity;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--ml, 0px), #000 calc(100% - var(--mr, 0px)), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 var(--ml, 0px), #000 calc(100% - var(--mr, 0px)), transparent 100%); }
+    .chips-wrap.can-l .chips { --ml: 56px; } .chips-wrap.can-r .chips { --mr: 56px; }
+    .chip { scroll-snap-align: start; }
+    .arr { position: absolute; top: calc(50% - 0.45rem); transform: translateY(-50%); z-index: 3; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; cursor: pointer; color: var(--text); background: var(--glass-fill), color-mix(in srgb, var(--solid) 70%, transparent); border: 1px solid var(--glass-line); box-shadow: var(--glass-edge), var(--shadow-md); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: transform 0.3s var(--spring), border-color 0.2s, opacity 0.3s; }
+    .arr:hover { border-color: var(--accent); transform: translateY(-50%) scale(1.08); }
+    .arr.l { left: -8px; } .arr.r { right: -8px; }
+    .arr .ic { width: 18px; height: 18px; }
     .chips::-webkit-scrollbar { display: none; }
     .chip { flex: none; display: grid; gap: 0.15rem; min-width: 150px; padding: 0.7rem 1rem; text-align: left; font: inherit; color: var(--text); cursor: pointer; transition: transform 0.4s var(--spring), border-color 0.3s, box-shadow 0.4s var(--ease), background-color 0.3s; }
     .chip:hover { transform: translateY(-2px); border-color: rgba(var(--accent-rgb), 0.5); }
@@ -56,7 +64,7 @@
     .hero { position: relative; overflow: hidden; padding: 1.8rem 2rem 1.6rem; margin-bottom: 1.4rem; }
     .hero::before, .hero::after { content: ''; position: absolute; z-index: -1; border-radius: 50%; filter: blur(46px); pointer-events: none; opacity: 0.55; }
     .hero::before { width: 320px; height: 320px; right: -80px; top: -140px; background: radial-gradient(circle, rgba(var(--accent-rgb), 0.55), transparent 70%); animation: drift 16s ease-in-out infinite alternate; }
-    .hero::after { width: 260px; height: 260px; left: 10%; bottom: -150px; background: radial-gradient(circle, rgba(56, 189, 248, 0.45), transparent 70%); animation: drift 21s ease-in-out infinite alternate-reverse; }
+    .hero::after { width: 260px; height: 260px; left: 10%; bottom: -150px; background: radial-gradient(circle, rgba(var(--orb-b), 0.45), transparent 70%); animation: drift 21s ease-in-out infinite alternate-reverse; }
     @keyframes drift { to { transform: translate(-40px, 30px) scale(1.15); } }
     .hero-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1.2rem; }
     .hero h2 { font-size: clamp(1.6rem, 3.2vw, 2.2rem); }
@@ -115,6 +123,7 @@
     .it-main { flex: 1; min-width: 0; display: grid; }
     .it-name { color: var(--q, var(--text)); font-weight: 600; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .it-sub { font-size: 0.76rem; color: var(--text-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.5rem; }
+    .it-boss { font-size: 0.74rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .prop { padding: 0.04rem 0.55rem; border-radius: 999px; background: var(--accent-glow); color: var(--accent-soft); font-size: 0.7rem; font-weight: 600; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.7rem; }
     .it .acts { flex: none; gap: 0.35rem; flex-wrap: nowrap; }
@@ -146,7 +155,11 @@
     .more summary::before { content: '▸'; transition: transform 0.3s var(--ease); display: inline-block; }
     .more[open] summary::before { transform: rotate(90deg); }
     .more .stack { margin-top: 0.7rem; }
-    .why { color: var(--danger); font-size: 0.74rem; display: inline-flex; gap: 0.25rem; align-items: center; }
+    .why { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.12rem 0.6rem 0.12rem 0.45rem; border-radius: 999px; background: var(--danger-bg); color: var(--danger); font-size: 0.74rem; font-weight: 700; border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); }
+    .why .ic { width: 13px; height: 13px; }
+    .it.lockd { border-color: color-mix(in srgb, var(--danger) 45%, transparent); background: color-mix(in srgb, var(--danger-bg) 55%, var(--bg-card2)); }
+    .it.lockd:hover { transform: none; box-shadow: none; border-color: var(--danger); }
+    .locked-h { display: flex; align-items: center; gap: 0.45rem; color: var(--danger); font-size: 0.85rem; font-weight: 700; margin-bottom: 0.7rem; }
     .banner { display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 1rem; margin-bottom: 1rem; border-radius: var(--radius-sm); background: var(--warning-bg); color: var(--warning); font-size: 0.88rem; font-weight: 600; }
     .who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; margin-bottom: 1rem; }
     .who select { width: auto; min-width: 220px; }
@@ -159,7 +172,7 @@
 
     /* ── Участники ── */
     .progress { height: 8px; border-radius: 999px; background: var(--bg-card2); overflow: hidden; margin: 0.7rem 0 1.2rem; }
-    .progress i { display: block; height: 100%; width: var(--w, 0%); border-radius: inherit; background: linear-gradient(90deg, var(--accent), #38bdf8); transition: width 0.9s var(--ease); }
+    .progress i { display: block; height: 100%; width: var(--w, 0%); border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--bar-b)); transition: width 0.9s var(--ease); }
     .av { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 14px; font-weight: 700; color: var(--accent-text); background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4); }
 
     /* ── Итоги ── */
@@ -175,14 +188,14 @@
     .rrow.me { border-color: rgba(var(--accent-rgb), 0.6); background: var(--accent-glow); }
     .rrow summary { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto minmax(0, 1.1fr); align-items: center; gap: 0.9rem; padding: 0.6rem 0.9rem; cursor: pointer; list-style: none; }
     .rrow summary::-webkit-details-marker { display: none; }
-    .place { font-weight: 800; color: var(--text-faint); font-variant-numeric: tabular-nums; text-align: center; }
+    .place { font-weight: 800; color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: center; }
     .rrow:nth-child(-n+3) .place { color: var(--accent-soft); }
     .rname { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .rollnum { font-size: 1.35rem; font-weight: 800; min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; color: var(--accent-soft); }
     .tb { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; margin-left: 0.4rem; }
     .rget { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
     .rget .qi { width: 34px; height: 34px; border-radius: 10px; }
-    .rget span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.88rem; }
+    .rget .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.88rem; min-width: 0; }
     .trace { padding: 0.2rem 1rem 0.9rem 4rem; display: grid; gap: 0.35rem; font-size: 0.84rem; }
     .trace li { list-style: none; display: flex; align-items: center; gap: 0.6rem; color: var(--text-muted); }
     .trace .o { font-weight: 700; font-size: 0.78rem; }
@@ -221,16 +234,21 @@
     .rv { position: fixed; inset: 0; z-index: 150; display: flex; flex-direction: column; padding: clamp(1rem, 3vw, 2.2rem); overflow: hidden; opacity: 0; transition: opacity 0.5s var(--ease); background: radial-gradient(120% 90% at 50% 0%, rgba(var(--accent-rgb), 0.28), transparent 60%), color-mix(in srgb, var(--solid) 72%, transparent); -webkit-backdrop-filter: blur(26px) saturate(160%); backdrop-filter: blur(26px) saturate(160%); }
     .rv.in { opacity: 1; }
     .rv::before, .rv::after { content: ''; position: absolute; z-index: -1; border-radius: 50%; filter: blur(60px); pointer-events: none; }
-    .rv::before { width: 420px; height: 420px; left: -120px; top: 30%; background: radial-gradient(circle, rgba(56,189,248,.5), transparent 70%); animation: drift 14s ease-in-out infinite alternate; }
+    .rv::before { width: 420px; height: 420px; left: -120px; top: 30%; background: radial-gradient(circle, rgba(var(--orb-b),.5), transparent 70%); animation: drift 14s ease-in-out infinite alternate; }
     .rv::after { width: 480px; height: 480px; right: -140px; bottom: -160px; background: radial-gradient(circle, rgba(var(--accent-rgb),.55), transparent 70%); animation: drift 18s ease-in-out infinite alternate-reverse; }
     .rv-top { display: flex; align-items: center; gap: 1.2rem; max-width: 1180px; width: 100%; margin: 0 auto 1rem; }
     .rv-k { font-family: var(--font-brand); font-size: clamp(1.6rem, 3.4vw, 2.4rem); letter-spacing: .02em; flex: none; background: linear-gradient(100deg, var(--title-a) 30%, var(--title-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .rv-bar { flex: 1; height: 6px; border-radius: 99px; background: var(--bg-card2); overflow: hidden; }
-    .rv-bar i { display: block; height: 100%; width: var(--w, 0%); border-radius: inherit; background: linear-gradient(90deg, var(--accent), #38bdf8); transition: width .7s var(--ease); }
+    .rv-bar i { display: block; height: 100%; width: var(--w, 0%); border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--bar-b)); transition: width .7s var(--ease); }
     .rv-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.2rem; max-width: 1180px; width: 100%; margin: 0 auto; }
     .rv-main { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1rem; min-height: 0; }
     .rv-stage { position: relative; text-align: center; padding: 1.4rem 1rem 1.2rem; min-height: 250px; display: grid; align-content: center; justify-items: center; gap: .2rem; }
-    .rv-num { font-size: clamp(4.2rem, 13vw, 8.4rem); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 2ch; background: linear-gradient(180deg, var(--title-b), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 10px 28px rgba(var(--accent-rgb), .45)); }
+    .rv-num { font-size: clamp(4.2rem, 13vw, 8.4rem); line-height: 1.15; height: 1.15em; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 2ch; background: linear-gradient(180deg, var(--num-a), var(--num-b)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 10px 28px rgba(var(--accent-rgb), .45)); }
+    .rv-num:has(.reel) { background: none; }
+    .rv-num .reel i { background: linear-gradient(180deg, var(--num-a), var(--num-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .reel { display: inline-block; height: 1.15em; line-height: 1.15; overflow: hidden; vertical-align: top; -webkit-mask-image: linear-gradient(transparent 0, #000 22%, #000 78%, transparent 100%); mask-image: linear-gradient(transparent 0, #000 22%, #000 78%, transparent 100%); }
+    .reel .strip { display: flex; flex-direction: column; will-change: transform; }
+    .reel i { display: block; height: 1.15em; font-style: normal; text-align: inherit; }
     .rv-num.settle { animation: pop .55s var(--spring); }
     .rv-name { font-size: clamp(1.3rem, 3vw, 2rem); font-weight: 700; }
     .rv-sub { color: var(--text-muted); font-size: .95rem; min-height: 1.5em; }
@@ -240,13 +258,13 @@
     .rv-prize .qi { width: 54px; height: 54px; border-radius: 15px; }
     .rv-prize .none { color: var(--text-faint); font-weight: 500; }
     .rv-list { position: relative; display: grid; gap: .4rem; overflow-y: auto; overflow-x: hidden; align-content: start; padding: .35rem .45rem; scrollbar-width: thin; }
-    .rv-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) 104px minmax(0, 1fr); gap: .7rem; align-items: center; padding: .45rem .8rem; border-radius: 14px; background: var(--bg-card2); border: 1px solid var(--border-soft); color: var(--text-faint); font-size: .9rem; transition: background-color .5s var(--ease), border-color .5s, box-shadow .5s, color .5s; }
+    .rv-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) 104px minmax(0, 1fr); gap: .7rem; align-items: center; padding: .45rem .8rem; border-radius: 14px; background: var(--bg-card2); border: 1px solid var(--border-soft); color: var(--text-muted); font-size: .9rem; transition: background-color .5s var(--ease), border-color .5s, box-shadow .5s, color .5s; }
     .rv-row .place { text-align: center; font-weight: 800; }
     .rv-row .rname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .rv-row .rroll { display: flex; align-items: baseline; justify-content: flex-end; gap: .4rem; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
-    .rv-row .rn { font-weight: 800; min-width: 2.4ch; text-align: right; }
-    .rv-row .rtb { font-style: normal; font-size: .72rem; color: var(--text-muted); min-width: 3.2ch; }
-    .rv-row .rtb::before { content: '↳ '; }
+    .rv-row .rn { display: inline-block; height: 1.15em; line-height: 1.15; font-weight: 800; min-width: 2.4ch; text-align: right; }
+    .rv-row .rtb { display: inline-block; height: 1.15em; line-height: 1.15; font-style: normal; font-size: .72rem; color: var(--text-muted); min-width: 3.2ch; }
+    .rv-row .rtb::before { content: '↳ '; float: left; }
     .rv-row .rgot { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
     .rv-row.on { color: var(--text); background: var(--glass-fill); border-color: var(--glass-line); box-shadow: var(--glass-edge); }
     .rv-row.on .rn { color: var(--accent-soft); }
@@ -302,7 +320,11 @@
     </div>
   </header>
 
-  <div class="chips" id="chips"></div>
+  <div class="chips-wrap" id="chips-wrap">
+    <button class="arr l" data-a="chips-prev" aria-label="Назад" hidden></button>
+    <div class="chips" id="chips"></div>
+    <button class="arr r" data-a="chips-next" aria-label="Вперёд" hidden></button>
+  </div>
   <div id="detail"><div class="skeleton-box"></div></div>
 </main>
 
@@ -341,11 +363,11 @@
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const P = {
-    plus: "M12 5v14M5 12h14", x: "M18 6L6 18M6 6l12 12", up: "M18 15l-6-6-6 6", down: "M6 9l6 6 6-6",
+    plus: "M12 5v14M5 12h14", left: "M15 18l-6-6 6-6", right: "M9 18l6-6-6-6", x: "M18 6L6 18M6 6l12 12", up: "M18 15l-6-6-6 6", down: "M6 9l6 6 6-6",
     eyeoff: "M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.1A9.8 9.8 0 0112 5c5 0 9 4.5 10 7a13 13 0 01-3.2 4.2M6.6 6.6C4.4 8 2.8 10.2 2 12c1 2.5 5 7 10 7 1.5 0 2.9-.4 4.1-1",
     eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z",
     lock: "M5 11h14v10H5zM8 11V7a4 4 0 018 0v4", check: "M20 6L9 17l-5-5",
-    dice: "M7 3h10a4 4 0 014 4v10a4 4 0 01-4 4H7a4 4 0 01-4-4V7a4 4 0 014-4zM8.5 8.5h.01M15.5 15.5h.01M12 12h.01",
+    dice: "M7 3h10a4 4 0 014 4v10a4 4 0 01-4 4H7a4 4 0 01-4-4V7a4 4 0 014-4z", gem: "M6 3h12l4 6-10 13L2 9zM2 9h20M12 22L8 9l4-6 4 6",
     users: "M17 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M10 11a4 4 0 100-8 4 4 0 000 8zM21 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8",
     archive: "M3 4h18v4H3zM5 8v12h14V8M10 12h4", undo: "M3 7v6h6M3.5 13A9 9 0 1112 21",
     trash: "M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14", search: "M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3",
@@ -353,7 +375,9 @@
     grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01", pencil: "M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z",
     refresh: "M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5", play: "M7 4l13 8-13 8z",
   };
-  const ic = (n, c = "") => `<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+  // у кубика точки рисуются заливкой — на маленьком размере он читается как кубик, а не как квадрат
+  const X = { dice: ["8.3,8.3", "15.7,8.3", "12,12", "8.3,15.7", "15.7,15.7"].map((c) => `<circle cx="${c.split(",")[0]}" cy="${c.split(",")[1]}" r="1.35" fill="currentColor" stroke="none"/>`).join("") };
+  const ic = (n, c = "") => `<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/>${X[n] || ""}</svg>`;
   const slotLabel = (s) => SLOTS.find((x) => x.id === s)?.label || s || "—";
   const fmtDate = (s) => s ? new Date(s + "T00:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }) : "—";
   const fmtShort = (s) => s ? new Date(s + "T00:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "short" }) : "—";
@@ -421,30 +445,41 @@
     }
     return S.drafts[cid];
   }
+  // Возвращает true, только если изменилось то, что видно на экране: эхо собственной записи (тот же порядок,
+  // та же готовность) не перерисовывает страницу — иначе она сбивала бы перетаскивание.
   function applyBid(cid, data) {
     const was = S.bids[cid];
     S.bids[cid] = data || {};
     // админ изменил список предметов: игрок должен подтвердить заявку заново
     if (!manage && was?.ready && data && !data.ready && data.notice) toast(NOTICE[data.notice], "error");
     const d = S.drafts[cid];
-    if (d && !d.dirty) { d.priorities = [...(data?.priorities || [])]; d.hidden = [...(data?.hidden || [])]; d.ready = !!data?.ready; }
+    const same = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
+    let changed = !!was?.ready !== !!data?.ready || (was?.priorities || []).length !== (data?.priorities || []).length || (was?.notice || null) !== (data?.notice || null);
+    if (d && !d.dirty) {
+      if (!same(d.priorities, data?.priorities) || !same(d.hidden, data?.hidden) || d.ready !== !!data?.ready) changed = true;
+      d.priorities = [...(data?.priorities || [])]; d.hidden = [...(data?.hidden || [])]; d.ready = !!data?.ready;
+    }
+    return changed || !was;
   }
+
   async function flush(cid) {
     const d = S.drafts[cid]; if (!d || !S.raid) return;
     clearTimeout(d.timer);
+    const ver = d.ver;
     try {
       S.saving = "saving"; paintSave();
       await saveBid(S.raid.id, cid, { priorities: d.priorities, hidden: d.hidden, ready: d.ready }, { byAdmin: charById(cid)?.user_id !== currentUser.uid });
-      d.dirty = false; S.saving = "saved"; paintSave();
+      if (d.ver === ver) d.dirty = false;
+      S.saving = "saved"; paintSave();
     } catch (e) {
       S.saving = "error"; paintSave();
       toast(e.code === "permission-denied" ? "Нет прав на запись заявки (проверьте правила Firestore)" : "Не удалось сохранить: " + e.message, "error");
     }
   }
-  function mutate(cid, fn, { now = false, flash = "" } = {}) {
-    const d = draft(cid); fn(d); d.dirty = true;
-    clearTimeout(d.timer);
-    if (now) flush(cid); else { d.timer = setTimeout(() => flush(cid), 550); S.saving = "saving"; }
+  // каждое действие сохраняется сразу: если админ закроет регистрацию, выбранное уже в базе
+  function mutate(cid, fn, { flash = "" } = {}) {
+    const d = draft(cid); fn(d); d.dirty = true; d.ver = (d.ver || 0) + 1;
+    flush(cid);
     S.flash = flash;
     paintPane(false);
   }
@@ -473,9 +508,9 @@
       const rid_ = S.raid.id;
       unsubs.push(onSnapshot(resultRef(rid_), (snap) => { S.result = snap.exists() ? snap.data() : null; paintAll(); }));
       // Админ видит все заявки, игрок — только свои (чужие приоритеты скрыты до итогов)
-      if (manage) unsubs.push(onSnapshot(bidsCol(rid_), (snap) => { snap.docChanges().forEach((c) => applyBid(c.doc.id, c.type === "removed" ? null : c.doc.data())); paintAll(); }));
+      if (manage) unsubs.push(onSnapshot(bidsCol(rid_), (snap) => { let ch = false; snap.docChanges().forEach((c) => { ch = applyBid(c.doc.id, c.type === "removed" ? null : c.doc.data()) || ch; }); if (ch) paintAll(); }));
       else (S.raid.participant_ids || []).filter((cid) => charById(cid)?.user_id === currentUser.uid).forEach((cid) =>
-        unsubs.push(onSnapshot(doc(bidsCol(rid_), cid), (snap) => { applyBid(cid, snap.exists() ? snap.data() : null); paintAll(); })));
+        unsubs.push(onSnapshot(doc(bidsCol(rid_), cid), (snap) => { if (applyBid(cid, snap.exists() ? snap.data() : null)) paintAll(); })));
       S.tab = defaultTab();
     }
     paintAll();
@@ -535,6 +570,12 @@
     paintDetail();
   }
 
+  function updateArrows() {
+    const c = $("#chips"), w = $("#chips-wrap"); if (!c || !w) return;
+    const l = c.scrollLeft > 4, r = c.scrollLeft + c.clientWidth < c.scrollWidth - 4;
+    w.classList.toggle("can-l", l); w.classList.toggle("can-r", r);
+    w.querySelector(".arr.l").hidden = !l; w.querySelector(".arr.r").hidden = !r;
+  }
   function paintChips() {
     const list = visibleRaids();
     const del = admin && S.view === "archive" ? `<button class="chip tile" data-a="toggle-deleted" aria-pressed="${S.showDeleted}"><b>${S.showDeleted ? "Скрыть удалённые" : "Показать удалённые"}</b><small>только для админа</small></button>` : "";
@@ -542,6 +583,11 @@
       const [k, label] = isLegacy(r) ? ["", "Старый формат"] : r.archived ? ["", "Архив"] : PH[r.phase] || PH.registration;
       return `<button class="chip tile ${r.deleted ? "del" : ""}" data-raid="${r.id}" aria-pressed="${S.raid?.id === r.id}"><b>${fmtShort(r.date)}</b><small><span class="pill ${k}">${label}</span>${isLegacy(r) ? "" : plural(r.drop_count || 0, "предмет", "предмета", "предметов")}</small></button>`;
     }).join("") + del;
+    requestAnimationFrame(() => {
+      const cur = $('.chip[aria-pressed="true"][data-raid]'), c = $("#chips");
+      if (cur && S.scrollChip !== S.raid?.id) { S.scrollChip = S.raid?.id; c.scrollTo({ left: Math.max(0, cur.offsetLeft - (c.clientWidth - cur.offsetWidth) / 2), behavior: "smooth" }); }
+      updateArrows();
+    });
   }
 
   function heroHTML() {
@@ -553,8 +599,8 @@
     if (legacy) pills.push(`<span class="pill">Рейд старого формата</span>`);
     else {
       const [k, l] = PH[ph] || PH.registration;
-      pills.push(`<span class="pill ${k}">${l}</span>`, `<span class="pill">${ic("dice")} ${plural(r.drop_count || dropsOf().length, "предмет", "предмета", "предметов")}</span>`, `<span class="pill">${ic("users")} ${plural(ps.length, "участник", "участника", "участников")}</span>`);
-      if (manage && ph !== "done") pills.push(`<span class="pill ${readyN === ps.length && ps.length ? "ok" : "wait"}">Готовы ${readyN} из ${ps.length}</span>`);
+      pills.push(`<span class="pill ${k}">${l}</span>`, `<span class="pill">${ic("gem")} ${plural(r.drop_count || dropsOf().length, "предмет", "предмета", "предметов")}</span>`, `<span class="pill">${ic("users")} ${plural(ps.length, "участник", "участника", "участников")}</span>`);
+      if (manage && ph !== "done") pills.push(`<span class="pill ${readyN === ps.length && ps.length ? "ok" : "wait"}">${ph === "locked" ? "В ролле" : "Готовы"} ${readyN} из ${ps.length}</span>`);
       else if (mine.length && ph === "registration") { const ok = mine.every((c) => draft(c.id).ready); pills.push(`<span class="pill ${ok ? "ok" : "wait"}">${ok ? "Вы готовы" : "Вы не подтвердили заявку"}</span>`); }
     }
     if (r.archived && !legacy) pills.push(`<span class="pill">В архиве</span>`);
@@ -630,7 +676,7 @@
     return `<div class="it q-${esc(x.item_quality || "epic")} ${cls}" style="--i:${i}" data-id="${esc(x.id)}" ${drag ? 'draggable="true"' : ""}>${lead}
       ${plate(x.item_id, x.item_quality)}
       <div class="it-main"><div class="it-name" title="${esc(x.item_name)}">${esc(x.item_name)}</div>
-        <div class="it-sub"><span>${esc(slotLabel(x.item_slot))}</span>${x.property ? `<span class="prop">${esc(x.property)}</span>` : ""}${x.boss_name ? `<span>${esc(x.boss_name)}</span>` : ""}${extra}</div></div>
+        <div class="it-sub"><span>${esc(slotLabel(x.item_slot))}</span>${x.property ? `<span class="prop">${esc(x.property)}</span>` : ""}${extra}</div>${x.boss_name ? `<div class="it-boss">${esc(x.boss_name)}</div>` : ""}</div>
       ${acts ? `<div class="acts">${acts}</div>` : ""}</div>`;
   }
   const ib = (a, icon, title, cls = "", dis = false) => `<button class="ibtn ${cls}" data-a="${a}" title="${title}" aria-label="${title}" ${dis ? "disabled" : ""}>${ic(icon)}</button>`;
@@ -656,7 +702,7 @@
 
     const pool = avail.map((x, i) => itemCard(x, { i, acts: editable ? ib("add", "plus", "В заявку", "add") + ib("hide", "eyeoff", "Скрыть — не нужен") : "" })).join("");
     const hiddenBlock = hidL.length ? `<details class="more"><summary>Скрытые · ${hidL.length}</summary><div class="stack">${hidL.map((x) => itemCard(x, { cls: "off", acts: editable ? ib("unhide", "eye", "Вернуть") : "" })).join("")}</div></details>` : "";
-    const lockedBlock = lockedL.length ? `<details class="more"><summary>${ic("lock")} Недоступны · ${lockedL.length}</summary><div class="stack">${lockedL.map((x) => itemCard(x, { cls: "off", extra: `<span class="why">${ic("lock")} ${why(x)}</span>` })).join("")}</div></details>` : "";
+    const lockedBlock = lockedL.length ? `<div class="more locked-box"><div class="locked-h">${ic("lock")} Недоступны для вас · ${lockedL.length}</div><div class="stack">${lockedL.map((x) => itemCard(x, { cls: "lockd", extra: `<span class="why">${ic("lock")} ${why(x)}</span>` })).join("")}</div></div>` : "";
 
     const prioRows = prio.map((x, i) => itemCard(x, {
       i, drag: editable, lead: `${editable ? `<span class="grip" aria-hidden="true">${ic("grip")}</span>` : ""}<span class="num">${i + 1}</span>`,
@@ -668,7 +714,7 @@
       bar = `<div class="ready-bar glass ${d.ready ? "is-ready" : ""}"><div class="st"><b>${d.ready ? "Заявка зафиксирована" : "Заявка не подтверждена"}</b><small>${plural(prio.length, "предмет", "предмета", "предметов")} в заявке · <span id="savest">${saveText()}</span></small></div>
         ${d.ready ? btn("unready", "undo", "Отменить готовность") : `<button class="btn btn-primary" data-a="ready" ${prio.length ? "" : "disabled"}>${ic("check")} Готово</button>`}</div>`;
     } else if (ph === "locked") {
-      bar = `<div class="ready-bar glass ${d.ready ? "is-ready" : ""}"><div class="st"><b>Регистрация закрыта</b><small>${d.ready ? "Заявка принята — ждём запуска ролла" : "Заявка не была подтверждена: игрок исключён из распределения"}</small></div></div>`;
+      bar = `<div class="ready-bar glass ${d.ready ? "is-ready" : ""}"><div class="st"><b>Регистрация закрыта</b><small>${d.ready ? "Заявка принята — ждём запуска ролла" : "Приоритеты не выставлены — вы исключены из распределения"}</small></div></div>`;
     }
 
     return `${who}${banner}<div class="ed">
@@ -685,7 +731,7 @@
     const R = S.result, pl = new Map((R?.players || []).map((p) => [p.id, p]));
     const readyN = ps.filter((c) => S.bids[c.id]?.ready).length;
     const head = manage && ph !== "done"
-      ? `<div class="col-h"><h3>Готовы ${readyN} из ${ps.length}</h3><small>${ph === "registration" ? "Неготовые будут исключены при закрытии регистрации" : "Регистрация закрыта"}</small></div><div class="progress" style="--w:${ps.length ? Math.round(readyN / ps.length * 100) : 0}%"><i></i></div>` : "";
+      ? `<div class="col-h"><h3>Готовы ${readyN} из ${ps.length}</h3><small>${ph === "registration" ? "При закрытии регистрации заявки с приоритетами подтвердятся сами, без приоритетов — исключаются" : "Регистрация закрыта"}</small></div><div class="progress" style="--w:${ps.length ? Math.round(readyN / ps.length * 100) : 0}%"><i></i></div>` : "";
     if (!ps.length) return `${head}<div class="empty tile">${ic("users")}<b>Список участников пуст</b></div>`;
     const myIds = new Set(myParticipants().map((c) => c.id));
     const rows = ps.map((c, i) => {
@@ -693,7 +739,7 @@
       if (ph === "done") { const p = pl.get(c.id); st = p ? `<span class="pill ${p.won_drop_id ? "ok" : ""}">#${p.place} · ролл ${p.roll}</span>` : `<span class="pill">Не был готов</span>`; }
       else if (manage) { const b = S.bids[c.id], n = (b?.priorities || []).length; st = b?.ready ? `<span class="pill ok">Готов · ${n}</span>` : n ? `<span class="pill wait">Не подтвердил · ${n}</span>` : `<span class="pill">Не начал</span>`; }
       const act = manage && ph === "registration" && !r.archived ? ib("edit-bid", "pencil", "Открыть заявку").replace("<button", `<button data-id="${c.id}"`) : "";
-      return `<div class="it ${myIds.has(c.id) ? "me" : ""}" style="--i:${i}"><div class="av">${esc((c.name || "?")[0].toUpperCase())}</div><div class="it-main"><div class="it-name">${esc(c.name)}${myIds.has(c.id) ? " · вы" : ""}</div></div>${st}${act ? `<div class="acts">${act}</div>` : ""}</div>`;
+      return `<div class="it ${myIds.has(c.id) ? "me" : ""}" style="--i:${i}"><div class="av">${esc((c.name || "?")[0].toUpperCase())}</div><div class="it-main"><div class="it-name" title="${esc(c.name)}">${esc(c.name)}${myIds.has(c.id) ? " · вы" : ""}</div>${st ? `<div class="it-sub">${st}</div>` : ""}</div>${act ? `<div class="acts">${act}</div>` : ""}</div>`;
     }).join("");
     return `${head}<div class="grid">${rows}</div>`;
   }
@@ -732,7 +778,7 @@
       return `<details class="rrow ${mine.has(p.id) ? "me" : ""}" style="--i:${i}"><summary>
         <span class="place">${p.place}</span><span class="rname">${esc(p.name)}${mine.has(p.id) ? " · вы" : ""}</span>
         <span><span class="rollnum" data-v="${p.roll}">${p.roll}</span>${p.tb?.length ? `<span class="tb" title="Тай-брейк между равными">тай-брейк ${p.tb.join(" → ")}</span>` : ""}</span>
-        <span class="rget q-${esc(got?.item_quality || "epic")}">${got ? `${plate(got.item_id, got.item_quality)}<span>${esc(got.item_name)}</span>` : `<span class="win none">ничего не получил</span>`}</span></summary>
+        <span class="rget q-${esc(got?.item_quality || "epic")}">${got ? `${plate(got.item_id, got.item_quality)}<span class="nm">${esc(got.item_name)}</span>` : `<span class="win none">ничего не получил</span>`}</span></summary>
         <ul class="trace">${tr || `<li>Заявка была пустой</li>`}</ul></details>`;
     }).join("");
 
@@ -757,7 +803,7 @@
   let RV = null;
   function stopReveal(toResults = false) {
     if (!RV) return;
-    RV.stop = true; RV.el?.remove(); RV = null;
+    RV.stop = true; RV.anims?.forEach((a) => a.cancel()); RV.el?.remove(); RV = null;
     if (toResults && S.raid?.phase === "done") { S.tab = "results"; paintDetail(); scrollTo({ top: 0 }); }
   }
 
@@ -795,30 +841,30 @@
     };
     const burst = () => {
       const b = document.createElement("div"); b.className = "burst";
-      b.innerHTML = Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * Math.PI * 2, r = 90 + Math.random() * 90; return `<i style="--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px;--c:${["var(--accent)", "#f59e0b", "#38bdf8"][i % 3]}"></i>`; }).join("");
+      b.innerHTML = Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * Math.PI * 2, r = 90 + Math.random() * 90; return `<i style="--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px;--c:${["var(--accent)", "#f59e0b", "var(--bar-b)"][i % 3]}"></i>`; }).join("");
       stage.appendChild(b); setTimeout(() => b.remove(), 1200);
     };
 
-    // Плавная прокрутка нескольких чисел одним циклом кадров. Скорость на старте средняя (V0 чисел/с),
-    // дальше число непрерывно замедляется (easeOutCubic) и останавливается точно на итоговом значении.
-    const spinMany = (items) => new Promise((resolve) => {
-      const t0 = performance.now();
-      items.forEach((it) => { it.dur = it.ms / k; it.dist = Math.max(10, Math.round((V0 * it.ms / 1000) / 3)); it.start = (((it.final - 1 - it.dist) % 100) + 100) % 100 + 1; it.done = false; });
-      const frame = (now) => {
-        if (!live()) { items.forEach((it) => { it.node.style.filter = ""; }); return resolve(); }
-        let left = 0;
-        for (const it of items) {
-          if (it.done) continue;
-          const t = Math.min(1, (now - t0) / it.dur), e = 1 - Math.pow(1 - t, 3);
-          it.node.textContent = (Math.floor(it.start - 1 + it.dist * e + 1e-6) % 100) + 1;
-          const speed = (it.dist * 3 * Math.pow(1 - t, 2)) / (it.dur / 1000);        // чисел в секунду
-          it.node.style.filter = t < 1 ? `blur(${Math.min(1.4, speed / 70).toFixed(2)}px)` : "";
-          if (t >= 1) { it.node.textContent = it.final; it.done = true; it.onDone?.(); } else left++;
-        }
-        left ? requestAnimationFrame(frame) : resolve();
-      };
-      requestAnimationFrame(frame);
-    });
+    // «Барабан»: число — вертикальная лента случайных значений, которая едет на GPU (transform) без перерисовки текста.
+    // Лента стартует со средней скоростью, плавно замедляется, чуть «проскакивает» нужное значение и мягко возвращается на него.
+    // Размытие — только у крупного числа и затухает вместе со скоростью.
+    const spinMany = (items) => Promise.all(items.map((it) => new Promise((resolve) => {
+      if (!live()) return resolve();
+      const ms = it.ms / k, N = Math.max(12, Math.round((V0 * (it.ms / 1000)) / 3.5));
+      const vals = Array.from({ length: N }, () => 1 + Math.floor(Math.random() * 100));
+      it.node.innerHTML = `<span class="reel"><span class="strip">${[...vals, it.final, 1 + Math.floor(Math.random() * 100)].map((v) => `<i>${v}</i>`).join("")}</span></span>`;
+      const reel = it.node.firstChild, strip = reel.firstChild;
+      const at = (n) => `translateY(calc(-1.15em * ${n}))`;
+      const anim = strip.animate([
+        { transform: at(0), easing: "cubic-bezier(.16,.74,.22,1)" },
+        { transform: at(N + 0.16), offset: 0.86, easing: "cubic-bezier(.45,0,.35,1)" },
+        { transform: at(N) },
+      ], { duration: ms, fill: "forwards" });
+      const anims = [anim];
+      if (it.blur) anims.push(reel.animate([{ filter: "blur(1.6px)" }, { filter: "blur(0.5px)", offset: 0.55 }, { filter: "blur(0px)" }], { duration: ms, fill: "forwards" }));
+      (me.anims ||= []).push(...anims);
+      anim.finished.then(() => { it.node.textContent = it.final; it.onDone?.(); resolve(); }).catch(() => resolve());
+    })));
 
     // перестановка строк по итоговым местам (FLIP: строки плавно «едут» на свои места)
     function sortRows() {
@@ -841,8 +887,11 @@
       if (myP) { label.textContent = mine.size > 1 ? `Ваш ролл · ${myP.name}` : "Ваш ролл"; nameEl.textContent = myP.name; }
       else { num.hidden = true; dice.hidden = false; nameEl.textContent = "Участники бросают кубики"; }
       sub.textContent = "";
-      const base = 4200, span = 2600, items = neutral.map((p, i) => ({ node: row(p.id).querySelector(".rn"), final: p.roll, ms: base + (n > 1 ? (i / (n - 1)) * span : 0), onDone() { this.node.closest(".rv-row").classList.add("on"); settle(this.node); } }));
-      if (myP) { const own = items.find((it) => it.node.closest(".rv-row").dataset.id === myP.id); items.push({ node: num, final: myP.roll, ms: own.ms, onDone() { settle(num); } }); }
+      // Свой ролл останавливается первым; остальные — позже и по очереди: чужие значения не раскрываются раньше вашего
+      const base = 4200, span = 2600, others = neutral.filter((p) => p.id !== myP?.id);
+      const msOf = (p) => (p.id === myP?.id ? base : base + 900 + (others.length > 1 ? (others.indexOf(p) / (others.length - 1)) * span : 0));
+      const items = neutral.map((p) => ({ node: row(p.id).querySelector(".rn"), final: p.roll, ms: msOf(p), onDone() { this.node.closest(".rv-row").classList.add("on"); settle(this.node); } }));
+      if (myP) items.push({ node: num, final: myP.roll, ms: base, blur: true, onDone() { settle(num); } });
       await spinMany(items); if (!live()) return;
       bar(0.25); await wait(900);
 
@@ -852,8 +901,8 @@
         const tied = R.players.filter((p) => p.tb?.length > j);
         q("#rv-k").textContent = "Одинаковые роллы — тай-брейк";
         if (myP?.tb?.length > j && !q("#rv-tb")) sub.innerHTML = `тай-брейк <b id="rv-tb"></b>`;
-        const its = tied.map((p) => { const r = row(p.id), t = r.querySelector(".rtb"); r.classList.add("tie"); t.hidden = false; return { node: t, final: p.tb[j], ms: 2600 }; });
-        if (myP?.tb?.length > j) its.push({ node: q("#rv-tb"), final: myP.tb[j], ms: 2600 });
+        const its = tied.map((p) => { const r = row(p.id), t = r.querySelector(".rtb"); r.classList.add("tie"); t.hidden = false; return { node: t, final: p.tb[j], ms: p.id === myP?.id ? 2600 : 3400 }; });
+        if (myP?.tb?.length > j) its.push({ node: q("#rv-tb"), final: myP.tb[j], ms: 2600, blur: true });
         await spinMany(its); if (!live()) return; await wait(800);
       }
 
@@ -955,11 +1004,26 @@
   const canEditBid = (cid) => S.raid?.phase === "registration" && !S.raid.archived && !draft(cid).ready;
 
   async function closeReg() {
-    const r = S.raid, ps = participants(), ready = ps.filter((c) => S.bids[c.id]?.ready), out = ps.filter((c) => !S.bids[c.id]?.ready);
+    const r = S.raid, ps = participants(), dm = dropMap();
     if (!r.drops?.length) return toast("Сначала добавьте предметы", "error");
-    if (!ready.length) return toast("Пока никто не нажал «Готово»", "error");
-    const ok = await ask("Закрыть регистрацию?", `Готовы: ${ready.length} из ${ps.length}.\n${out.length ? `Будут исключены из распределения: ${out.map((c) => c.name).join(", ")}.` : "Исключённых нет."}\n\nРедактировать заявки станет нельзя, пока вы не откроете редактирование заново.`, "Закрыть регистрацию");
-    if (ok) run(() => closeRegistration(r.id), "Регистрация закрыта");
+    const bids = await getBids(r.id);
+    // что выбрано на данный момент (без пропавших предметов и недоступных слотов)
+    const plan = ps.map((c) => {
+      const b = bids[c.id] || {};
+      return { c, b, was: !!b.ready, valid: (b.priorities || []).filter((id) => dm.has(id) && !lockReason(c, dm.get(id))) };
+    });
+    const inn = plan.filter((x) => x.valid.length), out = plan.filter((x) => !x.valid.length), auto = inn.filter((x) => !x.was);
+    if (!inn.length) return toast("Ни у кого нет приоритетов — закрывать пока нечего", "error");
+    const list = (a) => a.slice(0, 8).map((x) => x.c.name).join(", ") + (a.length > 8 ? ` и ещё ${a.length - 8}` : "");
+    const ok = await ask("Закрыть регистрацию?",
+      `В ролле участвуют: ${inn.length} из ${ps.length}.\n${auto.length ? `Заявки подтвердятся автоматически (не нажали «Готово»): ${list(auto)}.\n` : ""}${out.length ? `Исключены — приоритеты не выставлены: ${list(out)}.` : "Исключённых нет."}\n\nРедактировать заявки станет нельзя, пока вы не откроете редактирование заново.`, "Закрыть регистрацию");
+    if (!ok) return;
+    const updates = {};
+    plan.forEach((x) => {
+      if (x.valid.length) { if (!x.was || x.valid.length !== (x.b.priorities || []).length) updates[x.c.id] = { priorities: x.valid, hidden: x.b.hidden || [], ready: true, notice: null, auto_ready: !x.was }; }
+      else if (x.was) updates[x.c.id] = { priorities: [], ready: false };
+    });
+    run(() => closeRegistration(r.id, updates), "Регистрация закрыта");
   }
 
   // Ролл: все числа и распределение считаются здесь же, один раз, и сохраняются целиком.
@@ -985,9 +1049,10 @@
 
       const players = order.map((o) => ({ id: o.id, name: o.name, roll: o.roll, tb: o.tb, place: o.place, priorities: bidMap[o.id], won_drop_id: tr.get(o.id).won_drop_id, trace: tr.get(o.id).trace }));
       const locks = dist.assignments.filter((a) => a.key).map((a) => ({ player_id: a.player_id, key: a.key, item_id: dm.get(a.drop_id).item_id }));
+      const ordMap = new Map(order.map((o) => [o.id, o]));
       const loot = dist.assignments.map((a) => {
-        const d = dm.get(a.drop_id);
-        return { drop_id: d.id, try_id: null, player_id: a.player_id, player_nickname: charById(a.player_id)?.name || "", item_id: d.item_id, item_name: d.item_name, item_slot: d.item_slot, item_quality: d.item_quality || null, boss_id: d.boss_id || null, boss_name: d.boss_name || "", lucent_value_snapshot: 0 };
+        const d = dm.get(a.drop_id), o = ordMap.get(a.player_id);
+        return { roll_value: o.roll, place: o.place, drop_id: d.id, try_id: null, player_id: a.player_id, player_nickname: charById(a.player_id)?.name || "", item_id: d.item_id, item_name: d.item_name, item_slot: d.item_slot, item_quality: d.item_quality || null, boss_id: d.boss_id || null, boss_name: d.boss_name || "", lucent_value_snapshot: 0 };
       });
       const result = { version: 2, players, assignments: dist.assignments.map((a) => ({ drop_id: a.drop_id, player_id: a.player_id })), locks, loot, drops, excluded: out.map((c) => ({ id: c.id, name: c.name })) };
       S.justRolled = true;
@@ -1000,6 +1065,7 @@
     switch (a) {
       case "new": return raidForm();
       case "close-sheet": return closeSheet();
+      case "chips-prev": case "chips-next": { const c = $("#chips"); return c.scrollBy({ left: (a === "chips-prev" ? -1 : 1) * c.clientWidth * 0.8, behavior: "smooth" }); }
       case "rv-skip": return stopReveal(true);
       case "toggle-deleted": S.showDeleted = !S.showDeleted; if (!S.showDeleted && S.raid?.deleted) return pickDefault(); return paintAll();
 
@@ -1016,10 +1082,10 @@
       }
       case "ready": {
         if (!(r.phase === "registration") || draft(cid).ready) return;
-        mutate(cid, (d) => { d.priorities = d.priorities.filter((id) => dm.has(id) && !lockReason(charById(cid), dm.get(id))); d.ready = d.priorities.length > 0; }, { now: true });
+        mutate(cid, (d) => { d.priorities = d.priorities.filter((id) => dm.has(id) && !lockReason(charById(cid), dm.get(id))); d.ready = d.priorities.length > 0; }, {});
         return toast("Заявка зафиксирована");
       }
-      case "unready": if (r.phase === "registration") mutate(cid, (d) => { d.ready = false; }, { now: true }); return;
+      case "unready": if (r.phase === "registration") mutate(cid, (d) => { d.ready = false; }, {}); return;
       case "edit-bid": S.editChar = t.dataset.id; S.tab = "bid"; return paintDetail();
 
       // ── управление рейдом ──
@@ -1086,6 +1152,9 @@
     if ((t = g("#pk-list .it"))) { PK.sel = S.items.get(t.dataset.id) || null; PK.prop = ""; return paintPicker(); }
     if ((t = g("[data-prop]"))) { PK.prop = t.dataset.prop; return paintPicker(); }
   });
+  $("#chips").addEventListener("scroll", updateArrows, { passive: true });
+  addEventListener("resize", updateArrows);
+  document.querySelector(".arr.l").innerHTML = ic("left"); document.querySelector(".arr.r").innerHTML = ic("right");
   document.addEventListener("input", (e) => {
     if (e.target.id === "pp-q") { const q = e.target.value.toLowerCase().trim(); document.querySelectorAll("#pp-list .pp").forEach((p) => { p.hidden = !!q && !p.dataset.n.includes(q); }); }
     if (e.target.id === "pk-q") paintPicker();
