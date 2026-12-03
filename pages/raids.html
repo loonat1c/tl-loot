@@ -33,7 +33,7 @@
 
     /* ── Шапка ── */
     .r-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem 2rem; margin-bottom: 1.6rem; }
-    .r-title { font-family: var(--font-brand); font-weight: normal; font-size: clamp(2.8rem, 6vw, 4.6rem); line-height: 1; letter-spacing: 0.01em; background: linear-gradient(100deg, var(--title-a) 30%, var(--title-b) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .r-title { width: fit-content; font-family: var(--font-brand); font-weight: normal; font-size: clamp(2.8rem, 6vw, 4.6rem); line-height: 1; letter-spacing: 0.01em; background: linear-gradient(100deg, var(--title-a) 30%, var(--title-b) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .r-sub { margin-top: 0.6rem; color: var(--text-muted); min-height: 1.55em; }
     .r-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
     .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 999px; background: var(--glass-fill); border: 1px solid var(--glass-line); box-shadow: var(--glass-edge); }
@@ -44,7 +44,7 @@
 
     /* ── Выбор рейда ── */
     .chips-wrap { position: relative; margin-bottom: 0.6rem; }
-    .chips { position: relative; display: flex; gap: 0.6rem; overflow-x: auto; padding: 0.3rem 0.2rem 0.9rem; scrollbar-width: none; scroll-snap-type: x proximity;
+    .chips { position: relative; display: flex; gap: 0.6rem; overflow-x: auto; padding: 0.3rem 0.2rem 0.9rem; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 0 0.2rem;
       -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--ml, 0px), #000 calc(100% - var(--mr, 0px)), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 var(--ml, 0px), #000 calc(100% - var(--mr, 0px)), transparent 100%); }
     .chips-wrap.can-l .chips { --ml: 56px; } .chips-wrap.can-r .chips { --mr: 56px; }
     .chip { scroll-snap-align: start; }
@@ -281,6 +281,15 @@
     .rv-it .qi { width: 40px; height: 40px; border-radius: 12px; }
     .rv-it b { display: block; font-size: .88rem; }
     .rv-it small { color: var(--text-muted); font-size: .76rem; }
+    .rv-it.want { opacity: 1; filter: none; border-color: rgba(var(--accent-rgb), .45); }
+    .rv-n { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 8px; font-size: .78rem; font-weight: 800; color: var(--accent-text); background: var(--accent); }
+    .rv-sep { margin-top: .9rem !important; padding-top: .8rem; border-top: 1px dashed var(--glass-line); }
+    .rv-none { padding: .8rem; text-align: center; color: var(--text-muted); font-size: .85rem; border: 1px dashed var(--glass-line); border-radius: 14px; }
+    .rv-it.gone { opacity: .5; filter: grayscale(.6); border-style: dashed; }
+    .rv-it.gone b { text-decoration: line-through; }
+    .rv-it.mine { border-color: var(--success); background: var(--success-bg); }
+    .rv-it.mine small { color: var(--success); }
+    .rv-it.off { opacity: .6; }
     .rv-it.lit { opacity: 1; filter: none; border-color: rgba(var(--accent-rgb), .6); background: var(--accent-glow); animation: pop .6s var(--spring); }
     .rv-it.lit small { color: var(--success); font-weight: 700; }
     .rv-it.none { opacity: .4; }
@@ -288,7 +297,7 @@
     .burst { position: absolute; left: 50%; top: 40%; pointer-events: none; }
     .burst i { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--c); animation: burst 1.1s var(--ease) forwards; }
     @keyframes burst { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--x), var(--y)) scale(.2); opacity: 0; } }
-    @media (max-width: 900px) { .rv-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); overflow-y: auto; } .rv-items { display: none; } .rv-top { padding-right: 7rem; } .rv-stage { min-height: 210px; } }
+    @media (max-width: 900px) { .rv-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); overflow-y: auto; } .rv-items { max-height: none; overflow: visible; } .rv-top { padding-right: 7rem; } .rv-stage { min-height: 210px; } }
 
     /* ── Адаптив ── */
     @media (max-width: 900px) { .ed { grid-template-columns: 1fr; } .prio { position: static; } .hero { padding: 1.4rem 1.2rem; } .acts { justify-content: flex-start; } }
@@ -433,6 +442,7 @@
   async function loadChars() {
     const snap = await getDocs(query(collection(db, "characters"), orderBy("name")));
     S.chars = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    S.charsAt = Date.now();
   }
 
   const NOTICE = { added: "В рейд добавили предметы — проверьте заявку и снова нажмите «Готово»", removed: "Из вашей заявки убрали предмет — проверьте приоритеты и подтвердите заявку заново" };
@@ -501,7 +511,7 @@
     teardown();
     S.raid = S.raids.find((r) => r.id === id) || null;
     S.tab = ""; S.editChar = null; S.painted = null;
-    loadChars().then(paintAll).catch(() => {});             // свежие блокировки слотов и полученные предметы
+    if (Date.now() - (S.charsAt || 0) > 60000) loadChars().then(paintAll).catch(() => {});   // свежие блокировки слотов (не чаще раза в минуту — экономим чтения)
     if (S.raid) S.lastPhase[S.raid.id] = S.raid.phase;
     if (S.raid && isLegacy(S.raid)) loadLegacy(S.raid);
     else if (S.raid) {
@@ -572,7 +582,7 @@
 
   function updateArrows() {
     const c = $("#chips"), w = $("#chips-wrap"); if (!c || !w) return;
-    const l = c.scrollLeft > 4, r = c.scrollLeft + c.clientWidth < c.scrollWidth - 4;
+    const l = c.scrollLeft > 10, r = c.scrollLeft + c.clientWidth < c.scrollWidth - 10;
     w.classList.toggle("can-l", l); w.classList.toggle("can-r", r);
     w.querySelector(".arr.l").hidden = !l; w.querySelector(".arr.r").hidden = !r;
   }
@@ -819,6 +829,17 @@
     const giveMs = clamp(40000 / n, 3200, 5200);
     const V0 = 38;                                            // стартовая скорость прокрутки, чисел в секунду (средняя)
 
+    // Панель предметов: у участника сверху его приоритеты по порядку («что ещё в игре»), ниже — всё остальное, что тоже разыгрывается
+    const dropById = new Map(R.drops.map((d) => [d.id, d]));
+    const prioIds = myP ? (myP.priorities || []).filter((id) => dropById.has(id)) : [];
+    const inPrio = new Set(prioIds);
+    const tile = (d, n) => `<div class="rv-it q-${esc(d.item_quality || "epic")} ${n ? "want" : ""}" data-id="${d.id}">${n ? `<span class="rv-n">${n}</span>` : ""}${plate(d.item_id, d.item_quality)}<div><b>${esc(d.item_name)}</b><small>${esc(slotLabel(d.item_slot))}${n ? " · в игре" : ""}</small></div></div>`;
+    function itemsPanel() {
+      if (!myP) return `<h4>Предметы</h4>${R.drops.map((d) => tile(d)).join("")}`;
+      const rest = R.drops.filter((d) => !inPrio.has(d.id));
+      return `<h4>Ваши приоритеты</h4>${prioIds.map((id, i) => tile(dropById.get(id), i + 1)).join("") || `<div class="rv-none">В вашей заявке нет предметов</div>`}${rest.length ? `<h4 class="rv-sep">Остальные предметы · тоже разыгрываются</h4>${rest.map((d) => tile(d)).join("")}` : ""}`;
+    }
+
     const el = document.createElement("div");
     el.className = "rv"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Ролл");
     el.innerHTML = `<button class="btn btn-ghost btn-sm rv-skip" data-a="rv-skip" id="rv-close">Пропустить</button>
@@ -826,7 +847,7 @@
       <div class="rv-body"><div class="rv-main">
         <div class="rv-stage glass" aria-live="polite"><div class="rv-label" id="rv-label"></div><div class="rv-dice" id="rv-dice" hidden>${ic("dice")}</div><div class="rv-num" id="rv-num">3</div><div class="rv-name" id="rv-name">Ролл начинается</div><div class="rv-sub" id="rv-sub"></div><div class="rv-prize" id="rv-prize"></div></div>
         <div class="rv-list" id="rv-list">${neutral.map((p) => `<div class="rv-row ${mine.has(p.id) ? "me" : ""}" data-id="${p.id}"><span class="place">·</span><span class="rname">${esc(p.name)}</span><span class="rroll"><b class="rn">··</b><i class="rtb" hidden></i></span><span class="rgot"></span></div>`).join("")}</div></div>
-        <aside class="rv-items"><h4>Предметы</h4>${R.drops.map((d) => `<div class="rv-it q-${esc(d.item_quality || "epic")}" data-id="${d.id}">${plate(d.item_id, d.item_quality)}<div><b>${esc(d.item_name)}</b><small>${esc(slotLabel(d.item_slot))}</small></div></div>`).join("")}</aside></div>`;
+        <aside class="rv-items">${itemsPanel()}</aside></div>`;
     document.body.appendChild(el); me.el = el;
     requestAnimationFrame(() => el.classList.add("in"));
 
@@ -926,12 +947,22 @@
         void prize.offsetWidth; prize.classList.add("pop");
         if (got) {
           r.classList.add("won"); r.querySelector(".rgot").textContent = got.item_name;
-          const t = q(`.rv-it[data-id="${got.id}"]`); t?.classList.add("lit"); if (t) t.querySelector("small").textContent = `${p.name} · ${p.roll}`;
+          const t = q(`.rv-it[data-id="${got.id}"]`);
+          if (t) {
+            const mineWin = !!myP && p.id === myP.id;
+            t.classList.add(!myP || mineWin ? "lit" : "gone"); if (mineWin) t.classList.add("mine");
+            t.querySelector("small").textContent = mineWin ? "Ваш предмет!" : `${myP ? "Разобран: " : ""}${p.name} · ${p.roll}`;
+          }
+          // ваш ход: остальные позиции вашей заявки аннулируются или были недоступны — показываем причину
+          if (myP && p.id === myP.id) (p.trace || []).forEach((tr) => { const tt = q(`.rv-it[data-id="${tr.drop_id}"]`); if (tt && !tt.classList.contains("gone") && !tt.classList.contains("mine")) { tt.classList.add("off"); tt.querySelector("small").textContent = { annulled: "заявка аннулирована", locked: "слот уже занят", owned: "уже получен ранее" }[tr.outcome] || ""; } });
           burst();
-        } else r.querySelector(".rgot").textContent = "без предмета";
+        } else {
+          r.querySelector(".rgot").textContent = "без предмета";
+          if (myP && p.id === myP.id) (p.trace || []).forEach((tr) => { const tt = q(`.rv-it[data-id="${tr.drop_id}"]`); if (tt && !tt.classList.contains("gone")) { tt.classList.add("off"); tt.querySelector("small").textContent = { annulled: "заявка аннулирована", locked: "слот уже занят", owned: "уже получен ранее", taken: "уже разобран" }[tr.outcome] || ""; } });
+        }
         bar(0.35 + 0.65 * (i / n)); await wait(giveMs * 0.5);
       }
-      el.querySelectorAll(".rv-it:not(.lit)").forEach((t) => { t.classList.add("none"); t.querySelector("small").textContent = "не распределён"; });
+      el.querySelectorAll(".rv-it:not(.lit):not(.gone)").forEach((t) => { t.classList.remove("off"); t.classList.add("none"); t.querySelector("small").textContent = "не распределён"; });
       q("#rv-k").textContent = "Готово"; nameEl.textContent = "Итоги ролла"; sub.textContent = "Окно закроется, когда вы нажмёте «К итогам»"; prize.innerHTML = ""; num.textContent = "✓"; settle(num);
       list.scrollTo({ top: 0, behavior: "smooth" });
       const c = q("#rv-close"); if (c) { c.textContent = "К итогам"; c.className = "btn btn-primary rv-skip"; }
