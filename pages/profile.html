@@ -96,15 +96,19 @@
     .note .btn { margin-left: auto; }
 
     .ch-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.2rem; margin-top: 1.3rem; }
-    .doll { display: grid; grid-template-columns: 1fr minmax(110px, 190px) 1fr; gap: 0.9rem; }
-    .col { display: grid; align-content: start; gap: 0.55rem; }
-    .sil { display: grid; place-items: center; border-radius: 22px; background: radial-gradient(closest-side, rgba(var(--accent-rgb), 0.18), transparent 78%); }
-    .sil img { width: 100%; max-height: 420px; object-fit: contain; filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.28)); animation: float 7s ease-in-out infinite; }
+    .doll { position: relative; display: grid; grid-template-columns: 1fr minmax(110px, 190px) 1fr; gap: 0.9rem; }
+    .col { position: relative; z-index: 1; display: grid; align-content: start; gap: 0.55rem; }
+    .sil + .col { grid-column: 3; }
+    .ch-top, .notes, .hist { position: relative; z-index: 2; }
+    /* Фото персонажа лежит под слотами и выходит за их границы — слоты перекрывают его */
+    .sil { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+    .sil::before { content: ''; position: absolute; left: 15%; top: 5%; width: 70%; height: 90%; background: radial-gradient(closest-side, rgba(var(--accent-rgb), 0.22), transparent); }
+    .sil img { position: absolute; left: 50%; top: 50%; translate: -50% -50%; height: 114%; width: auto; max-width: none; object-fit: contain; filter: drop-shadow(0 22px 26px rgba(0, 0, 0, 0.3)); animation: float 7s ease-in-out infinite; }
 
     /* ── Слот ── */
     .sl {
       display: flex; align-items: center; gap: 0.7rem; min-width: 0; padding: 0.45rem 0.8rem 0.45rem 0.45rem; border-radius: 18px; cursor: pointer;
-      font: inherit; color: inherit; text-align: left; background: var(--bg-card2); border: 1px solid var(--border-soft);
+      font: inherit; color: inherit; text-align: left; background: color-mix(in srgb, var(--solid) 72%, transparent); border: 1px solid var(--glass-line); -webkit-backdrop-filter: blur(10px) saturate(140%); backdrop-filter: blur(10px) saturate(140%);
       transition: transform 0.35s var(--spring), border-color 0.25s, box-shadow 0.35s var(--ease), background-color 0.25s;
       animation: rise 0.5s var(--ease) both; animation-delay: calc(0.14s + var(--i) * 28ms);
     }
