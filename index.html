@@ -349,8 +349,7 @@
     import { collection, collectionGroup, getDocs, getDoc, doc, query, orderBy }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    // initNavbar() вернёт true только для администратора: остальным показывается заглушка, данные не грузим
-    const gate = initNavbar();
+    initNavbar();
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -564,11 +563,11 @@
       return { data: { stats, series, topItems, topT3, last, t: Date.now() }, images };
     }
 
-    // кэш рисуем сразу только если раньше этот браузер был админским (убирает мигание)
-    const cached = localStorage.getItem('tl_admin_hint') === '1' ? read(KEY) : null;
+    // кэш рисуем сразу (убирает мигание)
+    const cached = read(KEY);
     if (cached) paint(cached, read(IMG_KEY) || {});
 
-    if (await gate && (!cached || Date.now() - (cached.t || 0) > FRESH_MS)) {
+    if (!cached || Date.now() - (cached.t || 0) > FRESH_MS) {
       try {
         const { data, images } = await fetchFresh();
         paint(data, images);
