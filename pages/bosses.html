@@ -382,6 +382,7 @@
   const ORDER = Object.fromEntries(SLOTS.map((s, i) => [s.id, i]));
   const QUAL  = Object.fromEntries(QUALITY.map((q) => [q.id, q]));
   const bossImg = (file, dir = "") => `/assets/img/bosses/${dir}${file.replace(/\.png$/i, ".webp")}`;
+  const bossThumb = (file) => `/assets/img/bosses/thumbs/${file.replace(/\.(png|webp)$/i, "")}-thumb.webp`;
   const initial = (s) => (s || "?").trim().charAt(0).toUpperCase();
 
   const PENCIL = `<svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
@@ -437,7 +438,7 @@
       <button class="rcard" type="button" data-id="${esc(b.id)}"${b.boss_class ? ` data-cls="${esc(b.boss_class)}"` : ""} aria-pressed="false">
         ${b.level ? `<span class="r-lvl">Ур. ${esc(b.level)}</span>` : ""}
         ${b.era && ERA[b.era] ? `<span class="r-era">${esc(ERA[b.era])}</span>` : ""}
-        <span class="r-art${b.image ? "" : " empty"}" data-ch="${esc(initial(b.name))}">${b.image ? `<img src="${esc(bossImg(b.image, "thumbs/"))}" data-fb="${esc(bossImg(b.image))}" alt="" loading="lazy" decoding="async" />` : ""}</span>
+        <span class="r-art${b.image ? "" : " empty"}" data-ch="${esc(initial(b.name))}">${b.image ? `<img src="${esc(bossThumb(b.image))}" data-fb="${esc(bossImg(b.image))}" alt="" loading="lazy" decoding="async" />` : ""}</span>
         <span class="r-name">${esc(b.name)}</span>
         <span class="r-cls">${esc(CLS[b.boss_class] || "")}</span>
       </button>`).join("");
