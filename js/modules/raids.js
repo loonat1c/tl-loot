@@ -71,21 +71,46 @@ export const updateRaid = (raidId, data) => updateDoc(raidRef(raidId), { ...data
 
 export const setParticipants = (raidId, ids) => updateRaid(raidId, { participant_ids: ids });
 
-// Предметы меняем транзакцией: два админа не затрут друг друга
-export function addRaidDrops(raidId, newDrops) {
-  return runTransaction(db, async (tx) => {
+// Предметы меняем транзакцией: два админа не затрут друг друга.
+// После изменения готовность у затронутых игроков сбрасывается (см. resetBids) — функции возвращают их число.
+export async function addRaidDrops(raidId, newDrops) {
+  await runTransaction(db, async (tx) => {
     const snap = await tx.get(raidRef(raidId));
     const drops = [...(snap.data().drops || []), ...newDrops];
     tx.update(raidRef(raidId), { drops, drop_count: drops.length, updated_at: serverTimestamp() });
   });
+  return resetBids(raidId, { added: true });
 }
 
-export function removeRaidDrop(raidId, dropId) {
-  return runTransaction(db, async (tx) => {
+export async function removeRaidDrop(raidId, dropId) {
+  await runTransaction(db, async (tx) => {
     const snap = await tx.get(raidRef(raidId));
     const drops = (snap.data().drops || []).filter((d) => d.id !== dropId);
     tx.update(raidRef(raidId), { drops, drop_count: drops.length, updated_at: serverTimestamp() });
   });
+  return resetBids(raidId, { removedId: dropId });
+}
+
+// Список предметов изменился во время регистрации:
+//  • добавлен новый предмет — все «готовые» должны подтвердить заявку заново (он мог их заинтересовать);
+//  • предмет удалён — он убирается из всех заявок, а у кого он был в приоритетах и кто был «готов» — готовность сбрасывается.
+// Игрок увидит пометку notice и подтвердит заявку снова (его следующая запись очищает notice).
+async function resetBids(raidId, { added = false, removedId = null }) {
+  const snap = await getDocs(bidsCol(raidId));
+  const batch = writeBatch(db);
+  let reset = 0;
+  snap.docs.forEach((d) => {
+    const b = d.data(), patch = {};
+    if (removedId) {
+      const had = (b.priorities || []).includes(removedId);
+      if (had) patch.priorities = b.priorities.filter((x) => x !== removedId);
+      if ((b.hidden || []).includes(removedId)) patch.hidden = b.hidden.filter((x) => x !== removedId);
+      if (had && b.ready) { patch.ready = false; patch.notice = "removed"; reset++; }
+    } else if (added && b.ready) { patch.ready = false; patch.notice = "added"; reset++; }
+    if (Object.keys(patch).length) batch.update(d.ref, patch);
+  });
+  await batch.commit();
+  return reset;
 }
 
 // ── Заявки ───────────────────────────────────────────
@@ -93,12 +118,19 @@ export function saveBid(raidId, charId, { priorities, hidden, ready }, { byAdmin
   return setDoc(doc(bidsCol(raidId), charId), {
     priorities, hidden, ready: !!ready,
     by_admin: byAdmin,
+    notice: null,
     updated_at: serverTimestamp(),
   }, { merge: true });
 }
 
 // ── Фазы ─────────────────────────────────────────────
-export const closeRegistration = (raidId) => updateRaid(raidId, { phase: "locked" });
+// Закрытие регистрации: заявки (подтверждённые автоматически) и смена фазы — одним батчем
+export async function closeRegistration(raidId, bidUpdates = {}) {
+  const batch = writeBatch(db);
+  Object.entries(bidUpdates).forEach(([cid, u]) => batch.set(doc(bidsCol(raidId), cid), { ...u, updated_at: serverTimestamp() }, { merge: true }));
+  batch.update(raidRef(raidId), { phase: "locked", updated_at: serverTimestamp() });
+  await batch.commit();
+}
 
 // Ролл: один раз, транзакцией. Всё, что нужно для проверки и «замораживания», уходит одной записью.
 export function commitRoll(raidId, { result, locks, loot, userId }) {
