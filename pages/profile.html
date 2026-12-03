@@ -253,7 +253,7 @@
   const ico = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const toast = (msg, type = "success") => { const t = document.createElement("div"); t.className = `toast ${type}`; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3000); };
 
-  if (!(await initNavbar())) await new Promise(() => {});      // не допущен: заглушку показывает навбар
+  await initNavbar();
   const user = getUser();
   if (!user) {
     sessionStorage.setItem("redirect_after_login", location.pathname);
