@@ -241,7 +241,7 @@
   const PENCIL = ico('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>'), ARROW = ico('<path d="M5 12h14M13 6l6 6-6 6"/>'), KEY = ico('<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3"/>');
   const toast = (msg, type = "success") => { const t = document.createElement("div"); t.className = `toast ${type}`; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3000); };
 
-  if (!(await initNavbar())) await new Promise(() => {});          // не допущен: заглушку показывает навбар
+  await initNavbar();
   const me = getUser(), ROLE = getRole(), ADMIN = isAdmin();
   if (!me || !["admin", "moderator", "guild_leader"].includes(ROLE)) { $("denied").hidden = false; await new Promise(() => {}); }
   $("app").hidden = false;
