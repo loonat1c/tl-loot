@@ -194,17 +194,22 @@
     .qi img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
     .drop-img { width: 46px; height: 46px; }
     .drop-img.empty::before, .pick-ph::before { content: ''; width: 20px; height: 20px; background: var(--text-faint); -webkit-mask: var(--bag) center / contain no-repeat; mask: var(--bag) center / contain no-repeat; }
-    /* Эпическое и Эпическое II: одна и та же статичная обводка */
-    .q-epic .qi, .q-epic_ii .qi { border-color: rgba(168, 85, 247, 0.7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 18px -6px rgba(168, 85, 247, 0.75); }
-    /* Эпическое III: золотая обводка, бегущий по кругу блик и пульсирующее свечение */
-    .q-epic_iii .qi {
-      border: 2px solid transparent;
-      background: var(--plate) padding-box, conic-gradient(from var(--ang), #f59e0b, #ef4444 25%, #fde047 50%, #f59e0b 75%, #ef4444) border-box;
-      animation: ring 3.2s linear infinite, glow 2.4s ease-in-out infinite;
+    /* Цвет качества — как на странице «Предметы»: --q (текст), --qr (rgb для обводки и свечения).
+       Эпическое и Эпическое II — голубые, без анимации. Эпическое III — фиолетовое, с вращающимся кольцом. */
+    .q-epic, .q-epic_ii { --q: #1d4ed8; --qr: 37, 99, 235; }
+    .q-epic_iii         { --q: #7e22ce; --qr: 168, 85, 247; }
+    [data-theme="tl"] .q-epic, [data-theme="tl"] .q-epic_ii { --q: #6ea8ff; --qr: 59, 130, 246; }
+    [data-theme="tl"] .q-epic_iii { --q: #d8b4fe; }
+    .q-epic .qi, .q-epic_ii .qi, .q-epic_iii .qi { isolation: isolate; border: 1.5px solid rgba(var(--qr), 0.6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 18px -6px rgba(var(--qr), 0.7); }
+    .q-epic_iii .qi { border: 0; box-shadow: 0 0 20px -5px rgba(168, 85, 247, 0.85); }
+    .q-epic_iii .qi::before {
+      content: ''; position: absolute; inset: -60%; z-index: -2;
+      background: conic-gradient(#7c3aed, #d946ef 25%, #a78bfa 50%, #7c3aed 75%, #d946ef);
+      animation: q-spin 3.4s linear infinite;
     }
-    @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-    @keyframes ring { to { --ang: 360deg; } }
-    @keyframes glow { 0%, 100% { box-shadow: 0 0 12px -4px rgba(245, 158, 11, 0.6); } 50% { box-shadow: 0 0 24px -3px rgba(245, 158, 11, 0.95); } }
+    .q-epic_iii .qi::after { content: ''; position: absolute; inset: 2px; z-index: -1; border-radius: inherit; background: var(--plate); }
+    @keyframes q-spin { to { transform: rotate(360deg); } }
+    .tip-h .tq { color: var(--q); border-color: rgba(var(--qr), 0.4); background: rgba(var(--qr), 0.12); }
     .drop-main { display: grid; min-width: 0; }
     .drop-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; font-weight: 600; }
     .drop-slot { font-size: 0.76rem; color: var(--text-muted); }
@@ -280,7 +285,7 @@
       .s-art { order: -1; min-height: 250px; }
     }
     @media (max-width: 560px) { .drop-grid { grid-template-columns: 1fr; } }
-    @media (prefers-reduced-motion: reduce) { .s-glow, .s-ring, .s-float { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .s-glow, .s-ring, .s-float, .q-epic_iii .qi::before { animation: none; } }
   </style>
 </head>
 
@@ -570,7 +575,7 @@
         <div>
           <div class="tip-n">${esc(it.name || "Без названия")}</div>
           <div class="tip-m">
-            ${q ? `<span class="chip" style="color:${esc(q.color)}">${esc(q.label.trim())}</span>` : ""}
+            ${q ? `<span class="chip tq">${esc(q.label.trim())}</span>` : ""}
             ${it.level ? `<span class="chip">Уровень ${esc(it.level)}</span>` : ""}
             ${it.slot ? `<span class="chip">${esc(SLOT[it.slot] || it.slot)}</span>` : ""}
           </div>
