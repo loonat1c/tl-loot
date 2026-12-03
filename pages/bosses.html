@@ -819,16 +819,12 @@
   }
 
   // Боссы (лёгкие) рисуются сразу, предметы (тяжёлые, с картинками) подтягиваются следом.
-  // Как на главной: если браузер уже был админским, начинаем грузить не дожидаясь проверки доступа.
-  const gate = initNavbar();
-  let started = false;
-  const start = () => { started = true; return Promise.all([loadBosses(), loadItems()]); };
-  if (localStorage.getItem("tl_admin_hint") === "1") start();
-
-  if (await gate) {
-    $("btn-add").hidden = !canWrite();
-    if (!started) start(); else renderStage();   // ключ сцены уже учитывает права: лишний пересбор не нужен
-  }
+  // Данные грузятся параллельно с проверкой роли.
+  const loading = Promise.all([loadBosses(), loadItems()]);
+  await initNavbar();
+  $("btn-add").hidden = !canWrite();
+  if (bossesLoaded) renderStage();   // права уже известны: пересобираем сцену с кнопками админа
+  await loading;
 </script>
 </body>
 </html>
