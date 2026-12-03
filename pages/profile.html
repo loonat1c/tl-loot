@@ -125,8 +125,8 @@
     .sp.lg { width: 84px; height: 84px; border-radius: 20px; }
     .sp.sm { width: 38px; height: 38px; border-radius: 11px; }
     .sp img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
-    .sp svg { width: 22px; height: 22px; color: var(--text-faint); }
-    .free .sp { background: transparent; }
+    .sp svg { width: 26px; height: 26px; color: var(--accent-soft); opacity: 0.8; }
+    .free .sp { background: radial-gradient(circle at 30% 25%, rgba(var(--accent-rgb), 0.2), transparent 75%); border-style: dashed; }
     [class*="q-epic"] .sp { border-color: rgba(var(--qr), 0.6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 16px -6px rgba(var(--qr), 0.7); }
     .q-epic_iii .sp { border: 0; box-shadow: 0 0 18px -5px rgba(168, 85, 247, 0.85); }
     .q-epic_iii .sp::before { content: ''; position: absolute; inset: -60%; z-index: -2; background: conic-gradient(#7c3aed, #d946ef 25%, #a78bfa 50%, #7c3aed 75%, #d946ef); animation: q-spin 3.4s linear infinite; }
@@ -273,19 +273,21 @@
   const COLS = [column(LEFT), column(RIGHT)];
   const ALL = COLS.flat();
   const BY_KEY = Object.fromEntries(ALL.map((s) => [s.key, s]));
+  // Дуотон-силуэты слотов: мягкая заливка + контур, цвет задаёт currentColor
+  const F = 'fill="currentColor" fill-opacity=".2"';
   const SLOT_ICON = {
-    weapon: '<path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/>',
-    helmet: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
-    cloak: '<path d="M12 3C9 3 7 4 6 6L3 20h18L18 6c-1-2-3-3-6-3z"/><path d="M12 3v17"/>',
-    chest: '<path d="M20.4 3.5L16 2a4 4 0 01-8 0L3.6 3.5a2 2 0 00-1.3 2.2l.6 3.5a1 1 0 001 .8H6v10a2 2 0 002 2h8a2 2 0 002-2V10h2.2a1 1 0 001-.8l.6-3.5a2 2 0 00-1.4-2.2z"/>',
-    gloves: '<path d="M18 11V6a2 2 0 00-4 0v1M14 10V4a2 2 0 00-4 0v6M10 10.5V6a2 2 0 00-4 0v8"/><path d="M18 8a2 2 0 114 0v6a8 8 0 01-8 8h-2c-2.8 0-4.5-.9-5.9-2.4L3.4 16a2 2 0 013.2-2.4L8 15"/>',
-    pants: '<path d="M7 2h10l1 8-2 12h-3l-1-10-1 10H8L6 10z"/>',
-    boots: '<path d="M5 3h6v9l8 3v4H5z"/>',
-    necklace: '<path d="M6 3h12l4 6-10 13L2 9z"/><path d="M2 9h20"/>',
-    earring: '<circle cx="12" cy="7" r="3"/><path d="M12 10v4"/><circle cx="12" cy="17.5" r="3"/>',
-    bracelet: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/>',
-    ring: '<circle cx="12" cy="15" r="6"/><path d="M9 6l1.5-3h3L15 6l-3 3z"/>',
-    belt: '<rect x="2" y="8" width="20" height="8" rx="2"/><rect x="9" y="9.5" width="6" height="5" rx="1"/>',
+    weapon:   `<path ${F} d="M21 3l-.5 5L11 17.5 6.5 13 16 3.500z"/><path d="M5 11.5l7.5 7.5M8.5 15.5L4 20"/><circle cx="3.5" cy="20.5" r="1" fill="currentColor"/>`,
+    helmet:   `<path ${F} d="M4 14a8 8 0 0116 0v6h-4.5v-4h-7v4H4z"/><path d="M8.5 13h7M12 3.5V6"/>`,
+    cloak:    `<path ${F} d="M8 3h8l4.5 17.5-8.5-3-8.5 3z"/><circle cx="12" cy="5.5" r="1.4" fill="currentColor"/><path d="M12 7.5v9.5"/>`,
+    chest:    `<path ${F} d="M7.5 3h9L20 7l-2 3v10.5H6V10L4 7z"/><path d="M9.5 3a2.5 2.5 0 005 0M12 10v10.5"/>`,
+    gloves:   `<path ${F} d="M6 11.5V8a1.4 1.4 0 012.8 0V6a1.4 1.4 0 012.8 0v-.500a1.4 1.4 0 012.8 0V7a1.4 1.4 0 012.8 0v7.5L16 21H9l-3-5z"/><path d="M8.5 18.5h7"/>`,
+    pants:    `<path ${F} d="M7 3h10l1.5 18h-5L12 10l-1.5 11h-5z"/><path d="M7 6.5h10"/>`,
+    boots:    `<path ${F} d="M8 3h6v8l5.5 3.2a1.5 1.5 0 01.5 1.3V19a1 1 0 01-1 1H6a1 1 0 01-1-1v-2h3z"/><path d="M5 17.5h15M8 7h6"/>`,
+    necklace: `<path d="M4 5c0 8 3.5 11 8 11s8-3 8-11"/><path ${F} d="M12 14.5l2.8 3L12 21.5l-2.8-4z"/>`,
+    earring:  `<circle cx="12" cy="5" r="2" ${F}/><path d="M12 7v5"/><path ${F} d="M12 12l3.5 4.5L12 21l-3.5-4.5z"/>`,
+    bracelet: `<ellipse cx="12" cy="13.5" rx="8.5" ry="5.5" ${F}/><ellipse cx="12" cy="13.5" rx="5.5" ry="3"/><path ${F} d="M12 4.5l2 2L12 9 10 6.5z"/>`,
+    ring:     `<circle cx="12" cy="15" r="5.5" ${F}/><circle cx="12" cy="15" r="3"/><path ${F} d="M9 7.5L10.5 4h3L15 7.5 12 10z"/>`,
+    belt:     `<rect x="2.5" y="8.5" width="19" height="7" rx="1.5" ${F}/><rect x="9.5" y="7" width="5" height="10" rx="1.2" ${F}/><path d="M5 12h2M17 12h2"/>`,
   };
   const slotIco = (slot) => ico(SLOT_ICON[slot] || SLOT_ICON.helmet);
   const LOCK = ico('<path d="M5 11h14v10H5z"/><path d="M8 11V7a4 4 0 018 0v4"/>');
