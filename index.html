@@ -150,7 +150,9 @@
 
     /* Последний рейд */
     .t-last { display: flex; flex-direction: column; }
-    .last-name { font-family: var(--font-head); font-weight: 700; font-size: 1.6rem; line-height: 1.15; }
+    .last-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+    .last-tag { display: flex; align-items: center; gap: 0.5rem; flex: none; margin: 0.35rem 0 0; white-space: nowrap; }
+    .last-name { flex: 1; min-width: 0; font-family: var(--font-head); font-weight: 700; font-size: 1.6rem; line-height: 1.15; }
     .last-meta { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; margin-top: 0.7rem; font-size: 0.8rem; color: var(--text-muted); }
     .last-meta .is-open { color: var(--success); font-weight: 600; }
     .last-body { margin-top: 1.2rem; padding-top: 0.6rem; border-top: 1px solid var(--glass-line); max-height: 560px; overflow-y: auto; }
@@ -260,8 +262,9 @@
         </div>
         <div class="orbit-ring" style="border:0">
           <div class="sat" style="--a:-90deg"><div class="sat-spin"><div class="sat-in"><b id="sat-items">—</b><span>дропов</span></div></div></div>
-          <div class="sat" style="--a:30deg"><div class="sat-spin"><div class="sat-in"><b id="sat-rollers">—</b><span>участников</span></div></div></div>
-          <div class="sat" style="--a:150deg"><div class="sat-spin"><div class="sat-in"><b id="sat-raids">—</b><span>рейдов</span></div></div></div>
+          <div class="sat" style="--a:0deg"><div class="sat-spin"><div class="sat-in"><b id="sat-rollers">—</b><span>участников</span></div></div></div>
+          <div class="sat" style="--a:90deg"><div class="sat-spin"><div class="sat-in"><b id="sat-raids">—</b><span>рейдов</span></div></div></div>
+          <div class="sat" style="--a:180deg"><div class="sat-spin"><div class="sat-in"><b>1</b><span>Гена</span></div></div></div>
         </div>
       </div>
     </section>
@@ -309,8 +312,10 @@
       </article>
 
       <article class="tile card t-last reveal" style="--d:.1s">
-        <div class="tile-hint" style="display:flex;align-items:center;gap:.5rem;margin:0 0 .6rem"><span class="live-dot off" id="last-dot"></span>Последний рейд</div>
+        <div class="last-head">
         <div class="last-name" id="last-name"><span class="skel" style="width:60%;height:28px"></span></div>
+        <div class="tile-hint last-tag"><span class="live-dot off" id="last-dot"></span>Последний рейд</div>
+        </div>
         <div class="last-meta" id="last-meta"></div>
         <div class="last-body" id="last-body">
           <div class="loot-row"><div class="loot-img"></div><div class="loot-info"><span class="skel" style="width:120px;height:13px"></span></div></div>
