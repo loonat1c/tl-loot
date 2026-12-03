@@ -4,7 +4,6 @@
 
 import { initAuth, authReady, currentUser, currentRole, logout, canWrite, isModerator, isAdmin } from "./auth.js";
 import { initFx, initNavIndicator } from "./fx.js";
-import { showGate, hideGate } from "./gate.js";
 
 const THEME_KEY = "tl_theme_v2";   // новый ключ: у всех по умолчанию бело-синяя тема
 const NAV_KEY   = "tl_nav3:";      // кэш разметки навбара (его читает boot.js)
@@ -12,7 +11,7 @@ const NAV_KEY   = "tl_nav3:";      // кэш разметки навбара (е
 let navbarInitialized = false;
 let currentTheme = "light";
 
-// Возвращает true, если страницу можно показывать (админ или страница входа)
+// Всегда возвращает true (оставлено для совместимости со страницами, которые ждут результат)
 export async function initNavbar() {
   if (navbarInitialized) return true;
   navbarInitialized = true;
@@ -23,16 +22,8 @@ export async function initNavbar() {
   await initAuth();
   await authReady;
 
-  // ── Закрытый режим: контент только для администратора ──
-  const onLogin = /\/login\.html$/.test(location.pathname);
+  // Подсказка админских кнопок: страницы рисуют их сразу, не дожидаясь проверки роли
   try { localStorage.setItem("tl_admin_hint", isAdmin() ? "1" : "0"); } catch {}
-  if (!onLogin && !isAdmin()) {
-    Object.keys(localStorage).filter(k => k.startsWith(NAV_KEY)).forEach(k => localStorage.removeItem(k));
-    document.documentElement.classList.add("gate-lock");
-    await showGate(currentUser);
-    return false;
-  }
-  hideGate();
 
   const nav = document.getElementById("main-nav");
   if (!nav) return true;
