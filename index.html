@@ -327,10 +327,11 @@
         <div class="tile-head">
           <div>
             <div class="tile-title">Список везунчиков</div>
-            <div class="tile-hint">Кто забрал больше всего предметов</div>
+            <div class="tile-hint" id="board-hint">Кто забрал больше всего предметов</div>
           </div>
+          <div class="seg" id="seg-board"><button class="on" data-b="t3">Т3</button><button data-b="all">За всё время</button></div>
         </div>
-        <div class="lucky"><div class="board" id="board-items"><span class="skel" style="width:100%;height:34px"></span></div></div>
+        <div class="lucky"><div class="board" id="board-items"></div></div>
       </article>
 
       <a class="tile card t-nav reveal" href="pages/raids.html" style="--d:.0s"><span class="ic"><svg viewBox="0 0 24 24"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M14.5 6.5L18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="M7 17l-3 3"/><path d="M3 19l2 2"/></svg></span><span>Рейды<small>Лут-логи и ролы</small></span></a>
@@ -457,13 +458,28 @@
         }).join('') : `<div class="empty">${l.v2 && open ? 'Лут ещё не распределён' : 'Лут-лог пуст'}</div>`;
       }
 
-      lucky('board-items', d.topItems, (p) => `${p.count} ${plural(p.count, 'предмет', 'предмета', 'предметов')}`, 'count');
+      boards = { t3: d.topT3 || [], all: d.topItems || [] };
+      board();
     }
 
+    // Список везунчиков: «Т3» — только рейды новой системы (version: 2), «За всё время» — все победы
+    const BOARD_HINT = { t3: 'Новая система: кто забрал больше всего предметов', all: 'Кто забрал больше всего предметов за всё время' };
+    let boards = { t3: [], all: [] }, boardTab = 't3';
+    function board() {
+      $('board-hint').textContent = BOARD_HINT[boardTab];
+      lucky('board-items', boards[boardTab], (p) => `${p.count} ${plural(p.count, 'предмет', 'предмета', 'предметов')}`, 'count', boardTab === 't3' ? 'В новой системе лут ещё не распределялся' : 'Лут ещё не распределялся');
+    }
+    $('seg-board').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      boardTab = b.dataset.b;
+      $('seg-board').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      board();
+    });
+
     const CROWN = `<svg class="crown" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 18.5L1.2 7.4l5.6 4.6L12 4l5.2 8 5.6-4.6-1.3 11.1z"/><rect x="2.5" y="20" width="19" height="2.2" rx="1"/></svg>`;
-    function lucky(id, list, valueHtml, key) {
+    function lucky(id, list, valueHtml, key, emptyText) {
       const box = $(id);
-      if (!list?.length) { box.innerHTML = `<div class="empty">Лут ещё не распределялся</div>`; return; }
+      if (!list?.length) { box.innerHTML = `<div class="empty">${emptyText}</div>`; return; }
       const max = Math.max(...list.map(p => p[key]), 1);
       box.innerHTML = list.map((p, i) => `
         <div class="brow${i === 0 ? ' first' : ''}" style="--i:${i}">
@@ -477,7 +493,7 @@
     }
 
     // ── Кэш: повторный заход не ходит в сеть, пока данным меньше 5 минут ──
-    const KEY = 'tl_home_v5', IMG_KEY = 'tl_home_img_v5', FRESH_MS = 5 * 60 * 1000;
+    const KEY = 'tl_home_v6', IMG_KEY = 'tl_home_img_v6', FRESH_MS = 5 * 60 * 1000;
     const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
@@ -512,10 +528,13 @@
       });
 
       // баланс по игрокам
-      const by = {};
-      loot.forEach(d => { const k = d.player_id || d.player_nickname; if (!k) return; const r = (by[k] ||= { name: d.player_nickname || '—', lucent: 0, count: 0 }); r.lucent += lv(d); r.count++; });
-      const all = Object.values(by);
-      const topItems  = [...all].sort((a, b) => b.count - a.count || b.lucent - a.lucent).slice(0, 5);
+      const top = (rows) => {
+        const by = {};
+        rows.forEach(d => { const k = d.player_id || d.player_nickname; if (!k) return; const r = (by[k] ||= { name: d.player_nickname || '—', lucent: 0, count: 0 }); r.lucent += lv(d); r.count++; });
+        return Object.values(by).sort((a, b) => b.count - a.count || b.lucent - a.lucent).slice(0, 5);
+      };
+      const v2Ids = new Set(raids.filter(r => r.version === 2).map(r => r.id));
+      const topItems = top(loot), topT3 = top(loot.filter(d => v2Ids.has(d.raid_id)));
 
       let last = null; const images = {};
       const l = raids[0];
@@ -542,7 +561,7 @@
           if (!last.loot[i].slot && byId[r.itemId]?.slot) last.loot[i].slot = byId[r.itemId].slot;
         });
       }
-      return { data: { stats, series, topItems, last, t: Date.now() }, images };
+      return { data: { stats, series, topItems, topT3, last, t: Date.now() }, images };
     }
 
     // кэш рисуем сразу только если раньше этот браузер был админским (убирает мигание)
