@@ -102,8 +102,10 @@
     .ch-top, .notes, .hist { position: relative; z-index: 2; }
     /* Фото персонажа лежит под слотами и выходит за их границы — слоты перекрывают его */
     .sil { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-    .sil::before { content: ''; position: absolute; left: 15%; top: 5%; width: 70%; height: 90%; background: radial-gradient(closest-side, rgba(var(--accent-rgb), 0.22), transparent); }
-    .sil img { position: absolute; left: 50%; top: 50%; translate: -50% -50%; height: 114%; width: auto; max-width: none; object-fit: contain; filter: drop-shadow(0 22px 26px rgba(0, 0, 0, 0.3)); animation: float 7s ease-in-out infinite; }
+    .sil::before { content: ''; position: absolute; left: -5%; top: -8%; width: 110%; height: 116%; background: radial-gradient(closest-side, rgba(168, 85, 247, 0.5), rgba(124, 58, 237, 0.22) 55%, transparent); animation: aura 5s ease-in-out infinite; }
+    [data-theme="tl"] .sil::before { background: radial-gradient(closest-side, rgba(168, 85, 247, 0.6), rgba(124, 58, 237, 0.28) 55%, transparent); }
+    @keyframes aura { 50% { opacity: 0.65; transform: scale(1.06); } }
+    .sil img { position: absolute; left: 50%; top: 50%; translate: -50% -50%; height: 114%; width: auto; max-width: none; object-fit: contain; filter: drop-shadow(0 0 18px rgba(168, 85, 247, 0.75)) drop-shadow(0 0 46px rgba(139, 92, 246, 0.5)) drop-shadow(0 22px 26px rgba(0, 0, 0, 0.3)); animation: float 7s ease-in-out infinite; }
 
     /* ── Слот ── */
     .sl {
@@ -193,7 +195,7 @@
       .hero { flex-wrap: wrap; padding: 1.2rem; } .ch { padding: 1rem; } .sl { padding-right: 0.5rem; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .hero::before, .hero::after, .sil img, .cta .sp, .q-epic_iii .sp::before, .st.pending::before { animation: none; }
+      .hero::before, .hero::after, .sil::before, .sil img, .cta .sp, .q-epic_iii .sp::before, .st.pending::before { animation: none; }
       .sl, .hr, .ch, .hero, .cta, .dt > * { animation: none; } .ring { transition: none; }
     }
   </style>
