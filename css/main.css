@@ -1043,7 +1043,3 @@ html[data-theme="light"] .ts-knob { transform: translateX(30px); }
 .nav-center { justify-content: stretch; }
 .nav-links { width: 100%; }
 }
-
-/* Закрытый режим: пока доступ не подтверждён (или нет прав) — прячем всё, кроме заглушки */
-html.gate-lock { overflow: hidden; }
-html.gate-lock body > :not(#gate-root):not(script):not(style):not(link) { display: none !important; }
