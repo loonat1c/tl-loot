@@ -2,7 +2,7 @@
 // raids.js — рейды v2: сессия, предметы, заявки, ролл, итоги
 //
 // raids/{id}                 — сессия: date, notes, phase, drops[], participant_ids[]
-// raids/{id}/bids/{charId}   — заявка игрока: priorities[], hidden[], ready
+// raids/{id}/bids/{charId}   — заявка игрока: priorities[], hidden[], attic[] (до 2, запасные), ready
 // raids/{id}/result/final    — зафиксированный результат ролла (пишется один раз)
 //
 // phase: registration → locked → done
@@ -105,6 +105,7 @@ async function resetBids(raidId, { added = false, removedId = null }) {
       const had = (b.priorities || []).includes(removedId);
       if (had) patch.priorities = b.priorities.filter((x) => x !== removedId);
       if ((b.hidden || []).includes(removedId)) patch.hidden = b.hidden.filter((x) => x !== removedId);
+      if ((b.attic || []).includes(removedId)) patch.attic = b.attic.filter((x) => x !== removedId);
       if (had && b.ready) { patch.ready = false; patch.notice = "removed"; reset++; }
     } else if (added && b.ready) { patch.ready = false; patch.notice = "added"; reset++; }
     if (Object.keys(patch).length) batch.update(d.ref, patch);
@@ -114,9 +115,10 @@ async function resetBids(raidId, { added = false, removedId = null }) {
 }
 
 // ── Заявки ───────────────────────────────────────────
-export function saveBid(raidId, charId, { priorities, hidden, ready }, { byAdmin = false } = {}) {
+// attic пишем, только если им пользуются: пока в правилах Firestore нет этого поля, обычные заявки не ломаются
+export function saveBid(raidId, charId, { priorities, hidden, attic, ready }, { byAdmin = false } = {}) {
   return setDoc(doc(bidsCol(raidId), charId), {
-    priorities, hidden, ready: !!ready,
+    priorities, hidden, ...(attic ? { attic } : {}), ready: !!ready,
     by_admin: byAdmin,
     notice: null,
     updated_at: serverTimestamp(),
