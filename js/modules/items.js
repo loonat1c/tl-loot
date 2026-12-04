@@ -23,6 +23,13 @@ export function getItems() {
   }, CACHE_OPTS);
 }
 
+/** Все боссы предмета. Источник правды — boss_ids; boss_id (первый) и boss_name (имена через запятую) держим для совместимости */
+export const itemBossIds = (it) => (it?.boss_ids?.length ? it.boss_ids : it?.boss_id ? [it.boss_id] : []);
+export function bossFields(ids, nameOf) {
+  const list = [...new Set(ids)].filter(Boolean);
+  return { boss_ids: list, boss_id: list[0] || null, boss_name: list.map(nameOf).filter(Boolean).join(", ") };
+}
+
 export async function getItem(id) {
   const snap = await getDoc(doc(db, "items", id));
   return snap.exists() ? { id: snap.id, ...snap.data() } : null;
@@ -35,6 +42,7 @@ export async function addItem({
   description, 
   image,
   boss_id,
+  boss_ids,
   boss_name,
   weapon_type = null,
   level = null,
@@ -52,6 +60,7 @@ export async function addItem({
     description: description || "",
     image:       image || null,
     boss_id:     boss_id || null,
+    boss_ids:    boss_ids?.length ? boss_ids : (boss_id ? [boss_id] : []),
     boss_name:   boss_name || "",
     weapon_type: weapon_type || null,
     level:       level || null,
