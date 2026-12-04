@@ -5,13 +5,18 @@
 // ====================================================
 
 import { SLOTS, SLOT_GROUPS, QUALITY, WEAPONS, slotCategory } from "../constants.js";
-import { addItem, updateItem } from "./items.js";
+import { addItem, updateItem, itemBossIds, bossFields } from "./items.js";
 import { compressImage, pickFile } from "./images.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const X = `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
 
 const CSS = `
+.ie .bs-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.45rem}.ie .bs-chips:empty{display:none}
+.ie .bs-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .35rem .2rem .7rem;border-radius:999px;font-size:.85rem;font-weight:600;color:var(--accent-soft);background:var(--accent-glow);border:1px solid rgba(var(--accent-rgb),.4)}
+.ie .bs-chip button{display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:50%;cursor:pointer;color:inherit;background:transparent}
+.ie .bs-chip button:hover{background:rgba(var(--accent-rgb),.25)}.ie .bs-chip svg{width:12px;height:12px}
+
 .ie .modal { max-width: 700px; max-height: 90vh; overflow-y: auto; }
 .ie .form-section { margin-bottom: 1.4rem; padding-bottom: 1.4rem; border-bottom: 1px solid var(--border-soft); }
 .ie .form-section:last-of-type { border: 0; margin-bottom: 0; padding-bottom: 0; }
@@ -69,7 +74,7 @@ const HTML = `
       <div class="form-group"><label>Уровень предмета</label><input type="number" data-f="level" placeholder="12" min="1" max="99" /></div>
     </div>
     <div class="form-row">
-      <div class="form-group"><label>Босс *</label><select data-f="boss"><option value="">Выберите босса</option></select></div>
+      <div class="form-group"><label>Боссы * <small>(можно несколько)</small></label><div class="bs-chips" data-g="boss-chips"></div><select data-f="boss"><option value="">Добавить босса…</option></select></div>
       <div class="form-group" data-g="weapon-type"><label>Тип оружия</label><select data-f="weapon_type"><option value="">Не выбрано</option>${WEAPONS.map((w) => `<option value="${w.id}">${w.label}</option>`).join("")}</select></div>
     </div>
     <div class="form-row" data-g="damage">
@@ -114,7 +119,7 @@ const HTML = `
   <div class="actions"><button class="btn btn-primary" data-act="save">Сохранить</button><button class="btn btn-ghost" data-act="close">Отмена</button></div>
 </div>`;
 
-let root = null, opts = null, imgData = null, effectImg = null, editId = "";
+let root = null, opts = null, imgData = null, effectImg = null, editId = "", bossSel = [];
 const q = (s) => root.querySelector(s);
 const f = (n) => q(`[data-f="${n}"]`);
 const g = (n) => q(`[data-g="${n}"]`);
@@ -139,6 +144,8 @@ function ensure() {
     else if (e.target.closest(".frow-x")) e.target.closest(".frow").remove();
   });
   f("slot").addEventListener("change", (e) => applySlot(e.target.value));
+  f("boss").addEventListener("change", (e) => { if (e.target.value) bossSel.push(e.target.value); paintBosses(); });
+  g("boss-chips").addEventListener("click", (e) => { const b = e.target.closest("[data-rm]"); if (!b) return; bossSel = bossSel.filter((id) => id !== b.dataset.rm); paintBosses(); });
   f("set_on").addEventListener("change", (e) => g("set-fields").classList.toggle("on", e.target.checked));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !root.classList.contains("hidden")) close(); });
 }
@@ -186,8 +193,15 @@ function applySlot(slot) {
   if (cat === "weapon" || !cat) { f("set_on").checked = false; g("set-fields").classList.remove("on"); }
 }
 
+// Выбранные боссы — чипсы с крестиком; в списке остаются только ещё не выбранные
+function paintBosses() {
+  const name = (id) => opts.bosses.find((b) => b.id === id)?.name || "—";
+  g("boss-chips").innerHTML = bossSel.map((id) => `<span class="bs-chip">${esc(name(id))}<button type="button" data-rm="${esc(id)}" aria-label="Убрать">${X}</button></span>`).join("");
+  f("boss").innerHTML = `<option value="">${bossSel.length ? "Добавить ещё босса…" : "Выберите босса"}</option>` + opts.bosses.filter((b) => !bossSel.includes(b.id)).map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("");
+}
+
 function reset() {
-  imgData = effectImg = null; editId = "";
+  imgData = effectImg = null; editId = ""; bossSel = [];
   root.querySelectorAll("[data-f]").forEach((el) => { if (el.type === "checkbox") el.checked = false; else el.value = ""; });
   f("quality").value = "epic";
   g("set-fields").classList.remove("on");
@@ -201,10 +215,10 @@ function close() { root.classList.add("hidden"); root.classList.remove("open"); 
 function error(msg) { const e = q("[data-err]"); e.textContent = msg; e.style.display = "block"; }
 
 async function save() {
-  const name = f("name").value.trim(), slot = f("slot").value, bossId = f("boss").value;
+  const name = f("name").value.trim(), slot = f("slot").value;
   if (!name) return error("Введите название");
   if (!slot) return error("Выберите слот");
-  if (!bossId) return error("Выберите босса");
+  if (!bossSel.length) return error("Выберите хотя бы одного босса");
 
   const cat = slotCategory(slot);
   const effect = {};
@@ -223,8 +237,7 @@ async function save() {
     level: f("level").value.trim(),
     damage_min: f("damage_min").value.trim() || null,
     damage_max: cat === "jewelry" ? null : (f("damage_max").value.trim() || null),
-    boss_id: bossId,
-    boss_name: opts.bosses.find((b) => b.id === bossId)?.name || "",
+    ...bossFields(bossSel, (id) => opts.bosses.find((b) => b.id === id)?.name),
     description: f("description").value.trim(),
     stats: readRows("stats", "pair"),
     effect: cat === "weapon" ? effect : {},
@@ -250,14 +263,13 @@ export function openItemEditor(o) {
   ensure();
   opts = o;
   reset();
-  f("boss").innerHTML = `<option value="">Выберите босса</option>` + o.bosses.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("");
 
   const item = o.item;
   q("#ie-title").textContent = item ? "Редактировать предмет" : "Добавить предмет";
   if (item) {
     editId = item.id;
     f("slot").value = item.slot || ""; applySlot(item.slot || "");
-    f("name").value = item.name || ""; f("boss").value = item.boss_id || "";
+    f("name").value = item.name || ""; bossSel = itemBossIds(item).filter((id) => o.bosses.some((b) => b.id === id));
     f("description").value = item.description || ""; f("quality").value = item.quality || "epic";
     f("level").value = item.level || ""; f("damage_min").value = item.damage_min || ""; f("damage_max").value = item.damage_max || "";
     f("weapon_type").value = item.weapon_type || "";
@@ -271,4 +283,5 @@ export function openItemEditor(o) {
   }
   root.classList.remove("hidden");
   requestAnimationFrame(() => root.classList.add("open"));
+  paintBosses();
 }
