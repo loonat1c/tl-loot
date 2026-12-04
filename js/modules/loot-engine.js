@@ -8,10 +8,13 @@
 //   4. игрок берёт первый доступный предмет из своих приоритетов,
 //      остальные его заявки аннулируются;
 //   5. слот блокируется: 2 оружия, 2 кольца, по 1 предмету остальных;
-//   6. один и тот же предмет нельзя получить дважды.
+//   6. один и тот же предмет нельзя получить дважды;
+//   7. «чердак» — второй проход по тем же местам (см. distributeAttic).
 // ====================================================
 
 const SLOT_CAP = { weapon: 2, ring: 2 };
+
+export const ATTIC_MAX = 2;   // предметов на чердаке у одного игрока
 
 export const capOf = (slot) => SLOT_CAP[slot] || 1;
 
@@ -99,6 +102,39 @@ export function distribute({ order, drops, bids, wonByPlayer }) {
       assignments.push({ drop_id: dropId, player_id: p.id, key: freeKey(won, drop.item_slot) });
     }
     players.push({ id: p.id, won_drop_id: got?.id || null, trace });
+  }
+  return { players, assignments };
+}
+
+// Чердак: запасные предметы («не нужны, но можно взять, если никто не хочет»).
+//  • второй проход по тем же местам, без нового ролла, только по предметам, оставшимся после основного распределения;
+//  • участвует только тот, кто положил на чердак хотя бы один предмет И ничего не получил в основном распределении
+//    (один предмет на человека за рейд);
+//  • порядок на чердаке — приоритетный: берётся первый доступный предмет;
+//  • блокировки слотов и «предмет уже получен» здесь НЕ действуют, слоты чердак не занимает.
+// mainPlayers — dist.players из distribute(); attic — { playerId: [dropId, ...] }
+export function distributeAttic({ order, drops, mainPlayers, attic }) {
+  const dropIds = new Set(drops.map((d) => d.id));
+  const winners = new Set(mainPlayers.filter((p) => p.won_drop_id).map((p) => p.id));
+  const takenBy = new Map(mainPlayers.filter((p) => p.won_drop_id).map((p) => [p.won_drop_id, p.id]));
+  const players = [];
+  const assignments = [];
+
+  for (const p of order) {
+    const ids = (attic[p.id] || []).filter((id) => dropIds.has(id)).slice(0, ATTIC_MAX);
+    if (!ids.length) continue;                       // не клал на чердак — в розыгрыше чердака не участвует
+    const trace = [];
+    let got = null;
+    for (const dropId of ids) {
+      if (winners.has(p.id)) { trace.push({ drop_id: dropId, outcome: 'main_won' }); continue; }
+      if (got) { trace.push({ drop_id: dropId, outcome: 'annulled' }); continue; }
+      if (takenBy.has(dropId)) { trace.push({ drop_id: dropId, outcome: 'taken', by: takenBy.get(dropId) }); continue; }
+      takenBy.set(dropId, p.id);
+      got = dropId;
+      trace.push({ drop_id: dropId, outcome: 'won' });
+      assignments.push({ drop_id: dropId, player_id: p.id });
+    }
+    players.push({ id: p.id, items: ids, won_drop_id: got, trace });
   }
   return { players, assignments };
 }
