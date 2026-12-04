@@ -374,7 +374,7 @@
   import { initNavbar } from "../js/modules/navbar.js";
   import { canWrite } from "../js/modules/auth.js";
   import { getBosses, addBoss, updateBoss, deleteBoss } from "../js/modules/bosses.js";
-  import { getItems, updateItem } from "../js/modules/items.js";
+  import { getItems, updateItem, itemBossIds, bossFields } from "../js/modules/items.js";
   import { BOSS_CLASSES, ERAS, SLOTS, QUALITY, damageLabel as dmgLabel } from "../js/constants.js";
 
   // ── Утилиты ──
@@ -410,7 +410,7 @@
     S.byBoss = new Map();
     for (const it of S.items || []) {
       S.itemById.set(it.id, it);
-      if (it.boss_id) (S.byBoss.get(it.boss_id) || S.byBoss.set(it.boss_id, []).get(it.boss_id)).push(it);
+      for (const id of itemBossIds(it)) (S.byBoss.get(id) || S.byBoss.set(id, []).get(id)).push(it);
     }
     S.byBoss.forEach((list) => list.sort((a, b) => (ORDER[a.slot] ?? 99) - (ORDER[b.slot] ?? 99) || (a.name || "").localeCompare(b.name || "", "ru")));
   }
@@ -706,7 +706,7 @@
       <label class="pick" data-n="${esc((it.name || "").toLowerCase())}">
         <input type="checkbox" value="${esc(it.id)}" />
         ${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy" decoding="async" />` : `<span class="pick-ph"></span>`}
-        <span class="pick-t"><b>${esc(it.name)}</b><small>${esc(SLOT[it.slot] || it.slot || "")}</small><small class="elsewhere">Сейчас у босса: ${esc(it.boss_name || "другого")}</small></span>
+        <span class="pick-t"><b>${esc(it.name)}</b><small>${esc(SLOT[it.slot] || it.slot || "")}</small><small class="elsewhere">Также у: ${esc(it.boss_name || "другого босса")}</small></span>
         <span class="pick-mark">${CHECK}</span>
       </label>`).join("");
     pickerRows = [...$("picker").children].map((row, i) => ({ row, chk: row.firstElementChild, it: items[i] }));
@@ -723,8 +723,9 @@
     $("item-filter").value = "";
     $("m-err").hidden = true;
     pickerRows.forEach(({ row, chk, it }) => {
-      chk.checked = !!b && it.boss_id === b.id;
-      row.classList.toggle("other", !!it.boss_id && it.boss_id !== b?.id);
+      const ids = itemBossIds(it);
+      chk.checked = !!b && ids.includes(b.id);
+      row.classList.toggle("other", ids.length > 0 && !ids.includes(b?.id));
       row.hidden = false;
     });
     modal.classList.add("open");
@@ -755,9 +756,12 @@
       const want = new Set(pickerRows.filter((r) => r.chk.checked).map((r) => r.it.id));
       const ops = [];
       for (const it of S.items || []) {
-        const mine = it.boss_id === bossId;
-        if (want.has(it.id) && (!mine || it.boss_name !== name)) ops.push(updateItem(it.id, { boss_id: bossId, boss_name: name }));
-        else if (!want.has(it.id) && mine) ops.push(updateItem(it.id, { boss_id: null, boss_name: "" }));
+        // Предмет может выпадать с нескольких боссов: добавляем/убираем только этого босса, остальных не трогаем
+        const ids = itemBossIds(it), mine = ids.includes(bossId);
+        const next = want.has(it.id) ? (mine ? ids : [...ids, bossId]) : ids.filter((x) => x !== bossId);
+        if (!want.has(it.id) && !mine) continue;
+        const fields = bossFields(next, (x) => (x === bossId ? name : S.bossById.get(x)?.name));
+        if (fields.boss_name !== it.boss_name || next.length !== ids.length || !it.boss_ids) ops.push(updateItem(it.id, fields));
       }
       await Promise.all(ops);
 
