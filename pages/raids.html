@@ -143,7 +143,16 @@
     /* ── Редактор заявки ── */
     .ed { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
     .ed > section { padding: 1.3rem; }
-    .prio { position: sticky; top: 96px; }
+    .prio { position: sticky; top: 96px; max-height: calc(100vh - 112px); overflow-y: auto; scrollbar-width: thin; }
+    .attic { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px dashed var(--glass-line); }
+    .attic .col-h h3 { display: flex; align-items: center; gap: 0.45rem; }
+    .attic .col-h .ic { width: 18px; height: 18px; color: var(--accent-soft); }
+    .attic .stack { margin-top: 0.7rem; }
+    .attic-hint { display: block; margin-top: 0.7rem; font-size: 0.78rem; line-height: 1.35; }
+    .atag { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.5rem; padding: 0.1rem 0.5rem; border-radius: 999px; font-style: normal; font-size: 0.7rem; font-weight: 700; color: var(--accent-soft); background: var(--accent-glow); }
+    .atag .ic { width: 12px; height: 12px; }
+    .trace .sep { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.5rem; font-weight: 700; color: var(--text-muted); grid-column: 1 / -1; }
+    .trace .sep .ic { width: 14px; height: 14px; }
     .col-h { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.9rem; }
     .col-h h3 { font-size: 1.05rem; }
     .col-h small { color: var(--text-muted); }
@@ -300,7 +309,7 @@
     @media (max-width: 900px) { .rv-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); overflow-y: auto; } .rv-items { max-height: none; overflow: visible; } .rv-top { padding-right: 7rem; } .rv-stage { min-height: 210px; } }
 
     /* ── Адаптив ── */
-    @media (max-width: 900px) { .ed { grid-template-columns: 1fr; } .prio { position: static; } .hero { padding: 1.4rem 1.2rem; } .acts { justify-content: flex-start; } }
+    @media (max-width: 900px) { .ed { grid-template-columns: 1fr; } .prio { position: static; max-height: none; overflow: visible; } .hero { padding: 1.4rem 1.2rem; } .acts { justify-content: flex-start; } }
     @media (max-width: 640px) {
       .step span { display: none; } .grid { grid-template-columns: 1fr; }
       .rrow summary { grid-template-columns: 30px minmax(0, 1fr) auto; } .rrow summary .rget { grid-column: 2 / -1; }
@@ -352,7 +361,7 @@
     saveBid, closeRegistration, commitRoll, revertRoll, setArchived, softDeleteRaid, restoreRaid, hardDeleteRaid,
     raidRef, bidsCol, resultRef,
   } from "../js/modules/raids.js";
-  import { rollOrder, distribute, isSlotLocked, ownsItem } from "../js/modules/loot-engine.js";
+  import { rollOrder, distribute, distributeAttic, ATTIC_MAX, isSlotLocked, ownsItem } from "../js/modules/loot-engine.js";
   import { getBosses } from "../js/modules/bosses.js";
   import { getItems, itemBossIds } from "../js/modules/items.js";
   import { SLOTS } from "../js/constants.js";
@@ -378,7 +387,7 @@
     lock: "M5 11h14v10H5zM8 11V7a4 4 0 018 0v4", check: "M20 6L9 17l-5-5",
     dice: "M7 3h10a4 4 0 014 4v10a4 4 0 01-4 4H7a4 4 0 01-4-4V7a4 4 0 014-4z", gem: "M6 3h12l4 6-10 13L2 9zM2 9h20M12 22L8 9l4-6 4 6",
     users: "M17 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M10 11a4 4 0 100-8 4 4 0 000 8zM21 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8",
-    archive: "M3 4h18v4H3zM5 8v12h14V8M10 12h4", undo: "M3 7v6h6M3.5 13A9 9 0 1112 21",
+    archive: "M3 4h18v4H3zM5 8v12h14V8M10 12h4", attic: "M3 11l9-8 9 8M5 10v10h14V10M10 20v-5h4v5", undo: "M3 7v6h6M3.5 13A9 9 0 1112 21",
     trash: "M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14", search: "M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3",
     trophy: "M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3",
     grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01", pencil: "M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z",
@@ -451,7 +460,7 @@
   function draft(cid) {
     if (!S.drafts[cid]) {
       const b = S.bids[cid] || {};
-      S.drafts[cid] = { priorities: [...(b.priorities || [])], hidden: [...(b.hidden || [])], ready: !!b.ready, dirty: false, timer: 0 };
+      S.drafts[cid] = { priorities: [...(b.priorities || [])], hidden: [...(b.hidden || [])], attic: [...(b.attic || [])], ready: !!b.ready, dirty: false, timer: 0 };
     }
     return S.drafts[cid];
   }
@@ -464,10 +473,10 @@
     if (!manage && was?.ready && data && !data.ready && data.notice) toast(NOTICE[data.notice], "error");
     const d = S.drafts[cid];
     const same = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
-    let changed = !!was?.ready !== !!data?.ready || (was?.priorities || []).length !== (data?.priorities || []).length || (was?.notice || null) !== (data?.notice || null);
+    let changed = !!was?.ready !== !!data?.ready || (was?.priorities || []).length !== (data?.priorities || []).length || (was?.attic || []).length !== (data?.attic || []).length || (was?.notice || null) !== (data?.notice || null);
     if (d && !d.dirty) {
-      if (!same(d.priorities, data?.priorities) || !same(d.hidden, data?.hidden) || d.ready !== !!data?.ready) changed = true;
-      d.priorities = [...(data?.priorities || [])]; d.hidden = [...(data?.hidden || [])]; d.ready = !!data?.ready;
+      if (!same(d.priorities, data?.priorities) || !same(d.hidden, data?.hidden) || !same(d.attic, data?.attic) || d.ready !== !!data?.ready) changed = true;
+      d.priorities = [...(data?.priorities || [])]; d.hidden = [...(data?.hidden || [])]; d.attic = [...(data?.attic || [])]; d.ready = !!data?.ready;
     }
     return changed || !was;
   }
@@ -478,7 +487,7 @@
     const ver = d.ver;
     try {
       S.saving = "saving"; paintSave();
-      await saveBid(S.raid.id, cid, { priorities: d.priorities, hidden: d.hidden, ready: d.ready }, { byAdmin: charById(cid)?.user_id !== currentUser.uid });
+      await saveBid(S.raid.id, cid, { priorities: d.priorities, hidden: d.hidden, attic: d.attic.length || S.bids[cid]?.attic ? d.attic : undefined, ready: d.ready }, { byAdmin: charById(cid)?.user_id !== currentUser.uid });
       if (d.ver === ver) d.dirty = false;
       S.saving = "saved"; paintSave();
     } catch (e) {
@@ -703,35 +712,44 @@
 
     const prio = d.priorities.map((id) => dm.get(id)).filter((x) => x && !why(x));
     const inP = new Set(prio.map((x) => x.id)), hid = new Set(d.hidden);
-    const rest = dropsOf().filter((x) => !inP.has(x.id));
+    const attic = d.attic.map((id) => dm.get(id)).filter(Boolean), inA = new Set(attic.map((x) => x.id)), atticFull = attic.length >= ATTIC_MAX;
+    const rest = dropsOf().filter((x) => !inP.has(x.id) && !inA.has(x.id));
     const lockedL = rest.filter(why), avail = rest.filter((x) => !why(x) && !hid.has(x.id)), hidL = rest.filter((x) => !why(x) && hid.has(x.id));
 
     const who = list.length > 1 || manage ? `<div class="who"><label for="who">${manage ? "Заявка участника" : "Персонаж"}</label><select id="who" data-sel="char">${list.map((c) => `<option value="${c.id}" ${c.id === ch.id ? "selected" : ""}>${esc(c.name)}${manage && S.bids[c.id]?.ready ? " ✓" : ""}</option>`).join("")}</select></div>` : "";
     const note = S.bids[ch.id]?.notice && !d.ready && ph === "registration" ? `<div class="banner">${ic("refresh")} ${esc(NOTICE[S.bids[ch.id].notice] || "")}</div>` : "";
     const banner = note + (proxy ? `<div class="banner">${ic("pencil")} Вы редактируете заявку игрока ${esc(ch.name)} от имени администратора</div>` : "");
 
-    const pool = avail.map((x, i) => itemCard(x, { i, acts: editable ? ib("add", "plus", "В заявку", "add") + ib("hide", "eyeoff", "Скрыть — не нужен") : "" })).join("");
-    const hiddenBlock = hidL.length ? `<details class="more"><summary>Скрытые · ${hidL.length}</summary><div class="stack">${hidL.map((x) => itemCard(x, { cls: "off", acts: editable ? ib("unhide", "eye", "Вернуть") : "" })).join("")}</div></details>` : "";
-    const lockedBlock = lockedL.length ? `<div class="more locked-box"><div class="locked-h">${ic("lock")} Недоступны для вас · ${lockedL.length}</div><div class="stack">${lockedL.map((x) => itemCard(x, { cls: "lockd", extra: `<span class="why">${ic("lock")} ${why(x)}</span>` })).join("")}</div></div>` : "";
+    const pool = avail.map((x, i) => itemCard(x, { i, acts: editable ? ib("add", "plus", "В заявку", "add") + ib("attic", "attic", atticFull ? "Чердак заполнен" : "На чердак — если никто не возьмёт", "", atticFull) + ib("hide", "eyeoff", "Скрыть — не нужен") : "" })).join("");
+    const hiddenBlock = hidL.length ? `<details class="more"><summary>Скрытые · ${hidL.length}</summary><div class="stack">${hidL.map((x) => itemCard(x, { cls: "off", acts: editable ? ib("unhide", "eye", "Вернуть") + ib("attic", "attic", "На чердак", "", atticFull) : "" })).join("")}</div></details>` : "";
+    const lockedBlock = lockedL.length ? `<div class="more locked-box"><div class="locked-h">${ic("lock")} Недоступны для приоритета · ${lockedL.length}</div><div class="stack">${lockedL.map((x) => itemCard(x, { cls: "lockd", extra: `<span class="why">${ic("lock")} ${why(x)}</span>`, acts: editable ? ib("attic", "attic", atticFull ? "Чердак заполнен" : "На чердак — слот не блокируется", "", atticFull) : "" })).join("")}</div></div>` : "";
 
     const prioRows = prio.map((x, i) => itemCard(x, {
       i, drag: editable, lead: `${editable ? `<span class="grip" aria-hidden="true">${ic("grip")}</span>` : ""}<span class="num">${i + 1}</span>`,
       acts: editable ? ib("up", "up", "Выше", "", i === 0) + ib("down", "down", "Ниже", "", i === prio.length - 1) + ib("rm", "x", "Убрать из заявки", "danger") : "",
     })).join("");
 
+    const atticRows = attic.map((x, i) => itemCard(x, {
+      i, lead: `<span class="num">${i + 1}</span>`, extra: why(x) ? `<span class="why">${ic("lock")} для приоритета недоступен</span>` : "",
+      acts: editable ? ib("aup", "up", "Выше", "", i === 0) + ib("adown", "down", "Ниже", "", i === attic.length - 1) + ib("arm", "x", "Убрать с чердака", "danger") : "",
+    })).join("");
+    const atticBlock = `<div class="attic"><div class="col-h"><h3>${ic("attic")} Чердак</h3><small>${attic.length} из ${ATTIC_MAX} · если предмет останется</small></div>
+        <div class="stack">${atticRows || `<div class="empty">${editable ? "Необязательно: до 2 запасных предметов — достанутся, если никто не разберёт. Слоты не блокируются." : "Чердак пуст"}</div>`}</div>
+        <small class="text-muted attic-hint">Один предмет за рейд: если выиграете по приоритету, чердак не учитывается. Порядок — по приоритету.</small></div>`;
+
     let bar = "";
     if (ph === "registration" && !r.archived) {
-      bar = `<div class="ready-bar glass ${d.ready ? "is-ready" : ""}"><div class="st"><b>${d.ready ? "Заявка зафиксирована" : "Заявка не подтверждена"}</b><small>${plural(prio.length, "предмет", "предмета", "предметов")} в заявке · <span id="savest">${saveText()}</span></small></div>
-        ${d.ready ? btn("unready", "undo", "Отменить готовность") : `<button class="btn btn-primary" data-a="ready" ${prio.length ? "" : "disabled"}>${ic("check")} Готово</button>`}</div>`;
+      bar = `<div class="ready-bar glass ${d.ready ? "is-ready" : ""}"><div class="st"><b>${d.ready ? "Заявка зафиксирована" : "Заявка не подтверждена"}</b><small>${plural(prio.length, "предмет", "предмета", "предметов")} в заявке${attic.length ? ` · на чердаке: ${attic.length}` : ""} · <span id="savest">${saveText()}</span></small></div>
+        ${d.ready ? btn("unready", "undo", "Отменить готовность") : `<button class="btn btn-primary" data-a="ready" ${prio.length || attic.length ? "" : "disabled"}>${ic("check")} Готово</button>`}</div>`;
     } else if (ph === "locked") {
-      bar = `<div class="ready-bar glass ${d.ready ? "is-ready" : ""}"><div class="st"><b>Регистрация закрыта</b><small>${d.ready ? "Заявка принята — ждём запуска ролла" : "Приоритеты не выставлены — вы исключены из распределения"}</small></div></div>`;
+      bar = `<div class="ready-bar glass ${d.ready ? "is-ready" : ""}"><div class="st"><b>Регистрация закрыта</b><small>${d.ready ? "Заявка принята — ждём запуска ролла" : "Приоритеты и чердак пусты — вы исключены из распределения"}</small></div></div>`;
     }
 
     return `${who}${banner}<div class="ed">
       <section class="tile"><div class="col-h"><h3>Предметы рейда</h3><small>${avail.length} доступно</small></div>
         <div class="stack">${pool || `<div class="empty">${dropsOf().length ? "Все предметы уже в заявке, скрыты или недоступны" : "Предметов пока нет"}</div>`}</div>${hiddenBlock}${lockedBlock}</section>
       <section class="tile prio"><div class="col-h"><h3>${proxy ? "Приоритеты: " + esc(ch.name) : "Мои приоритеты"}</h3><small>№1 — самый желанный</small></div>
-        <div class="stack" data-prio="${ch.id}">${prioRows || `<div class="empty">${editable ? "Добавьте предметы из списка слева" : "Заявка пуста"}</div>`}</div></section>
+        <div class="stack" data-prio="${ch.id}">${prioRows || `<div class="empty">${editable ? "Добавьте предметы из списка слева" : "Заявка пуста"}</div>`}</div>${atticBlock}</section>
     </div>${bar}`;
   }
 
@@ -747,7 +765,7 @@
     const rows = ps.map((c, i) => {
       let st = "";
       if (ph === "done") { const p = pl.get(c.id); st = p ? `<span class="pill ${p.won_drop_id ? "ok" : ""}">#${p.place} · ролл ${p.roll}</span>` : `<span class="pill">Не был готов</span>`; }
-      else if (manage) { const b = S.bids[c.id], n = (b?.priorities || []).length; st = b?.ready ? `<span class="pill ok">Готов · ${n}</span>` : n ? `<span class="pill wait">Не подтвердил · ${n}</span>` : `<span class="pill">Не начал</span>`; }
+      else if (manage) { const b = S.bids[c.id], n = (b?.priorities || []).length, a = (b?.attic || []).length, tag = n + (a ? ` + чердак ${a}` : ""); st = b?.ready ? `<span class="pill ok">Готов · ${tag}</span>` : n || a ? `<span class="pill wait">Не подтвердил · ${tag}</span>` : `<span class="pill">Не начал</span>`; }
       const act = manage && ph === "registration" && !r.archived ? ib("edit-bid", "pencil", "Открыть заявку").replace("<button", `<button data-id="${c.id}"`) : "";
       return `<div class="it ${myIds.has(c.id) ? "me" : ""}" style="--i:${i}"><div class="av">${esc((c.name || "?")[0].toUpperCase())}</div><div class="it-main"><div class="it-name" title="${esc(c.name)}">${esc(c.name)}${myIds.has(c.id) ? " · вы" : ""}</div>${st ? `<div class="it-sub">${st}</div>` : ""}</div>${act ? `<div class="acts">${act}</div>` : ""}</div>`;
     }).join("");
@@ -758,11 +776,12 @@
   function itemsHTML() {
     const r = S.raid, ds = r.phase === "done" && S.result ? S.result.drops : dropsOf();
     const R = S.result, won = new Map((R?.assignments || []).map((a) => [a.drop_id, a.player_id])), pl = new Map((R?.players || []).map((p) => [p.id, p]));
+    const aWon = new Map((R?.attic_assignments || []).map((a) => [a.drop_id, a.player_id]));
     const editable = manage && r.phase === "registration" && !r.archived;
     if (!ds.length) return `<div class="empty tile">${ic("dice")}<b>Предметов пока нет</b><span>${editable ? "Добавьте выпавшие предметы кнопкой «Предмет»." : "Администратор добавит выпавшие предметы."}</span></div>`;
     return `<div class="grid">${ds.map((x, i) => {
       let extra = "";
-      if (R) { const w = pl.get(won.get(x.id)); extra = w ? `<span class="win">${ic("trophy")} ${esc(w.name)}</span>` : `<span class="win none">не распределён</span>`; }
+      if (R) { const w = pl.get(won.get(x.id)), aw = !w && pl.get(aWon.get(x.id)); extra = w ? `<span class="win">${ic("trophy")} ${esc(w.name)}</span>` : aw ? `<span class="win">${ic("attic")} ${esc(aw.name)} · чердак</span>` : `<span class="win none">не распределён</span>`; }
       return itemCard(x, { i, extra, acts: editable ? ib("rm-drop", "trash", "Убрать предмет", "danger") : "" });
     }).join("")}</div>`;
   }
@@ -775,31 +794,37 @@
     const pl = new Map(R.players.map((p) => [p.id, p]));
     const won = new Map(R.assignments.map((a) => [a.drop_id, a.player_id]));
     const mine = new Set(myParticipants().map((c) => c.id));
-    const empty = R.players.filter((p) => !p.won_drop_id).length;
-    const OUT = { won: "Получил", owned: "Предмет уже получен ранее", locked: "Слот уже заблокирован", annulled: "Аннулирована — предмет уже получен" };
+    const A = new Map((R.attic || []).map((a) => [a.id, a])), aWon = new Map((R.attic_assignments || []).map((a) => [a.drop_id, a.player_id]));
+    const empty = R.players.filter((p) => !p.won_drop_id && !A.get(p.id)?.won_drop_id).length;
+    const OUT = { main_won: "Не участвует — предмет получен в основном распределении", won: "Получил", owned: "Предмет уже получен ранее", locked: "Слот уже заблокирован", annulled: "Аннулирована — предмет уже получен" };
 
     const rows = [...R.players].sort((a, b) => a.place - b.place).map((p, i) => {
-      const got = dm.get(p.won_drop_id);
+      const got = dm.get(p.won_drop_id), at = A.get(p.id), ag = dm.get(at?.won_drop_id);
       const tr = (p.trace || []).map((t, n) => {
         const x = dm.get(t.drop_id);
         const lbl = t.outcome === "taken" ? `Забрал(а) ${esc(pl.get(t.by)?.name || "другой игрок")}` : OUT[t.outcome] || "";
         return `<li><b>№${n + 1}</b><span>${esc(x?.item_name || "Предмет")}</span><span class="o ${t.outcome}">${lbl}</span></li>`;
       }).join("");
+      const atr = at ? `<li class="sep">${ic("attic")} Чердак</li>` + at.trace.map((t, n) => {
+        const x = dm.get(t.drop_id);
+        const lbl = t.outcome === "won" ? "Получил с чердака" : t.outcome === "taken" ? `Забрал(а) ${esc(pl.get(t.by)?.name || "другой игрок")}` : t.outcome === "annulled" ? "Аннулирована — предмет с чердака уже получен" : OUT[t.outcome] || "";
+        return `<li><b>№${n + 1}</b><span>${esc(x?.item_name || "Предмет")}</span><span class="o ${t.outcome}">${lbl}</span></li>`;
+      }).join("") : "";
       return `<details class="rrow ${mine.has(p.id) ? "me" : ""}" style="--i:${i}"><summary>
         <span class="place">${p.place}</span><span class="rname">${esc(p.name)}${mine.has(p.id) ? " · вы" : ""}</span>
         <span><span class="rollnum" data-v="${p.roll}">${p.roll}</span>${p.tb?.length ? `<span class="tb" title="Тай-брейк между равными">тай-брейк ${p.tb.join(" → ")}</span>` : ""}</span>
-        <span class="rget q-${esc(got?.item_quality || "epic")}">${got ? `${plate(got.item_id, got.item_quality)}<span class="nm">${esc(got.item_name)}</span>` : `<span class="win none">ничего не получил</span>`}</span></summary>
-        <ul class="trace">${tr || `<li>Заявка была пустой</li>`}</ul></details>`;
+        <span class="rget q-${esc((got || ag)?.item_quality || "epic")}">${got ? `${plate(got.item_id, got.item_quality)}<span class="nm">${esc(got.item_name)}</span>` : ag ? `${plate(ag.item_id, ag.item_quality)}<span class="nm">${esc(ag.item_name)}</span><em class="atag">${ic("attic")} чердак</em>` : `<span class="win none">ничего не получил</span>`}</span></summary>
+        <ul class="trace">${tr || (at ? "" : `<li>Заявка была пустой</li>`)}${atr}</ul></details>`;
     }).join("");
 
     const grid = R.drops.map((x, i) => {
-      const w = pl.get(won.get(x.id));
-      return itemCard(x, { i, cls: w && mine.has(w.id) ? "me winner-card" : "", extra: w ? `<span class="win">${ic("trophy")} ${esc(w.name)} · ${w.roll}</span>` : `<span class="win none">не распределён</span>` });
+      const w = pl.get(won.get(x.id)), aw = !w && pl.get(aWon.get(x.id)), z = w || aw;
+      return itemCard(x, { i, cls: z && mine.has(z.id) ? "me winner-card" : "", extra: w ? `<span class="win">${ic("trophy")} ${esc(w.name)} · ${w.roll}</span>` : aw ? `<span class="win">${ic("attic")} ${esc(aw.name)} · чердак</span>` : `<span class="win none">не распределён</span>` });
     }).join("");
 
     const out = R.excluded?.length ? `<p class="text-muted" style="margin-top:1rem;font-size:.88rem">Не были готовы и исключены: ${R.excluded.map((c) => esc(c.name)).join(", ")}</p>` : "";
     return `<div class="sumrow">
-        <div class="sum tile rise"><b>${R.assignments.length}<small style="font-size:1rem;color:var(--text-muted)"> / ${R.drops.length}</small></b><span>предметов распределено</span></div>
+        <div class="sum tile rise"><b>${R.assignments.length}<small style="font-size:1rem;color:var(--text-muted)"> / ${R.drops.length}</small></b><span>предметов распределено${R.attic_assignments?.length ? ` + ${R.attic_assignments.length} с чердака` : ""}</span></div>
         <div class="sum tile rise" style="--i:1"><b>${R.players.length}</b><span>участников ролла</span></div>
         <div class="sum tile rise" style="--i:2"><b>${empty}</b><span>без предмета</span></div></div>
       <div class="ed"><section class="tile"><div class="col-h"><h3>Предметы</h3></div><div class="stack">${grid}</div></section>
@@ -833,11 +858,13 @@
     const dropById = new Map(R.drops.map((d) => [d.id, d]));
     const prioIds = myP ? (myP.priorities || []).filter((id) => dropById.has(id)) : [];
     const inPrio = new Set(prioIds);
-    const tile = (d, n) => `<div class="rv-it q-${esc(d.item_quality || "epic")} ${n ? "want" : ""}" data-id="${d.id}">${n ? `<span class="rv-n">${n}</span>` : ""}${plate(d.item_id, d.item_quality)}<div><b>${esc(d.item_name)}</b><small>${esc(slotLabel(d.item_slot))}${n ? " · в игре" : ""}</small></div></div>`;
+    const tile = (d, n, sfx = " · в игре") => `<div class="rv-it q-${esc(d.item_quality || "epic")} ${n ? "want" : ""}" data-id="${d.id}">${n ? `<span class="rv-n">${n}</span>` : ""}${plate(d.item_id, d.item_quality)}<div><b>${esc(d.item_name)}</b><small>${esc(slotLabel(d.item_slot))}${n ? sfx : ""}</small></div></div>`;
+    const atticIds = myP ? ((R.attic || []).find((a) => a.id === myP.id)?.items || []).filter((id) => dropById.has(id)) : [];
+    const inAttic = new Set(atticIds);
     function itemsPanel() {
       if (!myP) return `<h4>Предметы</h4>${R.drops.map((d) => tile(d)).join("")}`;
-      const rest = R.drops.filter((d) => !inPrio.has(d.id));
-      return `<h4>Ваши приоритеты</h4>${prioIds.map((id, i) => tile(dropById.get(id), i + 1)).join("") || `<div class="rv-none">В вашей заявке нет предметов</div>`}${rest.length ? `<h4 class="rv-sep">Остальные предметы · тоже разыгрываются</h4>${rest.map((d) => tile(d)).join("")}` : ""}`;
+      const rest = R.drops.filter((d) => !inPrio.has(d.id) && !inAttic.has(d.id));
+      return `<h4>Ваши приоритеты</h4>${prioIds.map((id, i) => tile(dropById.get(id), i + 1)).join("") || `<div class="rv-none">В вашей заявке нет предметов</div>`}${atticIds.length ? `<h4 class="rv-sep">Ваш чердак · если останется</h4>${atticIds.map((id) => tile(dropById.get(id), "⌂", " · чердак")).join("")}` : ""}${rest.length ? `<h4 class="rv-sep">Остальные предметы · тоже разыгрываются</h4>${rest.map((d) => tile(d)).join("")}` : ""}`;
     }
 
     const el = document.createElement("div");
@@ -962,6 +989,28 @@
         }
         bar(0.35 + 0.65 * (i / n)); await wait(giveMs * 0.5);
       }
+      // 3. чердак: те, кто ничего не получил и положил запасные предметы, берут оставшееся — по тем же местам
+      const aw = (R.attic || []).filter((a) => a.won_drop_id);
+      if (aw.length) {
+        if (!live()) return;
+        q("#rv-k").textContent = "Чердак"; nameEl.textContent = "Чердак"; sub.textContent = "Остались предметы — берут те, кто ничего не получил"; prize.innerHTML = ""; prize.classList.remove("pop"); num.textContent = "⌂"; settle(num);
+        await wait(2200);
+        for (const a of aw) {
+          if (!live()) return;
+          const p = byPlace.find((x) => x.id === a.id), r = row(p.id), got = dm.get(a.won_drop_id);
+          nameEl.textContent = p.name; num.textContent = p.roll; sub.textContent = `место ${p.place} · берёт с чердака`; prize.innerHTML = ""; prize.classList.remove("pop");
+          focusRow(r); settle(num);
+          await wait(giveMs * 0.5); if (!live()) return;
+          sub.textContent = "получает с чердака";
+          prize.innerHTML = `<span class="q-${esc(got.item_quality || "epic")}" style="display:contents">${plate(got.item_id, got.item_quality)}</span><span>${esc(got.item_name)}</span>`;
+          void prize.offsetWidth; prize.classList.add("pop");
+          r.classList.add("won"); r.querySelector(".rgot").textContent = got.item_name + " · чердак";
+          const t = q(`.rv-it[data-id="${got.id}"]`);
+          if (t) { const mineWin = !!myP && p.id === myP.id; t.classList.add(!myP || mineWin ? "lit" : "gone"); if (mineWin) t.classList.add("mine"); t.querySelector("small").textContent = mineWin ? "Ваш предмет с чердака!" : `${myP ? "Разобран: " : ""}${p.name} · чердак`; }
+          burst();
+          await wait(giveMs * 0.5);
+        }
+      }
       el.querySelectorAll(".rv-it:not(.lit):not(.gone)").forEach((t) => { t.classList.remove("off"); t.classList.add("none"); t.querySelector("small").textContent = "не распределён"; });
       q("#rv-k").textContent = "Готово"; nameEl.textContent = "Итоги ролла"; sub.textContent = "Окно закроется, когда вы нажмёте «К итогам»"; prize.innerHTML = ""; num.textContent = "✓"; settle(num);
       list.scrollTo({ top: 0, behavior: "smooth" });
@@ -1041,18 +1090,19 @@
     // что выбрано на данный момент (без пропавших предметов и недоступных слотов)
     const plan = ps.map((c) => {
       const b = bids[c.id] || {};
-      return { c, b, was: !!b.ready, valid: (b.priorities || []).filter((id) => dm.has(id) && !lockReason(c, dm.get(id))) };
+      return { c, b, was: !!b.ready, valid: (b.priorities || []).filter((id) => dm.has(id) && !lockReason(c, dm.get(id))), validA: (b.attic || []).filter((id) => dm.has(id)) };
     });
-    const inn = plan.filter((x) => x.valid.length), out = plan.filter((x) => !x.valid.length), auto = inn.filter((x) => !x.was);
-    if (!inn.length) return toast("Ни у кого нет приоритетов — закрывать пока нечего", "error");
+    const inn = plan.filter((x) => x.valid.length || x.validA.length), out = plan.filter((x) => !x.valid.length && !x.validA.length), auto = inn.filter((x) => !x.was);
+    if (!inn.length) return toast("Ни у кого нет приоритетов и чердака — закрывать пока нечего", "error");
     const list = (a) => a.slice(0, 8).map((x) => x.c.name).join(", ") + (a.length > 8 ? ` и ещё ${a.length - 8}` : "");
     const ok = await ask("Закрыть регистрацию?",
-      `В ролле участвуют: ${inn.length} из ${ps.length}.\n${auto.length ? `Заявки подтвердятся автоматически (не нажали «Готово»): ${list(auto)}.\n` : ""}${out.length ? `Исключены — приоритеты не выставлены: ${list(out)}.` : "Исключённых нет."}\n\nРедактировать заявки станет нельзя, пока вы не откроете редактирование заново.`, "Закрыть регистрацию");
+      `В ролле участвуют: ${inn.length} из ${ps.length}.\n${auto.length ? `Заявки подтвердятся автоматически (не нажали «Готово»): ${list(auto)}.\n` : ""}${out.length ? `Исключены — ничего не выбрано: ${list(out)}.` : "Исключённых нет."}\n\nРедактировать заявки станет нельзя, пока вы не откроете редактирование заново.`, "Закрыть регистрацию");
     if (!ok) return;
     const updates = {};
     plan.forEach((x) => {
-      if (x.valid.length) { if (!x.was || x.valid.length !== (x.b.priorities || []).length) updates[x.c.id] = { priorities: x.valid, hidden: x.b.hidden || [], ready: true, notice: null, auto_ready: !x.was }; }
-      else if (x.was) updates[x.c.id] = { priorities: [], ready: false };
+      const attic = x.validA.length || x.b.attic ? { attic: x.validA } : {};
+      if (x.valid.length || x.validA.length) { if (!x.was || x.valid.length !== (x.b.priorities || []).length || x.validA.length !== (x.b.attic || []).length) updates[x.c.id] = { priorities: x.valid, hidden: x.b.hidden || [], ...attic, ready: true, notice: null, auto_ready: !x.was }; }
+      else if (x.was) updates[x.c.id] = { priorities: [], ...(x.b.attic ? { attic: [] } : {}), ready: false };
     });
     run(() => closeRegistration(r.id, updates), "Регистрация закрыта");
   }
@@ -1077,6 +1127,10 @@
       ready.forEach((c) => { bidMap[c.id] = (bids[c.id].priorities || []).filter((id) => dm.has(id)); wonMap[c.id] = charById(c.id)?.won_items || {}; });
       const dist = distribute({ order, drops, bids: bidMap, wonByPlayer: wonMap });
       const tr = new Map(dist.players.map((p) => [p.id, p]));
+      // чердак: второй проход по тем же местам; в слоты и историю лута не пишется — только в результат рейда
+      const atticMap = {};
+      ready.forEach((c) => { atticMap[c.id] = (bids[c.id].attic || []).filter((id) => dm.has(id)); });
+      const att = distributeAttic({ order, drops, mainPlayers: dist.players, attic: atticMap });
 
       const players = order.map((o) => ({ id: o.id, name: o.name, roll: o.roll, tb: o.tb, place: o.place, priorities: bidMap[o.id], won_drop_id: tr.get(o.id).won_drop_id, trace: tr.get(o.id).trace }));
       const locks = dist.assignments.filter((a) => a.key).map((a) => ({ player_id: a.player_id, key: a.key, item_id: dm.get(a.drop_id).item_id }));
@@ -1085,7 +1139,7 @@
         const d = dm.get(a.drop_id), o = ordMap.get(a.player_id);
         return { roll_value: o.roll, place: o.place, drop_id: d.id, try_id: null, player_id: a.player_id, player_nickname: charById(a.player_id)?.name || "", item_id: d.item_id, item_name: d.item_name, item_slot: d.item_slot, item_quality: d.item_quality || null, boss_id: d.boss_id || null, boss_name: d.boss_name || "", lucent_value_snapshot: 0 };
       });
-      const result = { version: 2, players, assignments: dist.assignments.map((a) => ({ drop_id: a.drop_id, player_id: a.player_id })), locks, loot, drops, excluded: out.map((c) => ({ id: c.id, name: c.name })) };
+      const result = { version: 2, players, assignments: dist.assignments.map((a) => ({ drop_id: a.drop_id, player_id: a.player_id })), locks, loot, drops, attic: att.players, attic_assignments: att.assignments, excluded: out.map((c) => ({ id: c.id, name: c.name })) };
       S.justRolled = true;
       if (!await run(() => commitRoll(r.id, { result, locks, loot, userId: currentUser.uid }), "Ролл проведён")) S.justRolled = false;
     } catch (e) { fail(e); } finally { S.busy = false; }
@@ -1101,8 +1155,23 @@
       case "toggle-deleted": S.showDeleted = !S.showDeleted; if (!S.showDeleted && S.raid?.deleted) return pickDefault(); return paintAll();
 
       // ── заявка игрока ──
-      case "add":   if (canEditBid(cid)) mutate(cid, (d) => { d.priorities = d.priorities.filter((x) => x !== t.closest(".it").dataset.id).concat(t.closest(".it").dataset.id); d.hidden = d.hidden.filter((x) => x !== t.closest(".it").dataset.id); }); return;
-      case "hide":  if (canEditBid(cid)) mutate(cid, (d) => { const id = t.closest(".it").dataset.id; d.priorities = d.priorities.filter((x) => x !== id); if (!d.hidden.includes(id)) d.hidden.push(id); }); return;
+      case "add":   if (canEditBid(cid)) mutate(cid, (d) => { const id = t.closest(".it").dataset.id; d.priorities = d.priorities.filter((x) => x !== id).concat(id); d.hidden = d.hidden.filter((x) => x !== id); d.attic = d.attic.filter((x) => x !== id); }); return;
+      // чердак: до ATTIC_MAX запасных предметов; предмет либо в приоритетах, либо на чердаке
+      case "attic": {
+        if (!canEditBid(cid)) return;
+        if (draft(cid).attic.length >= ATTIC_MAX) return toast(`На чердаке максимум ${ATTIC_MAX} предмета`, "error");
+        const id = t.closest(".it").dataset.id;
+        mutate(cid, (d) => { d.priorities = d.priorities.filter((x) => x !== id); d.hidden = d.hidden.filter((x) => x !== id); if (!d.attic.includes(id)) d.attic.push(id); }, { flash: id });
+        return;
+      }
+      case "arm": if (canEditBid(cid)) mutate(cid, (d) => { d.attic = d.attic.filter((x) => x !== t.closest(".it").dataset.id); }); return;
+      case "aup": case "adown": {
+        if (!canEditBid(cid)) return;
+        const id = t.closest(".it").dataset.id;
+        mutate(cid, (d) => { const i = d.attic.indexOf(id), j = i + (a === "aup" ? -1 : 1); if (i < 0 || j < 0 || j >= d.attic.length) return; [d.attic[i], d.attic[j]] = [d.attic[j], d.attic[i]]; }, { flash: id });
+        return;
+      }
+      case "hide":  if (canEditBid(cid)) mutate(cid, (d) => { const id = t.closest(".it").dataset.id; d.priorities = d.priorities.filter((x) => x !== id); d.attic = d.attic.filter((x) => x !== id); if (!d.hidden.includes(id)) d.hidden.push(id); }); return;
       case "unhide": if (canEditBid(cid)) mutate(cid, (d) => { d.hidden = d.hidden.filter((x) => x !== t.closest(".it").dataset.id); }); return;
       case "rm":    if (canEditBid(cid)) mutate(cid, (d) => { d.priorities = d.priorities.filter((x) => x !== t.closest(".it").dataset.id); }); return;
       case "up": case "down": {
@@ -1113,7 +1182,7 @@
       }
       case "ready": {
         if (!(r.phase === "registration") || draft(cid).ready) return;
-        mutate(cid, (d) => { d.priorities = d.priorities.filter((id) => dm.has(id) && !lockReason(charById(cid), dm.get(id))); d.ready = d.priorities.length > 0; }, {});
+        mutate(cid, (d) => { d.priorities = d.priorities.filter((id) => dm.has(id) && !lockReason(charById(cid), dm.get(id))); d.attic = d.attic.filter((id) => dm.has(id)); d.ready = d.priorities.length > 0 || d.attic.length > 0; }, {});
         return toast("Заявка зафиксирована");
       }
       case "unready": if (r.phase === "registration") mutate(cid, (d) => { d.ready = false; }, {}); return;
