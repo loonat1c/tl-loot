@@ -182,6 +182,8 @@
     .pieces i { font-style: normal; font-weight: 700; color: var(--accent-soft); margin-right: 0.35rem; }
     .props { display: flex; flex-wrap: wrap; gap: 0.4rem; }
     .flavor { font-style: italic; color: var(--text-muted); line-height: 1.6; font-size: 0.97rem; }
+    .it-boss .more { flex: none; padding: 0 0.35rem; border-radius: 999px; font-size: 0.68rem; color: var(--accent-soft); background: var(--accent-glow); }
+    .dr-bosses { display: grid; gap: 0.6rem; }
     .dr-boss { display: flex; align-items: center; gap: 0.8rem; font-weight: 600; }
     .dr-boss img { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; }
     .dr-act { display: flex; gap: 0.6rem; margin-top: 1.6rem; }
@@ -235,7 +237,7 @@
 <script type="module">
   import { initNavbar } from "../js/modules/navbar.js";
   import { authReady } from "../js/modules/auth.js";
-  import { getItems, deleteItem } from "../js/modules/items.js";
+  import { getItems, deleteItem, itemBossIds } from "../js/modules/items.js";
   import { getBosses } from "../js/modules/bosses.js";
   import { SLOTS, SLOT_GROUPS, QUALITY, WEAPONS, ERAS, slotCategory, damageLabel } from "../js/constants.js";
 
@@ -278,7 +280,7 @@
   const matches = (it, skip) => {
     if (F.q && !(it.name?.toLowerCase().includes(F.q) || it.boss_name?.toLowerCase().includes(F.q))) return false;
     if (skip !== "quality" && F.quality && (it.quality || "epic") !== F.quality) return false;
-    if (F.boss && it.boss_id !== F.boss) return false;
+    if (F.boss && !itemBossIds(it).includes(F.boss)) return false;
     return true;
   };
   const inCat = (it) => !F.cat || slotCategory(it.slot) === F.cat;
@@ -331,15 +333,16 @@
     (a.name || "").localeCompare(b.name || "", "ru");
 
   // ── Карточки ──
+  const bossesOf = (it) => itemBossIds(it).map((id) => bossById.get(id)).filter(Boolean);
   function tile(it, i) {
-    const q = it.quality || "epic", b = bossById.get(it.boss_id), icon = bossIcon(b);
+    const q = it.quality || "epic", bs = bossesOf(it), b = bs[0], icon = bossIcon(b);
     const wt = slotCategory(it.slot) === "weapon" && it.weapon_type ? WTYPE[it.weapon_type] : "";
     return `<article class="it card q-${q}" data-id="${esc(it.id)}" tabindex="0" role="button" style="--i:${Math.min(i, 14)}">
       <span class="pw"><span class="plate">${it.image ? `<img src="${esc(it.image)}" alt="" width="68" height="68" loading="lazy" decoding="async">` : BAG}</span>${q === "epic_ii" ? `<span class="qb">II</span>` : q === "epic_iii" ? `<span class="qb">III</span>` : ""}</span>
       <span class="it-main">
         <b class="it-name" title="${esc(it.name)}">${esc(it.name || "Без названия")}</b>
         <span class="it-meta"><span class="tag">${esc(SLOT[it.slot] || it.slot)}</span>${wt ? `<span class="tag">${esc(wt)}</span>` : ""}</span>
-        <span class="it-boss">${icon ? `<img src="${esc(icon)}" alt="" width="18" height="18" loading="lazy" decoding="async">` : SKULL}<span>${esc(b?.name || it.boss_name || "—")}</span></span>
+        <span class="it-boss">${icon ? `<img src="${esc(icon)}" alt="" width="18" height="18" loading="lazy" decoding="async">` : SKULL}<span title="${esc(bs.map((x) => x.name).join(", "))}">${esc(b?.name || it.boss_name || "—")}${bs.length > 1 ? ` <b class="more">+${bs.length - 1}</b>` : ""}</span></span>
       </span>
       ${admin ? `<span class="it-act"><span class="ib" data-edit="${esc(it.id)}" role="button" tabindex="0" title="Изменить">${PENCIL}</span><span class="ib del" data-del="${esc(it.id)}" role="button" tabindex="0" title="Удалить">${TRASH}</span></span>` : ""}
     </article>`;
@@ -400,7 +403,7 @@
   let lastFocus = null;
 
   function detail(it) {
-    const q = it.quality || "epic", cat = slotCategory(it.slot), b = bossById.get(it.boss_id), icon = bossIcon(b);
+    const q = it.quality || "epic", cat = slotCategory(it.slot), bs = bossesOf(it);
     const stats = (it.stats || []).map((s) => typeof s === "object" ? [s.label || "", s.value || ""] : [s, ""]);
     const sb = it.set_bonus || {}, fx = it.effect || {}, props = it.properties || [];
     const dmg = it.damage_min || it.damage_max;
@@ -426,7 +429,7 @@
       ${cat !== "weapon" && sb.name ? sec(`<div class="dr-lab">Сетовый бонус</div><b>${esc(sb.name)}</b><div class="pieces">${sb.piece2 ? `<div><i>(2)</i>${esc(sb.piece2)}</div>` : ""}${sb.piece4 ? `<div><i>(4)</i>${esc(sb.piece4)}</div>` : ""}</div>`) : ""}
       ${props.length ? sec(`<div class="dr-lab">Возможные свойства</div><div class="props">${props.map((p) => `<span class="tag">${esc(typeof p === "object" ? p.label || "" : p)}</span>`).join("")}</div>`) : ""}
       ${it.description ? sec(`<p class="flavor">${esc(it.description)}</p>`) : ""}
-      ${sec(`<div class="dr-lab">Выпадает с</div><div class="dr-boss">${icon ? `<img src="${esc(icon)}" alt="">` : ""}${esc(b?.name || it.boss_name || "—")}</div>`)}
+      ${sec(`<div class="dr-lab">${bs.length > 1 ? "Выпадает с боссов" : "Выпадает с"}</div><div class="dr-bosses">${(bs.length ? bs : [{ name: it.boss_name || "—" }]).map((x) => `<div class="dr-boss">${bossIcon(x) ? `<img src="${esc(bossIcon(x))}" alt="">` : ""}${esc(x.name)}</div>`).join("")}</div>`)}
       ${admin ? `<div class="dr-act"><button class="btn btn-ghost" data-edit="${esc(it.id)}">Изменить</button><button class="btn btn-danger" data-del="${esc(it.id)}">Удалить</button></div>` : ""}
     </div>`;
   }
