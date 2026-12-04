@@ -354,7 +354,7 @@
   } from "../js/modules/raids.js";
   import { rollOrder, distribute, isSlotLocked, ownsItem } from "../js/modules/loot-engine.js";
   import { getBosses } from "../js/modules/bosses.js";
-  import { getItems } from "../js/modules/items.js";
+  import { getItems, itemBossIds } from "../js/modules/items.js";
   import { SLOTS } from "../js/constants.js";
   import { collection, getDocs, query, orderBy, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import { db } from "../js/firebase.js";
@@ -1024,7 +1024,7 @@
   }
   function paintPicker() {
     const q = ($("#pk-q")?.value || "").toLowerCase().trim(), boss = $("#pk-boss")?.value || "";
-    const list = [...S.items.values()].filter((i) => (!boss || i.boss_id === boss) && (!q || (i.name || "").toLowerCase().includes(q))).slice(0, 60);
+    const list = [...S.items.values()].filter((i) => (!boss || itemBossIds(i).includes(boss)) && (!q || (i.name || "").toLowerCase().includes(q))).slice(0, 60);
     $("#pk-list").innerHTML = list.map((i) => itemCard({ id: i.id, item_id: i.id, item_name: i.name, item_slot: i.slot, item_quality: i.quality, boss_name: i.boss_name }, { cls: PK.sel?.id === i.id ? "sel" : "" })).join("") || `<div class="empty">Ничего не найдено</div>`;
     $("#pk-props").innerHTML = PK.sel?.properties?.length ? `<div class="lbl">Особенность предмета</div><div class="props">${PK.sel.properties.map((p) => `<button data-prop="${esc(p)}" class="${PK.prop === p ? "on" : ""}">${esc(p)}</button>`).join("")}</div>` : "";
   }
@@ -1157,7 +1157,9 @@
         if (!it) return void (err.textContent = "Выберите предмет");
         if (it.properties?.length && !PK.prop) return void (err.textContent = "Выберите особенность предмета");
         const qty = Math.min(10, Math.max(1, +$("#pk-qty").value || 1));
-        const drops = Array.from({ length: qty }, () => ({ id: uid(), item_id: it.id, item_name: it.name, item_slot: it.slot, item_quality: it.quality || null, boss_id: it.boss_id || null, boss_name: it.boss_name || "", property: PK.prop || null }));
+        // если в списке выбран конкретный босс — дроп записывается с него (предмет может падать с нескольких)
+        const pickedBoss = S.bosses.find((b) => b.id === $("#pk-boss")?.value && itemBossIds(it).includes(b.id));
+        const drops = Array.from({ length: qty }, () => ({ id: uid(), item_id: it.id, item_name: it.name, item_slot: it.slot, item_quality: it.quality || null, boss_id: pickedBoss?.id || it.boss_id || null, boss_name: pickedBoss?.name || it.boss_name || "", property: PK.prop || null }));
         let n = 0;
         if (await run(async () => { n = await addRaidDrops(r.id, drops); })) { toast(`Добавлено: ${it.name}${qty > 1 ? " ×" + qty : ""}${n ? ` · готовность сброшена у: ${n}` : ""}`); PK.sel = null; PK.prop = ""; paintPicker(); }
         return;
