@@ -12,6 +12,13 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const X = `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
 
 const CSS = `
+.ie .ie-ask{position:absolute;inset:0;z-index:5;display:none;place-items:center;padding:1rem;background:rgba(8,12,24,.45);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.ie .ie-ask.on{display:grid;animation:ieAsk .2s ease both}
+@keyframes ieAsk{from{opacity:0}}
+.ie .ie-ask-box{width:min(420px,100%);padding:1.4rem;border-radius:22px;background:var(--glass-fill),color-mix(in srgb,var(--solid) 92%,transparent);border:1px solid var(--glass-line);box-shadow:var(--glass-edge),var(--shadow-md)}
+.ie .ie-ask-box h4{font-size:1.15rem;margin-bottom:.4rem}.ie .ie-ask-box p{color:var(--text-muted);margin-bottom:1.1rem}
+.ie .ie-ask-btns{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:flex-end}
+
 .ie .bs-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.45rem}.ie .bs-chips:empty{display:none}
 .ie .bs-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .35rem .2rem .7rem;border-radius:999px;font-size:.85rem;font-weight:600;color:var(--accent-soft);background:var(--accent-glow);border:1px solid rgba(var(--accent-rgb),.4)}
 .ie .bs-chip button{display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:50%;cursor:pointer;color:inherit;background:transparent}
@@ -119,7 +126,7 @@ const HTML = `
   <div class="actions"><button class="btn btn-primary" data-act="save">Сохранить</button><button class="btn btn-ghost" data-act="close">Отмена</button></div>
 </div>`;
 
-let root = null, opts = null, imgData = null, effectImg = null, editId = "", bossSel = [];
+let root = null, opts = null, imgData = null, effectImg = null, editId = "", bossSel = [], askEl = null, baseline = "";
 const q = (s) => root.querySelector(s);
 const f = (n) => q(`[data-f="${n}"]`);
 const g = (n) => q(`[data-g="${n}"]`);
@@ -131,11 +138,17 @@ function ensure() {
   root.className = "modal-overlay ie hidden";
   root.innerHTML = HTML;
   document.body.appendChild(root);
+  askEl = document.createElement("div");
+  askEl.className = "ie-ask";
+  askEl.innerHTML = `<div class="ie-ask-box" role="alertdialog" aria-modal="true" aria-labelledby="ie-ask-t"><h4 id="ie-ask-t">Закрыть без сохранения?</h4><p>Введённые данные предмета будут потеряны.</p><div class="ie-ask-btns"><button type="button" class="btn btn-ghost" data-act="keep">Продолжить редактирование</button><button type="button" class="btn btn-danger" data-act="discard">Закрыть без сохранения</button></div></div>`;
+  root.appendChild(askEl);
 
   root.addEventListener("click", async (e) => {
-    if (e.target === root) return close();
+    if (e.target === root) return requestClose();
     const act = e.target.closest("[data-act]")?.dataset.act;
-    if (act === "close") close();
+    if (act === "close") requestClose();
+    else if (act === "keep") hideAsk();
+    else if (act === "discard") { hideAsk(); close(); }
     else if (act === "save") save();
     else if (act === "add-stat") addRow("stats", "pair");
     else if (act === "add-prop") addRow("props", "single");
@@ -147,7 +160,8 @@ function ensure() {
   f("boss").addEventListener("change", (e) => { if (e.target.value) bossSel.push(e.target.value); paintBosses(); });
   g("boss-chips").addEventListener("click", (e) => { const b = e.target.closest("[data-rm]"); if (!b) return; bossSel = bossSel.filter((id) => id !== b.dataset.rm); paintBosses(); });
   f("set_on").addEventListener("change", (e) => g("set-fields").classList.toggle("on", e.target.checked));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !root.classList.contains("hidden")) close(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !root.classList.contains("hidden")) { if (askEl.classList.contains("on")) hideAsk(); else requestClose(); } });
+  window.addEventListener("beforeunload", (e) => { if (!root.classList.contains("hidden") && isDirty()) { e.preventDefault(); e.returnValue = ""; } });
 }
 
 function showImg(box, src) {
@@ -211,7 +225,17 @@ function reset() {
   applySlot("");
 }
 
-function close() { root.classList.add("hidden"); root.classList.remove("open"); }
+// Снимок формы: если он отличается от снимка при открытии, закрытие требует подтверждения
+const snap = () => JSON.stringify([
+  [...root.querySelectorAll("[data-f]")].map((el) => (el.type === "checkbox" ? el.checked : el.value)),
+  [...root.querySelectorAll("[data-list] input, [data-list] textarea")].map((el) => el.value),
+  imgData ? imgData.length : 0, effectImg ? effectImg.length : 0, bossSel,
+]);
+const isDirty = () => !!root && snap() !== baseline;
+function hideAsk() { askEl.classList.remove("on"); }
+function requestClose() { if (isDirty()) { askEl.classList.add("on"); askEl.querySelector('[data-act="keep"]').focus(); } else close(); }
+
+function close() { askEl.classList.remove("on"); root.classList.add("hidden"); root.classList.remove("open"); }
 function error(msg) { const e = q("[data-err]"); e.textContent = msg; e.style.display = "block"; }
 
 async function save() {
@@ -284,4 +308,5 @@ export function openItemEditor(o) {
   root.classList.remove("hidden");
   requestAnimationFrame(() => root.classList.add("open"));
   paintBosses();
+  baseline = snap();
 }
