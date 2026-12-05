@@ -31,6 +31,10 @@ export const usedKeys = (won, slot) =>
 export const ownsItem = (won, itemId) =>
   !!itemId && Object.values(won || {}).some((v) => v === itemId || v?.item_id === itemId);
 
+// Чердак: оружие, которое уже получено раньше, на чердак ставить нельзя — иначе можно забрать два одинаковых
+const ATTIC_NO_DUP = new Set(['weapon']);
+export const atticReason = (won, drop) => (ATTIC_NO_DUP.has(drop?.item_slot) && ownsItem(won, drop.item_id) ? 'Это оружие у вас уже есть' : '');
+
 export const isSlotLocked = (won, slot) => !!slot && usedKeys(won, slot).length >= capOf(slot);
 
 export const freeKey = (won, slot) => lockKeys(slot).find((k) => !won?.[k]) || null;
@@ -111,10 +115,12 @@ export function distribute({ order, drops, bids, wonByPlayer }) {
 //  • участвует только тот, кто положил на чердак хотя бы один предмет И ничего не получил в основном распределении
 //    (один предмет на человека за рейд);
 //  • порядок на чердаке — приоритетный: берётся первый доступный предмет;
-//  • блокировки слотов и «предмет уже получен» здесь НЕ действуют, слоты чердак не занимает.
+//  • блокировки слотов здесь НЕ действуют, слоты чердак не занимает; единственное ограничение — оружие, которое
+//    у игрока уже есть, брать нельзя (atticReason).
 // mainPlayers — dist.players из distribute(); attic — { playerId: [dropId, ...] }
-export function distributeAttic({ order, drops, mainPlayers, attic }) {
-  const dropIds = new Set(drops.map((d) => d.id));
+export function distributeAttic({ order, drops, mainPlayers, attic, wonByPlayer = {} }) {
+  const dropById = new Map(drops.map((d) => [d.id, d]));
+  const dropIds = new Set(dropById.keys());
   const winners = new Set(mainPlayers.filter((p) => p.won_drop_id).map((p) => p.id));
   const takenBy = new Map(mainPlayers.filter((p) => p.won_drop_id).map((p) => [p.won_drop_id, p.id]));
   const players = [];
@@ -128,6 +134,7 @@ export function distributeAttic({ order, drops, mainPlayers, attic }) {
     for (const dropId of ids) {
       if (winners.has(p.id)) { trace.push({ drop_id: dropId, outcome: 'main_won' }); continue; }
       if (got) { trace.push({ drop_id: dropId, outcome: 'annulled' }); continue; }
+      if (atticReason(wonByPlayer[p.id], dropById.get(dropId))) { trace.push({ drop_id: dropId, outcome: 'owned' }); continue; }
       if (takenBy.has(dropId)) { trace.push({ drop_id: dropId, outcome: 'taken', by: takenBy.get(dropId) }); continue; }
       takenBy.set(dropId, p.id);
       got = dropId;
