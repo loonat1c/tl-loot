@@ -120,7 +120,7 @@
     .d-items { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .di { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.9rem; border-radius: 14px; font-weight: 700; font-size: 0.9rem; background: var(--accent-glow); border: 1px solid rgba(var(--accent-rgb), 0.4); transition: all 0.4s var(--ease); }
     .di small { font-weight: 600; color: var(--text-muted); }
-    .di.gone { opacity: 0.55; text-decoration: line-through; filter: grayscale(0.6); } .di.gone small { text-decoration: none; display: inline-block; }
+    .di.gone { opacity: 0.6; filter: grayscale(0.7); } .di.gone small { color: var(--accent-soft); }
     .d-ctl { display: flex; gap: 0.6rem; flex-wrap: wrap; }
     .d-players { display: grid; gap: 0.6rem; }
     .dp { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.9rem; align-items: center; padding: 0.7rem 0.9rem; border-radius: 18px; background: var(--bg-card2); border: 1px solid var(--border-soft); transition: border-color 0.3s, background-color 0.3s, box-shadow 0.4s; }
@@ -398,7 +398,7 @@
     { n: 1, t: "предмет за рейд", p: "Выиграли по приоритету — остальные ваши заявки в этом рейде аннулируются, чердак тоже не учитывается." },
     { n: 14, t: "слотов у персонажа", p: "Оружие ×2, кольца ×2, остальное по одному. Занятый слот закрыт для приоритета (на чердак положить можно)." },
     { n: 1, x: "раз", t: "тот же предмет", p: "Один и тот же предмет нельзя получить дважды за всё время. Такой предмет попадает в «Недоступны для приоритета»." },
-    { b: "1–100", t: "честный ролл", p: "Числа выпадают случайно в вашем браузере. При равенстве перебрасывают только равные, остальных это не касается." },
+    { b: "1–100", t: "честный ролл", p: "Числа выпадают случайно в момент запуска ролла: у каждого участника своё. При равенстве перебрасывают только равные, остальных это не касается." },
     { b: "№1", t: "порядок приоритетов", p: "Берётся первый предмет из вашего списка, который ещё не забрали. Чем выше ролл, тем раньше ваша очередь." },
     { b: "до «Готово»", t: "заявку меняют вовремя", p: "Редактировать можно только пока идёт регистрация. Потом заявка зафиксирована, правки возможны, если организатор откроет редактирование." },
   ];
