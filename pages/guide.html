@@ -40,13 +40,26 @@
     .chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.8rem; border-radius: 999px; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); background: var(--bg-card2); border: 1px solid var(--border-soft); }
     .chip .ic { color: var(--accent-soft); }
 
-    /* Путь участника: узлы подсвечиваются по очереди */
-    .path { position: relative; display: grid; gap: 0.9rem; padding-left: 0.2rem; }
-    .path::before { content: ''; position: absolute; left: 1.35rem; top: 1.4rem; bottom: 1.4rem; width: 2px; background: linear-gradient(var(--accent), rgba(var(--accent-rgb), 0.15)); border-radius: 2px; }
-    .node { position: relative; display: flex; align-items: center; gap: 0.9rem; padding: 0.6rem 0.9rem 0.6rem 0.6rem; border-radius: 18px; background: var(--bg-card2); border: 1px solid var(--border-soft); animation: nodeOn 10s infinite; animation-delay: calc(var(--i) * 2.4s); }
-    .node b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 1.1rem; color: var(--accent-soft); background: var(--solid); border: 1px solid rgba(var(--accent-rgb), 0.4); z-index: 1; }
-    .node span { display: grid; line-height: 1.25; } .node small { color: var(--text-muted); }
-    @keyframes nodeOn { 0%, 24% { border-color: rgba(var(--accent-rgb), 0.7); background: var(--accent-glow); transform: translateX(6px); } 30%, 100% { border-color: var(--border-soft); background: var(--bg-card2); transform: none; } }
+    /* Путь участника: реальные статусы пользователя */
+    .path { position: relative; display: grid; gap: 0.7rem; }
+    .path::before { content: ''; position: absolute; left: 1.55rem; top: 1.6rem; bottom: 1.6rem; width: 2px; background: linear-gradient(var(--accent), rgba(var(--accent-rgb), 0.12)); border-radius: 2px; }
+    .node { position: relative; display: flex; align-items: center; gap: 0.9rem; padding: 0.55rem 0.9rem 0.55rem 0.55rem; border-radius: 18px; color: inherit; text-decoration: none; background: var(--bg-card2); border: 1px solid var(--border-soft); transition: transform 0.35s var(--spring), border-color 0.3s, background-color 0.3s; }
+    .node:hover { transform: translateX(4px); }
+    .node .mk { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; font-weight: 800; color: var(--text-muted); background: var(--solid); border: 1px solid var(--glass-line); z-index: 1; transition: all 0.4s var(--spring); }
+    .node .mk .ic { width: 20px; height: 20px; stroke-width: 2.4; }
+    .node span { display: grid; line-height: 1.25; min-width: 0; } .node small { color: var(--text-muted); }
+    .node.done { border-color: rgba(13, 154, 104, 0.45); background: var(--success-bg); }
+    .node.done .mk { color: #fff; background: linear-gradient(145deg, #34d399, #0d9a68); border-color: transparent; box-shadow: 0 0 0 4px var(--success-bg); animation: pop 0.5s var(--spring); }
+    .node.wait { border-color: rgba(var(--accent-rgb), 0.55); background: var(--accent-glow); }
+    .node.wait .mk { color: var(--accent-soft); border-color: rgba(var(--accent-rgb), 0.6); animation: ping 2s ease-out infinite; }
+    .node.bad { border-color: rgba(214, 47, 63, 0.45); background: var(--danger-bg); } .node.bad .mk { color: var(--danger); border-color: var(--danger); }
+    @keyframes pop { from { transform: scale(0.5); opacity: 0; } }
+    @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0.45); } 70%, 100% { box-shadow: 0 0 0 10px rgba(var(--accent-rgb), 0); } }
+    .banner { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.3rem; padding: 0.85rem 1rem; border-radius: 18px; font-size: 0.92rem; color: var(--text-muted); background: var(--bg-card2); border: 1px dashed var(--glass-line); min-height: 3.2rem; }
+    .banner .ic { width: 22px; height: 22px; flex: none; }
+    .banner.ready { color: #fff; border: 0; background: linear-gradient(120deg, #0d9a68, #34d399, #0d9a68); background-size: 200% 100%; animation: shine 4s linear infinite; box-shadow: 0 14px 30px -14px rgba(13, 154, 104, 0.8); }
+    .banner.ready b { display: block; font-size: 1.02rem; } .banner.ready small { opacity: 0.9; }
+    @keyframes shine { to { background-position: 200% 0; } }
 
     /* ── Каркас: оглавление + контент ── */
     .layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 2rem; align-items: start; }
@@ -86,19 +99,34 @@
     .st::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
     .st.ok { color: var(--success); background: var(--success-bg); } .st.wait { color: var(--warning); background: var(--warning-bg); } .st.bad { color: var(--danger); background: var(--danger-bg); }
 
-    /* Макет профиля */
-    .mock { display: grid; gap: 1rem; padding: 1.3rem; }
+    /* Макет профиля: плашки качества и иконки слотов — как в самом профиле */
+    .gd { --plate: linear-gradient(145deg, #ffffff, #d9e4fa); }
+    [data-theme="tl"] .gd { --plate: linear-gradient(145deg, #2a3656, #131b33); }
+    .q-epic, .q-epic_ii { --q: #1d4ed8; --qr: 37, 99, 235; } .q-epic_iii { --q: #7e22ce; --qr: 168, 85, 247; }
+    [data-theme="tl"] .q-epic, [data-theme="tl"] .q-epic_ii { --q: #6ea8ff; --qr: 59, 130, 246; } [data-theme="tl"] .q-epic_iii { --q: #d8b4fe; }
+    .pl { position: relative; isolation: isolate; display: grid; place-items: center; flex: none; overflow: hidden; width: 44px; height: 44px; border-radius: 13px; color: var(--text-faint); background: var(--plate); border: 1.5px solid var(--glass-line); }
+    .pl svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .pl.xs { width: 26px; height: 26px; border-radius: 8px; } .pl.xs svg { width: 15px; height: 15px; }
+    [class*="q-epic"] > .pl, [class*="q-epic"] .pl { color: var(--q); border-color: rgba(var(--qr), 0.6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 14px -6px rgba(var(--qr), 0.7); }
+    .q-epic_iii .pl { border: 0; box-shadow: 0 0 16px -5px rgba(168, 85, 247, 0.85); }
+    .q-epic_iii .pl::before { content: ''; position: absolute; inset: -60%; z-index: -2; background: conic-gradient(#7c3aed, #d946ef 25%, #a78bfa 50%, #7c3aed 75%, #d946ef); animation: spin 3.4s linear infinite; }
+    .q-epic_iii .pl::after { content: ''; position: absolute; inset: 2px; z-index: -1; border-radius: inherit; background: var(--plate); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .mock { display: grid; gap: 1.1rem; padding: 1.3rem; }
     .mock-top { display: flex; align-items: center; gap: 1rem; }
-    .mock-top .av { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; font: 700 1.3rem var(--font-head); color: var(--accent-text); background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent)); }
-    .mock-top div { display: grid; gap: 0.25rem; flex: 1; }
+    .mock-top .av { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 50%; font: 700 1.3rem var(--font-head); color: var(--accent-text); background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent)); }
+    .mock-top .who { display: grid; gap: 0.3rem; flex: 1; min-width: 0; }
     @property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
-    .ring { --p: 0; position: relative; display: grid; place-items: center; align-content: center; width: 64px; height: 64px; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--bg-card2) 0); transition: --p 1.4s var(--ease); }
+    .ring { --p: 0; position: relative; flex: none; display: grid; place-items: center; align-content: center; width: 66px; height: 66px; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--bg-card2) 0); transition: --p 1.4s var(--ease); }
     .ring::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: color-mix(in srgb, var(--solid) 92%, transparent); }
-    .ring b, .ring small { position: relative; line-height: 1.1; } .ring small { font-size: 0.6rem; color: var(--text-muted); }
+    .ring b, .ring small { position: relative; line-height: 1.1; } .ring b { font-size: 1.15rem; } .ring small { font-size: 0.6rem; color: var(--text-muted); }
     .slots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; }
-    .sl { display: grid; place-items: center; aspect-ratio: 1; border-radius: 13px; color: var(--text-faint); background: var(--bg-card2); border: 1px dashed var(--glass-line); transition: all 0.5s var(--ease); transition-delay: calc(var(--i) * 90ms); }
-    .sl .ic { width: 55%; height: 55%; }
-    .slots.on .sl.lk { color: #fff; border: 1px solid rgba(168, 85, 247, 0.7); background: linear-gradient(145deg, #8b5cf6, #6d28d9); box-shadow: 0 0 18px -4px rgba(168, 85, 247, 0.9); transform: scale(1.06); }
+    .sk { position: relative; display: grid; place-items: center; aspect-ratio: 1; opacity: 0.35; transform: scale(0.92); transition: opacity 0.5s, transform 0.5s var(--spring); transition-delay: calc(var(--i) * 45ms); }
+    .sk .pl { width: 100%; height: 100%; border-radius: 14px; } .sk .pl svg { width: 52%; height: 52%; }
+    .sk.free .pl { background: transparent; border-style: dashed; }
+    .slots.on .sk { opacity: 1; transform: none; }
+    .sk .lkb { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; color: rgb(var(--qr)); background: var(--solid); border: 1px solid rgba(var(--qr), 0.5); }
+    .sk .lkb svg { width: 9px; height: 9px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
     .mock-note { font-size: 0.82rem; color: var(--text-muted); }
 
     /* Фазы рейда */
@@ -114,30 +142,47 @@
     .tip > .ic { width: 30px; height: 30px; padding: 6px; border-radius: 10px; color: var(--accent-soft); background: var(--accent-glow); }
     .tip b { display: block; margin-bottom: 0.15rem; } .tip span { color: var(--text-muted); font-size: 0.88rem; line-height: 1.4; }
 
-    /* ── Демо ролла ── */
+    /* ── Демо ролла: те же карточки, плашки и порядок, что в рейде ── */
     .demo { display: grid; gap: 1.1rem; padding: 1.4rem; }
-    .d-top { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; justify-content: space-between; }
-    .d-items { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .di { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.9rem; border-radius: 14px; font-weight: 700; font-size: 0.9rem; background: var(--accent-glow); border: 1px solid rgba(var(--accent-rgb), 0.4); transition: all 0.4s var(--ease); }
-    .di small { font-weight: 600; color: var(--text-muted); }
-    .di.gone { opacity: 0.6; filter: grayscale(0.7); } .di.gone small { color: var(--accent-soft); }
+    .d-head { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; justify-content: space-between; }
+    .d-head h3 { font-size: 1.1rem; } .d-head small { color: var(--text-muted); }
     .d-ctl { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .d-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.6rem; }
+    .di { position: relative; display: flex; align-items: center; gap: 0.7rem; padding: 0.5rem 0.8rem 0.5rem 0.5rem; border-radius: 16px; background: var(--bg-card2); border: 1px solid var(--border-soft); transition: opacity 0.4s, filter 0.4s, border-color 0.3s, transform 0.4s var(--spring); }
+    .di b { display: block; color: var(--q); } .di small { color: var(--text-muted); font-size: 0.78rem; }
+    .di .by { margin-left: auto; font-size: 0.74rem; font-weight: 700; color: var(--success); opacity: 0; transform: translateX(6px); transition: all 0.4s var(--ease); white-space: nowrap; }
+    .di.gone { opacity: 0.6; filter: grayscale(0.6); } .di.gone .by { opacity: 1; transform: none; }
+    .di.gone.at .by { color: var(--accent-soft); }
+    .d-steps { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; }
+    .d-steps span { padding: 0.25rem 0.8rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.03em; color: var(--text-faint); background: var(--bg-card2); border: 1px solid var(--border-soft); transition: all 0.4s var(--ease); }
+    .d-steps span.on { color: var(--accent-text); border-color: transparent; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); box-shadow: 0 8px 18px -10px var(--accent); transform: scale(1.05); }
+    .d-steps span.done { color: var(--success); background: var(--success-bg); border-color: transparent; }
     .d-players { display: grid; gap: 0.6rem; }
-    .dp { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.9rem; align-items: center; padding: 0.7rem 0.9rem; border-radius: 18px; background: var(--bg-card2); border: 1px solid var(--border-soft); transition: border-color 0.3s, background-color 0.3s, box-shadow 0.4s; }
-    .dp.you { border-color: rgba(var(--accent-rgb), 0.45); }
+    .dp { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 0.8rem; align-items: center; padding: 0.7rem 0.9rem; border-radius: 18px; background: var(--bg-card2); border: 1px solid var(--border-soft); transition: border-color 0.3s, background-color 0.3s, box-shadow 0.4s; }
+    .dp.you { border-color: rgba(var(--accent-rgb), 0.4); }
     .dp.act { border-color: var(--accent); background: var(--accent-glow); box-shadow: 0 10px 26px -16px var(--accent); }
-    .dp.won { border-color: rgba(13, 154, 104, 0.6); }
-    .dp .rn { display: grid; place-items: center; min-width: 46px; height: 46px; padding: 0 0.4rem; border-radius: 14px; font: 800 1.2rem var(--font-head); font-variant-numeric: tabular-nums; color: var(--accent-soft); background: var(--solid); border: 1px solid rgba(var(--accent-rgb), 0.35); }
-    .dp .nm { font-weight: 700; } .dp .nm em { font-style: normal; color: var(--accent-soft); font-size: 0.75rem; margin-left: 0.3rem; }
-    .dp .ls { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; margin-top: 0.2rem; font-size: 0.8rem; color: var(--text-muted); }
-    .dp .ls b { color: var(--text); font-weight: 600; }
-    .dp .res { font-size: 0.82rem; font-weight: 700; text-align: right; min-width: 7.5rem; color: var(--text-faint); }
+    .dp.won { border-color: rgba(13, 154, 104, 0.55); }
+    .dp .pn { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 0.8rem; font-weight: 800; color: var(--text-faint); background: var(--solid); border: 1px solid var(--border-soft); }
+    .dp .rn { display: grid; place-items: center; min-width: 48px; height: 44px; padding: 0 0.4rem; border-radius: 14px; font: 800 1.2rem var(--font-head); font-variant-numeric: tabular-nums; color: var(--accent-soft); background: var(--solid); border: 1px solid rgba(var(--accent-rgb), 0.35); }
+    .dp .nm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; font-weight: 700; }
+    .dp .nm em { font-style: normal; font-weight: 700; font-size: 0.7rem; padding: 0.08rem 0.5rem; border-radius: 999px; color: var(--accent-soft); background: var(--accent-glow); }
+    .dp .nm em.lk { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--warning); background: var(--warning-bg); } .dp .nm em.lk svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.4; }
+    .dp .ls { display: grid; gap: 0.35rem; margin-top: 0.4rem; }
+    .dp .ln { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+    .dp .ln > small { min-width: 5.2rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+    .cp { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.18rem 0.6rem 0.18rem 0.2rem; border-radius: 11px; font-size: 0.8rem; font-weight: 600; background: var(--solid); border: 1px solid var(--border-soft); transition: all 0.35s var(--ease); }
+    .cp i { font-style: normal; font-size: 0.7rem; color: var(--text-faint); } .cp em { font-style: normal; font-size: 0.7rem; font-weight: 700; }
+    .cp.won { border-color: rgba(13, 154, 104, 0.7); background: var(--success-bg); color: var(--success); }
+    .cp.taken { opacity: 0.7; border-color: rgba(214, 47, 63, 0.4); color: var(--danger); } .cp.taken b { text-decoration: line-through; }
+    .cp.annulled, .cp.idle { opacity: 0.45; }
+    .cp.at { border-style: dashed; }
+    .dp .res { min-width: 8rem; font-size: 0.82rem; font-weight: 700; text-align: right; color: var(--text-faint); }
     .dp .res.ok { color: var(--success); } .dp .res.at { color: var(--accent-soft); } .dp .res.no { color: var(--danger); }
-    .d-out { min-height: 3.2rem; padding: 0.9rem 1.1rem; border-radius: 16px; font-size: 0.93rem; color: var(--text-muted); background: var(--bg-card2); border: 1px dashed var(--glass-line); }
+    .d-out { min-height: 3.2rem; padding: 0.9rem 1.1rem; border-radius: 16px; font-size: 0.93rem; line-height: 1.5; color: var(--text-muted); background: var(--bg-card2); border: 1px dashed var(--glass-line); }
     .d-out b { color: var(--text); }
-    .d-phase { display: none; justify-content: center; align-items: center; gap: 0.5rem; color: var(--accent-soft); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; }
-    .d-phase.on { display: flex; animation: pop 0.5s var(--spring); }
-    @keyframes pop { from { opacity: 0; transform: scale(0.8); } }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 0.78rem; color: var(--text-muted); }
+    .legend span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 0.4rem; border-radius: 50%; background: var(--accent); }
+    .legend .g::before { background: var(--success); } .legend .r::before { background: var(--danger); } .legend .f::before { background: var(--text-faint); }
 
     /* ── Правила ── */
     .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
@@ -155,19 +200,6 @@
     .fa .ic { width: 22px; height: 22px; animation: nudge 1.6s ease-in-out infinite; }
     @keyframes nudge { 50% { transform: translateX(5px); color: var(--accent); } }
     .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
-
-    /* ── Возможности и роли ── */
-    .feat { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1rem; }
-    .ft { display: grid; gap: 0.6rem; padding: 1.2rem 1.3rem; transition: transform 0.4s var(--spring), border-color 0.3s; }
-    .ft:hover { transform: translateY(-4px); border-color: rgba(var(--accent-rgb), 0.5); }
-    .ft header { display: flex; align-items: center; gap: 0.7rem; }
-    .ft header .ic { width: 38px; height: 38px; padding: 9px; border-radius: 12px; color: var(--accent-soft); background: var(--accent-glow); }
-    .ft h3 { font-size: 1.05rem; } .ft ul { margin: 0; padding-left: 1.1rem; color: var(--text-muted); font-size: 0.88rem; display: grid; gap: 0.3rem; line-height: 1.4; }
-    .ft a { color: var(--accent-soft); font-size: 0.82rem; font-weight: 700; text-decoration: none; }
-    .roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.9rem; }
-    .role { padding: 1.1rem 1.2rem; display: grid; gap: 0.4rem; }
-    .role .tag { width: fit-content; padding: 0.15rem 0.7rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700; color: var(--accent-soft); background: var(--accent-glow); }
-    .role p { color: var(--text-muted); font-size: 0.88rem; line-height: 1.4; }
 
     /* ── FAQ ── */
     .faq { display: grid; gap: 0.6rem; }
@@ -194,13 +226,15 @@
     @media (max-width: 720px) {
       .phases { grid-template-columns: 1fr; } .flow { grid-template-columns: 1fr; } .fa { transform: rotate(90deg); }
       .step { grid-template-columns: auto 1fr; } .step .go { grid-column: 1 / -1; justify-self: start; }
-      .dp { grid-template-columns: auto minmax(0, 1fr); } .dp .res { grid-column: 1 / -1; text-align: left; }
+      .dp { grid-template-columns: auto minmax(0, 1fr); } .dp .pn { display: none; } .dp .res { grid-column: 1 / -1; text-align: left; }
+      .slots { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.35rem; }
+      .dp .ln > small { min-width: 100%; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       .rv { opacity: 1; transform: none; transition: none; }
-      .hero::before, .hero::after, .cta::before, .node, .phase, .fa .ic { animation: none; }
-      .ring, .sl { transition: none; }
+      .hero::before, .hero::after, .cta::before, .phase, .fa .ic, .node .mk, .banner.ready, .q-epic_iii .pl::before { animation: none; }
+      .ring, .sk { transition: none; }
     }
   </style>
 </head>
@@ -220,15 +254,12 @@
       <p>Профиль, заявка, ролл и чердак — всё, что нужно знать участнику рейда. Читается за пять минут.</p>
       <div class="chips">
         <span class="chip"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 5 минут</span>
-        <span class="chip"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg> 5 шагов</span>
-        <span class="chip"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg> с примером ролла</span>
+        <span class="chip"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg> с живым примером ролла</span>
       </div>
     </div>
-    <div class="path" aria-label="Путь участника">
-      <div class="node" style="--i:0"><b>1</b><span><strong>Аккаунт</strong><small>логин и пароль</small></span></div>
-      <div class="node" style="--i:1"><b>2</b><span><strong>Персонаж</strong><small>одобряет модератор</small></span></div>
-      <div class="node" style="--i:2"><b>3</b><span><strong>Заявка</strong><small>приоритеты и чердак</small></span></div>
-      <div class="node" style="--i:3"><b>4</b><span><strong>Ролл и лут</strong><small>итоги в профиле</small></span></div>
+    <div>
+      <div class="path" id="path" aria-label="Ваш путь к роллу"></div>
+      <div class="banner" id="banner">Проверяем ваш прогресс…</div>
     </div>
   </header>
 
@@ -253,16 +284,16 @@
               <li><b>Регистрация.</b> Логин, пароль от 6 символов, имя для отображения — по желанию.</li>
               <li><b>Профиль → «Создать персонажа».</b> Имя от 2 до 32 символов. Персонаж один на аккаунт.</li>
               <li><b>Модерация.</b> Заявку проверяет модератор:
-                <span class="st wait">На модерации</span> <span class="st ok">Одобрен</span> <span class="st bad">Отклонён</span>
-                У отклонённого видна причина — исправьте имя и отправьте снова.</li>
+                <span class="st wait">На модерации</span> <span class="st ok">Одобрен</span> <span class="st bad">Отклонён</span>.
+                У отклонённого видна причина: исправьте имя и отправьте снова.</li>
               <li><b>Смена имени</b> тоже идёт через модератора. Пока он не ответил, действует прежнее имя, и вы остаётесь в рейдах. Запрос можно отозвать.</li>
             </ul>
           </div>
           <div class="glass mock rv" style="--i:1" id="mock">
-            <div class="mock-top"><span class="av">Ф</span><div><b>Фокс</b><span class="st ok" style="width:fit-content">Одобрен</span></div>
+            <div class="mock-top"><span class="av">Ф</span><div class="who"><b>Фокс</b><span class="st ok" style="width:fit-content">Одобрен</span></div>
               <div class="ring" id="m-ring"><b id="m-n">0</b><small>из 14</small></div></div>
             <div class="slots" id="m-slots"></div>
-            <p class="mock-note">14 слотов: оружие ×2, кольца ×2, остальное по одному. Фиолетовый слот закрыт полученным предметом. Нажмите на слот в профиле — увидите предмет, босса и дату.</p>
+            <p class="mock-note">14 слотов: оружие ×2, кольца ×2, остальное по одному. Слот с замком закрыт полученным предметом. Нажмите на слот в профиле: увидите предмет, босса и дату.</p>
           </div>
         </div>
       </section>
@@ -287,15 +318,15 @@
 
       <!-- 04 Демо -->
       <section class="sec" id="demo">
-        <div class="sh rv"><span class="sn">04</span><div><h2>Попробуйте сами</h2><p>Модель ролла на 4 игрока и 3 предмета</p></div></div>
+        <div class="sh rv"><span class="sn">04</span><div><h2>Попробуйте сами</h2><p>Модель ролла: 4 игрока и 4 предмета, как в настоящем рейде</p></div></div>
         <div class="glass demo rv">
-          <div class="d-top">
-            <div class="d-items" id="d-items"></div>
-            <div class="d-ctl"><button class="btn btn-ghost btn-sm" id="d-swap">⇄ Поменять ваши приоритеты</button><button class="btn btn-primary" id="d-run">Бросить ролл</button></div>
-          </div>
+          <div class="d-head"><div><h3>Рейд · 4 предмета, 4 игрока</h3><small>Списки заданы заранее. Свои приоритеты можно поменять местами.</small></div>
+            <div class="d-ctl"><button class="btn btn-ghost btn-sm" id="d-swap">⇄ Поменять ваши приоритеты</button><button class="btn btn-primary" id="d-run">Бросить ролл</button></div></div>
+          <div class="d-items" id="d-items"></div>
+          <div class="d-steps" id="d-steps"><span data-s="roll">Ролл</span><span data-s="main">Основное распределение</span><span data-s="attic">Чердак</span><span data-s="end">Итоги</span></div>
           <div class="d-players" id="d-players"></div>
-          <div class="d-phase" id="d-phase">Чердак</div>
-          <div class="d-out" id="d-out" aria-live="polite">Нажмите «Бросить ролл»: числа выпадут случайно, а порядок игроков и их списки определят, кто что получит.</div>
+          <div class="legend"><span class="g">получен</span><span class="r">уже забрал другой</span><span class="f">аннулирован: один предмет за рейд</span><span>пунктир: чердак</span></div>
+          <div class="d-out" id="d-out" aria-live="polite">Нажмите «Бросить ролл»: числа выпадут случайно, порядок игроков и их списки определят, кто что получит.</div>
         </div>
       </section>
 
@@ -327,26 +358,13 @@
               <li>Держать предмет <b>и в приоритетах, и на чердаке</b>: он либо там, либо там.</li>
               <li>Забрать с чердака, <b>если уже выиграли по приоритету</b>: один предмет за рейд.</li>
               <li>Положить <b>оружие, которое у вас уже есть</b>: два одинаковых не получить.</li>
-              <li>Рассчитывать на профиль и статистику: <b>победы чердака слоты не закрывают</b> и нигде не считаются.</li>
             </ul></div>
         </div>
       </section>
 
-      <!-- 07 Возможности -->
-      <section class="sec" id="features">
-        <div class="sh rv"><span class="sn">07</span><div><h2>Что умеет сайт</h2><p>Страницы и функции</p></div></div>
-        <div class="feat" id="feat-list"></div>
-      </section>
-
-      <!-- 08 Роли -->
-      <section class="sec" id="roles">
-        <div class="sh rv"><span class="sn">08</span><div><h2>Кто за что отвечает</h2><p>Роли на сайте</p></div></div>
-        <div class="roles" id="roles-list"></div>
-      </section>
-
-      <!-- 09 FAQ -->
+      <!-- 07 FAQ -->
       <section class="sec" id="faq">
-        <div class="sh rv"><span class="sn">09</span><div><h2>Частые вопросы</h2><p>Если что-то пошло не так</p></div></div>
+        <div class="sh rv"><span class="sn">07</span><div><h2>Частые вопросы</h2><p>Если что-то пошло не так</p></div></div>
         <div class="faq" id="faq-list"></div>
       </section>
 
@@ -365,6 +383,10 @@
 
 <script type="module">
   import { initNavbar } from "../js/modules/navbar.js";
+  import { authReady, getUser } from "../js/modules/auth.js";
+  import { getRaids } from "../js/modules/raids.js";
+  import { db } from "../js/firebase.js";
+  import { collection, doc, getDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   initNavbar();
 
   const $ = (id) => document.getElementById(id);
@@ -373,26 +395,38 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ico = (d, c = "") => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const I = {
-    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', chev: '<path d="M6 9l6 6 6-6"/>',
-    user: '<path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>', gem: '<path d="M6 3h12l4 6-10 13L2 9z"/><path d="M2 9h20"/>',
-    skull: '<circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="M16 20a2 2 0 001.6-3.3 8 8 0 10-11.2 0A2 2 0 008 20"/>',
-    swords: '<path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/>', home: '<path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-5h4v5"/>',
-    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', drag: '<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/>',
-    dice: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1"/><circle cx="16" cy="16" r="1"/><circle cx="12" cy="12" r="1"/>',
-    moon: '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>', lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',
-    one: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
-    repeat: '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    list: '<path d="M3 6h18M3 12h12M3 18h6"/>', save: '<path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2zM17 21v-8H7v8M7 3v5h8"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', chev: '<path d="M6 9l6 6 6-6"/>', check: '<path d="M5 12l5 5L20 7"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    x: '<path d="M18 6L6 18M6 6l12 12"/>', lock: '<path d="M5 11h14v10H5z"/><path d="M8 11V7a4 4 0 018 0v4"/>', home: '<path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-5h4v5"/>',
+    spark: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
   };
+  const ICO_SVG = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
-  // ── Данные разделов ──
-  const SECS = [["start", "Быстрый старт"], ["profile", "Профиль"], ["raid", "Рейд"], ["demo", "Попробуйте"], ["rules", "Правила"], ["attic", "Чердак"], ["features", "Возможности"], ["roles", "Роли"], ["faq", "Вопросы"]];
+  // Иконки слотов — те же, что в профиле
+  const F = 'fill="currentColor" fill-opacity=".2"';
+  const SLOT_ICON = {
+    weapon:   `<path ${F} d="M21 3l-.5 5L11 17.5 6.5 13 16 3.500z"/><path d="M5 11.5l7.5 7.5M8.5 15.5L4 20"/><circle cx="3.5" cy="20.5" r="1" fill="currentColor"/>`,
+    helmet:   `<path ${F} d="M4 14a8 8 0 0116 0v6h-4.5v-4h-7v4H4z"/><path d="M8.5 13h7M12 3.5V6"/>`,
+    cloak:    `<path ${F} d="M8 3h8l4.5 17.5-8.5-3-8.5 3z"/><circle cx="12" cy="5.5" r="1.4" fill="currentColor"/><path d="M12 7.5v9.5"/>`,
+    chest:    `<path ${F} d="M7.5 3h9L20 7l-2 3v10.5H6V10L4 7z"/><path d="M9.5 3a2.5 2.5 0 005 0M12 10v10.5"/>`,
+    gloves:   `<path ${F} d="M6 11.5V8a1.4 1.4 0 012.8 0V6a1.4 1.4 0 012.8 0v-.500a1.4 1.4 0 012.8 0V7a1.4 1.4 0 012.8 0v7.5L16 21H9l-3-5z"/><path d="M8.5 18.5h7"/>`,
+    pants:    `<path ${F} d="M7 3h10l1.5 18h-5L12 10l-1.5 11h-5z"/><path d="M7 6.5h10"/>`,
+    boots:    `<path ${F} d="M8 3h6v8l5.5 3.2a1.5 1.5 0 01.5 1.3V19a1 1 0 01-1 1H6a1 1 0 01-1-1v-2h3z"/><path d="M5 17.5h15M8 7h6"/>`,
+    necklace: `<path d="M4 5c0 8 3.5 11 8 11s8-3 8-11"/><path ${F} d="M12 14.5l2.8 3L12 21.5l-2.8-4z"/>`,
+    earring:  `<circle cx="12" cy="5" r="2" ${F}/><path d="M12 7v5"/><path ${F} d="M12 12l3.5 4.5L12 21l-3.5-4.5z"/>`,
+    bracelet: `<ellipse cx="12" cy="13.5" rx="8.5" ry="5.5" ${F}/><ellipse cx="12" cy="13.5" rx="5.5" ry="3"/><path ${F} d="M12 4.5l2 2L12 9 10 6.5z"/>`,
+    ring:     `<circle cx="12" cy="15" r="5.5" ${F}/><circle cx="12" cy="15" r="3"/><path ${F} d="M9 7.5L10.5 4h3L15 7.5 12 10z"/>`,
+    belt:     `<rect x="2.5" y="8.5" width="19" height="7" rx="1.5" ${F}/><rect x="9.5" y="7" width="5" height="10" rx="1.2" ${F}/><path d="M5 12h2M17 12h2"/>`,
+  };
+  const slotIco = (slot) => ICO_SVG(SLOT_ICON[slot] || SLOT_ICON.helmet);
+  const plate = (slot, cls = "") => `<span class="pl ${cls}">${slotIco(slot)}</span>`;
+
+  // ── Данные ──
+  const SECS = [["start", "Быстрый старт"], ["profile", "Профиль"], ["raid", "Рейд"], ["demo", "Попробуйте"], ["rules", "Правила"], ["attic", "Чердак"], ["faq", "Вопросы"]];
   const STEPS = [
-    ["Создайте аккаунт", "Логин, пароль от 6 символов, имя для отображения по желанию.", "/pages/register.html", "Регистрация"],
-    ["Создайте персонажа", "В профиле укажите ник. Его проверит модератор, обычно это быстро.", "/pages/profile.html", "Профиль"],
-    ["Дождитесь рейда", "Организатор создаёт рейд и добавляет в него одобренных персонажей.", "/pages/raids.html", "Рейды"],
-    ["Составьте заявку", "Пока идёт регистрация: приоритеты, при желании чердак, затем «Готово».", "/pages/raids.html", "К заявке"],
-    ["Смотрите итоги", "После ролла видно порядок, лут и разбор. Полученный предмет закрывает слот в профиле.", "/pages/profile.html", "Мой лут"],
+    { short: "Аккаунт", sub: "логин и пароль", t: "Создайте аккаунт", p: "Логин, пароль от 6 символов, имя для отображения по желанию.", href: "/pages/register.html", go: "Регистрация" },
+    { short: "Персонаж", sub: "одобряет модератор", t: "Создайте персонажа", p: "В профиле укажите ник. Его проверит модератор, обычно это быстро.", href: "/pages/profile.html", go: "Профиль" },
+    { short: "Заявка", sub: "приоритеты и чердак", t: "Подайте заявку", p: "Организатор добавляет вас в рейд. Пока идёт регистрация: приоритеты, при желании чердак, затем «Готово».", href: "/pages/raids.html", go: "К рейдам" },
+    { short: "Ролл и лут", sub: "итоги в профиле", t: "Смотрите итоги", p: "После ролла видно порядок, лут и разбор. Полученный предмет закрывает слот в профиле.", href: "/pages/profile.html", go: "Мой профиль" },
   ];
   const RULES = [
     { n: 1, t: "предмет за рейд", p: "Выиграли по приоритету — остальные ваши заявки в этом рейде аннулируются, чердак тоже не учитывается." },
@@ -401,20 +435,6 @@
     { b: "1–100", t: "честный ролл", p: "Числа выпадают случайно в момент запуска ролла: у каждого участника своё. При равенстве перебрасывают только равные, остальных это не касается." },
     { b: "№1", t: "порядок приоритетов", p: "Берётся первый предмет из вашего списка, который ещё не забрали. Чем выше ролл, тем раньше ваша очередь." },
     { b: "до «Готово»", t: "заявку меняют вовремя", p: "Редактировать можно только пока идёт регистрация. Потом заявка зафиксирована, правки возможны, если организатор откроет редактирование." },
-  ];
-  const FEATS = [
-    ["chart", "Главная", ["Динамика по рейдам и общая статистика", "«Список везунчиков»: вкладка «Т3» (новая система) и «За всё время»"], "/index.html"],
-    ["swords", "Рейды", ["Заявки, участники и предметы рейда", "Итоги с анимацией ролла (её можно пропустить)", "Автосохранение заявки, перетаскивание карточек, кнопки ↑ ↓ на телефоне"], "/pages/raids.html"],
-    ["gem", "Предметы", ["Каталог со слайдером: по 9 карточек, листайте стрелками", "Фильтры: категория, слот (для оружия — вид), качество, босс", "По умолчанию включено «Эпическое III»; предмет может падать с нескольких боссов"], "/pages/items.html"],
-    ["skull", "Боссы", ["Список боссов и их дроп-листы", "Нажмите на босса, чтобы увидеть, что с него падает"], "/pages/bosses.html"],
-    ["user", "Профиль", ["Ваш персонаж и 14 слотов с полученным лутом", "История лута и запрос на смену имени"], "/pages/profile.html"],
-    ["moon", "Тема", ["Светлая бело-синяя и тёмная T&L: переключаются в меню", "Выбор запоминается в браузере"], ""],
-  ];
-  const ROLES = [
-    ["Участник", "Создаёт персонажа, составляет заявки, смотрит итоги и свой профиль."],
-    ["Модератор", "Одобряет персонажей и смену имён, редактирует каталог предметов и боссов."],
-    ["Глава гильдии", "Управляет рейдами: создаёт их, добавляет участников и предметы, закрывает регистрацию, запускает ролл. Тоже одобряет персонажей."],
-    ["Администратор", "Всё перечисленное плюс роли пользователей и ручное освобождение слотов."],
   ];
   const FAQ = [
     ["Меня нет в списке участников рейда", "Участников добавляет организатор. Убедитесь, что ваш персонаж одобрен модератором, и напишите организатору, чтобы он добавил вас."],
@@ -429,10 +449,9 @@
 
   // ── Рендер разделов ──
   $("toc").innerHTML = SECS.map(([id, t], i) => `<a href="#${id}" data-id="${id}"><i>${String(i + 1).padStart(2, "0")}</i>${esc(t)}</a>`).join("");
-  $("steps").innerHTML = STEPS.map(([t, p, href, label], i) => `<li class="glass step rv" style="--i:${i}"><span class="b">${i + 1}</span><div><h3>${esc(t)}</h3><p>${esc(p)}</p></div><a class="go" href="${href}">${esc(label)} ${ico(I.arrow)}</a></li>`).join("");
+  $("steps").innerHTML = STEPS.map((s, i) => `<li class="glass step rv todo" data-i="${i}" style="--i:${i}"><span class="b">${i + 1}</span><div><h3>${esc(s.t)}</h3><p>${esc(s.p)}</p></div><a class="go" href="${s.href}">${esc(s.go)} ${ico(I.arrow)}</a></li>`).join("");
+  $("path").innerHTML = STEPS.map((s, i) => `<a class="node todo" data-i="${i}" href="${s.href}"><b class="mk">${i + 1}</b><span><strong>${esc(s.short)}</strong><small>${esc(s.sub)}</small></span></a>`).join("");
   $("rules-list").innerHTML = RULES.map((r, i) => `<div class="glass rule rv" style="--i:${i}"><div class="big">${r.n != null ? `<span data-to="${r.n}">0</span>${r.x ? ` ${r.x}` : ""}` : esc(r.b)}</div><h3>${esc(r.t)}</h3><p>${esc(r.p)}</p></div>`).join("");
-  $("feat-list").innerHTML = FEATS.map(([ic, t, li, href], i) => `<div class="glass ft rv" style="--i:${i}"><header>${ico(I[ic])}<h3>${esc(t)}</h3></header><ul>${li.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${href ? `<a href="${href}">Открыть →</a>` : ""}</div>`).join("");
-  $("roles-list").innerHTML = ROLES.map(([t, p], i) => `<div class="glass role rv" style="--i:${i}"><span class="tag">${esc(t)}</span><p>${esc(p)}</p></div>`).join("");
   $("faq-list").innerHTML = FAQ.map(([q, a], i) => `<div class="glass q rv" style="--i:${i}" data-open="false"><button type="button" aria-expanded="false">${esc(q)}${ico(I.chev)}</button><div class="qa"><div><p>${esc(a)}</p></div></div></div>`).join("");
   $("faq-list").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
@@ -440,12 +459,61 @@
     q.dataset.open = open; b.setAttribute("aria-expanded", open);
   });
 
-  // ── Макет профиля: слоты закрываются по одному, кольцо заполняется ──
-  const SLOT_ICONS = ['<path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6"/>', '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>', '<path d="M6 3h12l4 6-10 13L2 9z"/>', '<circle cx="12" cy="14" r="6"/><path d="M9 5l1.5-2h3L15 5l-3 3z"/>'];
-  const LOCKED = [0, 3, 6, 9];
-  $("m-slots").innerHTML = Array.from({ length: 14 }, (_, i) => `<span class="sl${LOCKED.includes(i) ? " lk" : ""}" style="--i:${LOCKED.includes(i) ? LOCKED.indexOf(i) * 2 : 0}">${ico(SLOT_ICONS[i % 4])}</span>`).join("");
+  // ── Ваш прогресс: реальные данные пользователя ──
+  // Аккаунт → персонаж (одобрен) → заявка подтверждена в рейде → ролл. Анонимам показываем подсказку.
+  const MARK = { done: ico(I.check), wait: ico(I.clock), bad: ico(I.x) };
+  function paintProgress(S, banner) {
+    S.forEach((s, i) => {
+      const node = document.querySelector(`.node[data-i="${i}"]`), step = document.querySelector(`.step[data-i="${i}"]`);
+      node.className = `node ${s.k}`; node.querySelector(".mk").innerHTML = MARK[s.k] || i + 1;
+      node.querySelector("small").textContent = s.sub || STEPS[i].sub;
+      step.classList.remove("done", "wait", "bad", "todo"); step.classList.add(s.k);
+      step.querySelector(".b").innerHTML = MARK[s.k] || i + 1;
+    });
+    const el = $("banner");
+    if (banner.ready) { el.className = "banner ready"; el.innerHTML = `${ico(I.spark)}<div><b>Всё готово к роллу</b><small>${esc(banner.text)}</small></div>`; }
+    else if (banner.done) { el.className = "banner ready"; el.innerHTML = `${ico(I.check)}<div><b>Ролл прошёл</b><small>${esc(banner.text)}</small></div>`; }
+    else { el.className = "banner"; el.textContent = banner.text; }
+  }
+  async function progress() {
+    const S = STEPS.map(() => ({ k: "todo" }));
+    await authReady;
+    const u = getUser();
+    if (!u) return { S, banner: { text: "Войдите или зарегистрируйтесь, и здесь появится ваш прогресс." } };
+    S[0] = { k: "done", sub: (u.email || "").replace(/@tlloot\.app$/, "") || "вы вошли" };
+    const snap = await getDocs(query(collection(db, "characters"), where("user_id", "==", u.uid)));
+    const chars = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => c.user_id === u.uid);
+    const st = (c) => c.status || (c.approved === true ? "approved" : "pending");
+    const ch = chars.find((c) => st(c) === "approved") || chars[0];
+    if (!ch) { S[1] = { k: "todo", sub: "создайте в профиле" }; return { S, banner: { text: "Следующий шаг: создайте персонажа в профиле." } }; }
+    if (st(ch) === "pending") { S[1] = { k: "wait", sub: `«${ch.name}» на модерации` }; return { S, banner: { text: "Персонаж отправлен на модерацию. Как только его одобрят, можно участвовать в рейдах." } }; }
+    if (st(ch) === "rejected") { S[1] = { k: "bad", sub: "отклонён, исправьте имя" }; return { S, banner: { text: "Модератор отклонил персонажа. Причина видна в профиле: исправьте имя и отправьте снова." } }; }
+    S[1] = { k: "done", sub: ch.name };
+    const raids = (await getRaids().catch(() => [])).filter((r) => r.version === 2 && !r.archived && !r.deleted && (r.participant_ids || []).includes(ch.id));
+    const raid = raids.find((r) => r.phase !== "done") || raids[0];
+    if (!raid) { S[2] = { k: "todo", sub: "ждём добавления в рейд" }; return { S, banner: { text: "Персонаж одобрен. Осталось, чтобы организатор добавил вас в участников рейда." } }; }
+    if (raid.phase === "done") { S[2] = { k: "done", sub: "заявка подана" }; S[3] = { k: "done", sub: "итоги в рейде" }; return { S, banner: { done: true, text: "Лут уже распределён. Результат смотрите на странице рейда и в профиле." } }; }
+    const bid = await getDoc(doc(db, "raids", raid.id, "bids", ch.id)).then((d) => (d.exists() ? d.data() : null)).catch(() => null);
+    if (bid?.ready) {
+      S[2] = { k: "done", sub: "заявка подтверждена" }; S[3] = { k: "wait", sub: raid.phase === "locked" ? "ждёт запуска ролла" : "ждёт ролла" };
+      return { S, banner: { ready: true, text: `Персонаж «${ch.name}» одобрен, заявка подтверждена. Остаётся дождаться ролла.` } };
+    }
+    if (raid.phase === "locked") { S[2] = { k: "bad", sub: "регистрация закрыта" }; return { S, banner: { text: "Регистрация в рейде уже закрыта, а заявка не подтверждена. Напишите организатору." } }; }
+    S[2] = { k: "wait", sub: "нажмите «Готово»" };
+    return { S, banner: { text: "Вы в рейде. Составьте заявку и нажмите «Готово», пока идёт регистрация." } };
+  }
+  progress().then((r) => paintProgress(r.S, r.banner)).catch(() => paintProgress(STEPS.map(() => ({ k: "todo" })), { text: "Не удалось загрузить прогресс. Обновите страницу." }));
 
-  // ── Появление при прокрутке, счётчики, оглавление, прогресс ──
+  // ── Макет профиля: те же слоты и иконки, что в профиле; закрытые заполняют кольцо ──
+  const SL = [["weapon", "Оружие 1"], ["weapon", "Оружие 2"], ["helmet", "Шлем"], ["chest", "Нагрудник"], ["gloves", "Перчатки"], ["pants", "Поножи"], ["boots", "Сапоги"],
+              ["cloak", "Плащ"], ["necklace", "Ожерелье"], ["earring", "Серьги"], ["bracelet", "Браслет"], ["ring", "Кольцо 1"], ["ring", "Кольцо 2"], ["belt", "Пояс"]];
+  const LOCKED = { 0: "epic_iii", 2: "epic", 7: "epic_ii", 11: "epic" };
+  $("m-slots").innerHTML = SL.map(([slot, label], i) => {
+    const q = LOCKED[i];
+    return `<span class="sk ${q ? `q-${q}` : "free"}" style="--i:${i}" title="${label}${q ? " · закрыт" : ""}">${plate(slot)}${q ? `<span class="lkb">${ICO_SVG(I.lock)}</span>` : ""}</span>`;
+  }).join("");
+
+  // ── Появление при прокрутке, счётчики, оглавление, прогресс чтения ──
   const countUp = (el) => {
     const to = +el.dataset.to; if (RM) { el.textContent = to; return; }
     const t0 = performance.now();
@@ -456,38 +524,50 @@
       if (!e.isIntersecting) return;
       const el = e.target; el.classList.add("in"); io.unobserve(el);
       el.querySelectorAll("[data-to]").forEach(countUp);
-      if (el.id === "mock") { $("m-slots").classList.add("on"); $("m-ring").style.setProperty("--p", Math.round((LOCKED.length / 14) * 100)); countUpTo($("m-n"), LOCKED.length); }
+      if (el.id === "mock") { $("m-slots").classList.add("on"); $("m-ring").style.setProperty("--p", Math.round((Object.keys(LOCKED).length / 14) * 100)); $("m-n").dataset.to = Object.keys(LOCKED).length; countUp($("m-n")); }
     });
   }, { threshold: 0.18, rootMargin: "0px 0px -6% 0px" });
-  function countUpTo(el, to) { el.dataset.to = to; countUp(el); }
   document.querySelectorAll(".rv:not(.in)").forEach((el) => io.observe(el));
 
-  const links = [...document.querySelectorAll("#toc a")], secs = SECS.map(([id]) => $(id));
+  const links = [...document.querySelectorAll("#toc a")];
   const spy = new IntersectionObserver((entries) => {
     entries.forEach((e) => { if (e.isIntersecting) links.forEach((a) => a.classList.toggle("on", a.dataset.id === e.target.id)); });
   }, { rootMargin: "-30% 0px -60% 0px" });
-  secs.forEach((s) => spy.observe(s));
+  SECS.forEach(([id]) => spy.observe($(id)));
 
   const prog = $("prog"); let raf = 0;
   const onScroll = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const h = document.documentElement; prog.style.transform = `scaleX(${Math.min(1, h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight))})`; }); };
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
   // ═══════════════ Модель ролла ═══════════════
-  // Та же логика, что на сайте: порядок по роллу → первый свободный из приоритетов → чердак для тех, кто ничего не получил.
-  const ITEMS = { sword: "Меч", helm: "Шлем", ring: "Кольцо" };
+  // Повторяет логику сайта: порядок по роллу → первый свободный предмет из приоритетов, остальные аннулируются →
+  // чердак для тех, кто ничего не получил и положил туда предметы. Блокировка слота на чердаке не проверяется.
+  const ITEMS = {
+    sword: { n: "Меч", s: "weapon", l: "Оружие", q: "epic_iii" },
+    helm: { n: "Шлем", s: "helmet", l: "Шлем", q: "epic" },
+    ring: { n: "Кольцо", s: "ring", l: "Кольцо", q: "epic_ii" },
+    boots: { n: "Сапоги", s: "boots", l: "Сапоги", q: "epic" },
+  };
   let youPrio = ["sword", "helm"], busy = false;
   const players = () => [
     { id: "you", name: "Вы", prio: youPrio, attic: ["ring"] },
     { id: "a", name: "Аня", prio: ["sword", "ring"], attic: ["helm"] },
-    { id: "b", name: "Борис", prio: ["helm"], attic: ["ring"] },
-    { id: "v", name: "Вера", prio: ["sword"], attic: ["helm", "ring"] },
+    { id: "b", name: "Борис", prio: ["sword"], attic: ["helm", "boots"], locked: "Шлем" },
+    { id: "v", name: "Вера", prio: ["ring"], attic: ["boots"] },
   ];
-  const lst = (a) => a.map((id, i) => `<b>${i + 1}. ${ITEMS[id]}</b>`).join(" ");
+  const chips = (ids, cls) => ids.map((id, i) => `<span class="cp q-${ITEMS[id].q} ${cls}" data-id="${id}">${plate(ITEMS[id].s, "xs")}<i>${i + 1}</i><b>${ITEMS[id].n}</b><em></em></span>`).join("");
   function draw() {
-    $("d-items").innerHTML = Object.entries(ITEMS).map(([id, n]) => `<span class="di" data-id="${id}">${ico(I.gem)} ${n} <small></small></span>`).join("");
-    $("d-players").innerHTML = players().map((p) => `<div class="dp ${p.id === "you" ? "you" : ""}" data-id="${p.id}"><span class="rn">··</span><div><div class="nm">${p.name}${p.id === "you" ? "<em>это вы</em>" : ""}</div><div class="ls"><span>Приоритеты: ${lst(p.prio)}</span><span>Чердак: ${lst(p.attic)}</span></div></div><span class="res">ждёт ролла</span></div>`).join("");
-    $("d-phase").classList.remove("on");
+    $("d-items").innerHTML = Object.entries(ITEMS).map(([id, it]) => `<div class="di q-${it.q}" data-id="${id}">${plate(it.s)}<div><b>${it.n}</b><small>${it.l}</small></div><span class="by"></span></div>`).join("");
+    $("d-players").innerHTML = players().map((p) => `
+      <div class="dp ${p.id === "you" ? "you" : ""}" data-id="${p.id}">
+        <span class="pn">·</span><span class="rn">··</span>
+        <div><div class="nm">${p.name}${p.id === "you" ? "<em>это вы</em>" : ""}${p.locked ? `<em class="lk">${ICO_SVG(I.lock)} слот «${p.locked}» занят</em>` : ""}</div>
+          <div class="ls"><div class="ln pr"><small>Приоритеты</small>${chips(p.prio, "")}</div><div class="ln at"><small>Чердак</small>${chips(p.attic, "at")}</div></div></div>
+        <span class="res">ждёт ролла</span>
+      </div>`).join("");
+    setStep("");
   }
+  const setStep = (cur) => { const order = ["roll", "main", "attic", "end"], i = order.indexOf(cur); document.querySelectorAll("#d-steps span").forEach((s, k) => { s.classList.toggle("on", k === i); s.classList.toggle("done", i > k); }); };
   draw();
   $("d-swap").addEventListener("click", () => { if (busy) return; youPrio = [...youPrio].reverse(); draw(); $("d-out").textContent = "Вы поменяли приоритеты местами. Бросьте ролл и посмотрите, как это повлияет на результат."; });
 
@@ -495,51 +575,64 @@
     const kids = [...box.children], before = kids.map((k) => k.getBoundingClientRect().top);
     mutate();
     if (RM) return;
-    kids.forEach((k, i) => { const dy = before[i] - k.getBoundingClientRect().top; if (!dy) return; k.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 650, easing: "cubic-bezier(.22,1,.36,1)" }); });
+    kids.forEach((k, i) => { const dy = before[i] - k.getBoundingClientRect().top; if (dy) k.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 650, easing: "cubic-bezier(.22,1,.36,1)" }); });
   };
   async function run() {
     if (busy) return; busy = true; $("d-run").disabled = $("d-swap").disabled = true; draw();
-    const ps = players(), used = new Set();
+    const ps = players(), used = new Set(), byId = Object.fromEntries(ps.map((p) => [p.id, p]));
     ps.forEach((p) => { do { p.roll = 1 + Math.floor(Math.random() * 100); } while (used.has(p.roll)); used.add(p.roll); });
     const row = (p) => document.querySelector(`.dp[data-id="${p.id}"]`), item = (id) => document.querySelector(`.di[data-id="${id}"]`);
-    $("d-out").textContent = "Каждый игрок получает число от 1 до 100…";
+    setStep("roll"); $("d-out").textContent = "Каждый игрок получает число от 1 до 100…";
     ps.forEach((p) => { row(p).querySelector(".rn").textContent = p.roll; });
-    await wait(900);
-    const order = [...ps].sort((a, b) => b.roll - a.roll);
-    flip($("d-players"), () => order.forEach((p) => $("d-players").appendChild(row(p))));
-    $("d-out").textContent = "Игроки выстроились от большего ролла к меньшему. Начинаем распределение.";
     await wait(1000);
+    const order = [...ps].sort((a, b) => b.roll - a.roll);
+    flip($("d-players"), () => order.forEach((p, i) => { $("d-players").appendChild(row(p)); row(p).querySelector(".pn").textContent = i + 1; }));
+    $("d-out").textContent = "Игроки выстроились от большего ролла к меньшему. Каждый берёт первый свободный предмет из своего списка.";
+    await wait(1100);
 
     const taken = new Map(), got = new Map();
-    const take = (p, id, atticPass) => {
-      taken.set(id, p.id); got.set(p.id, { id, atticPass });
-      const r = row(p), res = r.querySelector(".res"), it = item(id);
-      r.classList.add("won"); res.className = `res ${atticPass ? "at" : "ok"}`; res.textContent = `${atticPass ? "С чердака" : "Получил"}: ${ITEMS[id]}`;
-      it.classList.add("gone"); it.querySelector("small").textContent = `→ ${p.name}`;
-    };
-    for (const p of order) {                                    // основной проход
-      row(p).classList.add("act"); await wait(700);
-      const id = p.prio.find((x) => !taken.has(x));
-      if (id) take(p, id, false); else { const res = row(p).querySelector(".res"); res.className = "res no"; res.textContent = "всё из списка разобрано"; }
-      row(p).classList.remove("act"); await wait(350);
+    const mark = (chip, cls, text) => { chip.classList.add(cls); chip.querySelector("em").textContent = text; };
+    async function pass(p, list, kind) {                  // kind: "pr" | "at"
+      let won = null;
+      for (const id of list) {
+        const chip = row(p).querySelector(`.ln.${kind} .cp[data-id="${id}"]`);
+        if (won) mark(chip, "annulled", "аннулирован");
+        else if (taken.has(id)) mark(chip, "taken", `забрал(а) ${byId[taken.get(id)].name}`);
+        else {
+          mark(chip, "won", "получен"); won = id; taken.set(id, p.id); got.set(p.id, { id, attic: kind === "at" });
+          const it = item(id); it.classList.add("gone"); it.classList.toggle("at", kind === "at"); it.querySelector(".by").textContent = `→ ${p.name}${kind === "at" ? " · чердак" : ""}`;
+          row(p).classList.add("won"); const res = row(p).querySelector(".res"); res.className = `res ${kind === "at" ? "at" : "ok"}`; res.textContent = `${kind === "at" ? "С чердака" : "Получил"}: ${ITEMS[id].n}`;
+        }
+        await wait(480);
+      }
+    }
+    setStep("main");
+    for (const p of order) {
+      row(p).classList.add("act"); await wait(550);
+      await pass(p, p.prio, "pr");
+      if (!got.has(p.id)) { const res = row(p).querySelector(".res"); res.className = "res no"; res.textContent = "из списка ничего не осталось"; }
+      row(p).classList.remove("act"); await wait(250);
     }
     const left = Object.keys(ITEMS).filter((id) => !taken.has(id));
     const wantAttic = order.filter((p) => !got.has(p.id) && p.attic.length);
-    if (left.length && wantAttic.length) {                      // чердак
-      $("d-phase").classList.add("on"); $("d-out").textContent = "Остались предметы. Их берут те, кто ничего не получил и положил что-то на чердак. Тот же порядок, без нового ролла.";
-      await wait(1400);
+    setStep("attic");
+    if (left.length && wantAttic.length) {
+      $("d-out").textContent = `Основное распределение закончилось, остались: ${left.map((id) => ITEMS[id].n).join(", ")}. Их берут те, кто ничего не получил и положил что-то на чердак. Те же места, без нового ролла.`;
+      order.filter((p) => got.has(p.id) && !got.get(p.id).attic).forEach((p) => row(p).querySelectorAll(".ln.at .cp").forEach((c) => c.classList.add("idle")));   // победители чердак не берут
+      await wait(1600);
       for (const p of wantAttic) {
-        row(p).classList.add("act"); await wait(700);
-        const id = p.attic.find((x) => !taken.has(x));
-        if (id) take(p, id, true); else { const res = row(p).querySelector(".res"); res.className = "res no"; res.textContent = "чердак уже разобран"; }
-        row(p).classList.remove("act"); await wait(350);
+        row(p).classList.add("act"); await wait(550);
+        await pass(p, p.attic, "at");
+        if (!got.has(p.id)) { const res = row(p).querySelector(".res"); res.className = "res no"; res.textContent = "чердак уже разобран"; }
+        row(p).classList.remove("act"); await wait(250);
       }
-    }
-    const me = got.get("you"), idx = me && !me.atticPass ? youPrio.indexOf(me.id) : -1;
-    $("d-out").innerHTML = !me ? "<b>Вам ничего не досталось.</b> Все предметы из ваших списков забрали игроки с более высоким роллом. Бывает, повезёт в следующий раз."
-      : me.atticPass ? `<b>Вы получили ${ITEMS[me.id]} с чердака.</b> По приоритетам не досталось ничего, но запасной предмет выручил. Этот слот в профиле закрыт не будет.`
-      : idx === 0 ? `<b>Вы получили ${ITEMS[me.id]}</b>: первый приоритет, повезло с роллом.`
-      : `<b>Вы получили ${ITEMS[me.id]}</b>: первый приоритет уже забрал игрок с большим роллом, поэтому достался следующий из списка.`;
+    } else $("d-out").textContent = "Предметов не осталось, чердак не нужен.";
+    setStep("end");
+    const me = got.get("you"), idx = me && !me.attic ? youPrio.indexOf(me.id) : -1;
+    $("d-out").innerHTML = !me ? "<b>Вам ничего не досталось.</b> Всё из ваших списков забрали игроки с более высоким роллом. В следующем рейде повезёт."
+      : me.attic ? `<b>Вы получили ${ITEMS[me.id].n} с чердака.</b> По приоритетам ничего не досталось, но запасной предмет выручил. Слот в профиле при этом не закрывается, победы чердака нигде не считаются.`
+      : idx === 0 ? `<b>Вы получили ${ITEMS[me.id].n}</b>: первый приоритет, повезло с роллом. В профиле закроется слот «${ITEMS[me.id].l}».`
+      : `<b>Вы получили ${ITEMS[me.id].n}</b>: первый приоритет уже забрал игрок с большим роллом, поэтому достался следующий из списка. В профиле закроется слот «${ITEMS[me.id].l}».`;
     busy = false; $("d-run").disabled = $("d-swap").disabled = false; $("d-run").textContent = "Бросить ещё раз";
   }
   $("d-run").addEventListener("click", run);
