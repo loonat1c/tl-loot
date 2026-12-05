@@ -135,10 +135,12 @@
     .ic { width: 17px; height: 17px; flex: none; }
     .num { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 10px; font-weight: 700; font-size: 0.85rem; color: var(--accent-text); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 84%, #fff), var(--accent)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.38); }
     .grip { color: var(--text-faint); cursor: grab; display: grid; place-items: center; width: 18px; flex: none; }
-    .prio .it[draggable="true"] { cursor: grab; }
     .it.dragging { opacity: 0.4; }
     .it.over-top { box-shadow: 0 -3px 0 0 var(--accent); }
     .it.over-bot { box-shadow: 0 3px 0 0 var(--accent); }
+    [data-dz].dz-over { border-radius: 18px; background: rgba(var(--accent-rgb), 0.07); outline: 2px dashed rgba(var(--accent-rgb), 0.5); outline-offset: 5px; }
+    .stack[data-dz] { min-height: 54px; }
+    .ed .it[draggable="true"] { cursor: grab; }
 
     /* ── Редактор заявки ── */
     .ed { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
@@ -361,7 +363,7 @@
     saveBid, closeRegistration, commitRoll, revertRoll, setArchived, softDeleteRaid, restoreRaid, hardDeleteRaid,
     raidRef, bidsCol, resultRef,
   } from "../js/modules/raids.js";
-  import { rollOrder, distribute, distributeAttic, ATTIC_MAX, isSlotLocked, ownsItem } from "../js/modules/loot-engine.js";
+  import { rollOrder, distribute, distributeAttic, atticReason, ATTIC_MAX, isSlotLocked, ownsItem } from "../js/modules/loot-engine.js";
   import { getBosses } from "../js/modules/bosses.js";
   import { getItems, itemBossIds } from "../js/modules/items.js";
   import { SLOTS } from "../js/constants.js";
@@ -382,8 +384,6 @@
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const P = {
     plus: "M12 5v14M5 12h14", left: "M15 18l-6-6 6-6", right: "M9 18l6-6-6-6", x: "M18 6L6 18M6 6l12 12", up: "M18 15l-6-6-6 6", down: "M6 9l6 6 6-6",
-    eyeoff: "M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.1A9.8 9.8 0 0112 5c5 0 9 4.5 10 7a13 13 0 01-3.2 4.2M6.6 6.6C4.4 8 2.8 10.2 2 12c1 2.5 5 7 10 7 1.5 0 2.9-.4 4.1-1",
-    eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z",
     lock: "M5 11h14v10H5zM8 11V7a4 4 0 018 0v4", check: "M20 6L9 17l-5-5",
     dice: "M7 3h10a4 4 0 014 4v10a4 4 0 01-4 4H7a4 4 0 01-4-4V7a4 4 0 014-4z", gem: "M6 3h12l4 6-10 13L2 9zM2 9h20M12 22L8 9l4-6 4 6",
     users: "M17 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M10 11a4 4 0 100-8 4 4 0 000 8zM21 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8",
@@ -460,7 +460,7 @@
   function draft(cid) {
     if (!S.drafts[cid]) {
       const b = S.bids[cid] || {};
-      S.drafts[cid] = { priorities: [...(b.priorities || [])], hidden: [...(b.hidden || [])], attic: [...(b.attic || [])], ready: !!b.ready, dirty: false, timer: 0 };
+      S.drafts[cid] = { priorities: [...(b.priorities || [])], attic: [...(b.attic || [])], ready: !!b.ready, dirty: false, timer: 0 };
     }
     return S.drafts[cid];
   }
@@ -475,8 +475,8 @@
     const same = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
     let changed = !!was?.ready !== !!data?.ready || (was?.priorities || []).length !== (data?.priorities || []).length || (was?.attic || []).length !== (data?.attic || []).length || (was?.notice || null) !== (data?.notice || null);
     if (d && !d.dirty) {
-      if (!same(d.priorities, data?.priorities) || !same(d.hidden, data?.hidden) || !same(d.attic, data?.attic) || d.ready !== !!data?.ready) changed = true;
-      d.priorities = [...(data?.priorities || [])]; d.hidden = [...(data?.hidden || [])]; d.attic = [...(data?.attic || [])]; d.ready = !!data?.ready;
+      if (!same(d.priorities, data?.priorities) || !same(d.attic, data?.attic) || d.ready !== !!data?.ready) changed = true;
+      d.priorities = [...(data?.priorities || [])]; d.attic = [...(data?.attic || [])]; d.ready = !!data?.ready;
     }
     return changed || !was;
   }
@@ -487,7 +487,7 @@
     const ver = d.ver;
     try {
       S.saving = "saving"; paintSave();
-      await saveBid(S.raid.id, cid, { priorities: d.priorities, hidden: d.hidden, attic: d.attic.length || S.bids[cid]?.attic ? d.attic : undefined, ready: d.ready }, { byAdmin: charById(cid)?.user_id !== currentUser.uid });
+      await saveBid(S.raid.id, cid, { priorities: d.priorities, attic: d.attic.length || S.bids[cid]?.attic ? d.attic : undefined, ready: d.ready }, { byAdmin: charById(cid)?.user_id !== currentUser.uid });
       if (d.ver === ver) d.dirty = false;
       S.saving = "saved"; paintSave();
     } catch (e) {
@@ -711,31 +711,32 @@
     const dm = dropMap(), why = (x) => lockReason(ch, x);
 
     const prio = d.priorities.map((id) => dm.get(id)).filter((x) => x && !why(x));
-    const inP = new Set(prio.map((x) => x.id)), hid = new Set(d.hidden);
+    const inP = new Set(prio.map((x) => x.id));
     const attic = d.attic.map((id) => dm.get(id)).filter(Boolean), inA = new Set(attic.map((x) => x.id)), atticFull = attic.length >= ATTIC_MAX;
+    // кнопка «на чердак»: недоступна, если чердак полон или это оружие, которое у игрока уже есть
+    const atticBtn = (x, tip = "На чердак — если никто не возьмёт") => { const r = atticReason(ch.won_items, x); return ib("attic", "attic", r || (atticFull ? "Чердак заполнен" : tip), "", atticFull || !!r); };
     const rest = dropsOf().filter((x) => !inP.has(x.id) && !inA.has(x.id));
-    const lockedL = rest.filter(why), avail = rest.filter((x) => !why(x) && !hid.has(x.id)), hidL = rest.filter((x) => !why(x) && hid.has(x.id));
+    const lockedL = rest.filter(why), avail = rest.filter((x) => !why(x));
 
     const who = list.length > 1 || manage ? `<div class="who"><label for="who">${manage ? "Заявка участника" : "Персонаж"}</label><select id="who" data-sel="char">${list.map((c) => `<option value="${c.id}" ${c.id === ch.id ? "selected" : ""}>${esc(c.name)}${manage && S.bids[c.id]?.ready ? " ✓" : ""}</option>`).join("")}</select></div>` : "";
     const note = S.bids[ch.id]?.notice && !d.ready && ph === "registration" ? `<div class="banner">${ic("refresh")} ${esc(NOTICE[S.bids[ch.id].notice] || "")}</div>` : "";
     const banner = note + (proxy ? `<div class="banner">${ic("pencil")} Вы редактируете заявку игрока ${esc(ch.name)} от имени администратора</div>` : "");
 
-    const pool = avail.map((x, i) => itemCard(x, { i, acts: editable ? ib("add", "plus", "В заявку", "add") + ib("attic", "attic", atticFull ? "Чердак заполнен" : "На чердак — если никто не возьмёт", "", atticFull) + ib("hide", "eyeoff", "Скрыть — не нужен") : "" })).join("");
-    const hiddenBlock = hidL.length ? `<details class="more"><summary>Скрытые · ${hidL.length}</summary><div class="stack">${hidL.map((x) => itemCard(x, { cls: "off", acts: editable ? ib("unhide", "eye", "Вернуть") + ib("attic", "attic", "На чердак", "", atticFull) : "" })).join("")}</div></details>` : "";
-    const lockedBlock = lockedL.length ? `<div class="more locked-box"><div class="locked-h">${ic("lock")} Недоступны для приоритета · ${lockedL.length}</div><div class="stack">${lockedL.map((x) => itemCard(x, { cls: "lockd", extra: `<span class="why">${ic("lock")} ${why(x)}</span>`, acts: editable ? ib("attic", "attic", atticFull ? "Чердак заполнен" : "На чердак — слот не блокируется", "", atticFull) : "" })).join("")}</div></div>` : "";
+    const pool = avail.map((x, i) => itemCard(x, { i, drag: editable, acts: editable ? ib("add", "plus", "В приоритеты", "add") + atticBtn(x) : "" })).join("");
+    const lockedBlock = lockedL.length ? `<div class="more locked-box"><div class="locked-h">${ic("lock")} Недоступны для приоритета · ${lockedL.length}</div><div class="stack">${lockedL.map((x) => itemCard(x, { cls: "lockd", drag: editable, extra: `<span class="why">${ic("lock")} ${why(x)}</span>`, acts: editable ? atticBtn(x, "На чердак — слот не блокируется") : "" })).join("")}</div></div>` : "";
 
     const prioRows = prio.map((x, i) => itemCard(x, {
       i, drag: editable, lead: `${editable ? `<span class="grip" aria-hidden="true">${ic("grip")}</span>` : ""}<span class="num">${i + 1}</span>`,
-      acts: editable ? ib("up", "up", "Выше", "", i === 0) + ib("down", "down", "Ниже", "", i === prio.length - 1) + ib("rm", "x", "Убрать из заявки", "danger") : "",
+      acts: editable ? ib("up", "up", "Выше", "", i === 0) + ib("down", "down", "Ниже", "", i === prio.length - 1) + atticBtn(x, "Перенести на чердак") + ib("rm", "x", "Убрать из заявки", "danger") : "",
     })).join("");
 
     const atticRows = attic.map((x, i) => itemCard(x, {
-      i, lead: `<span class="num">${i + 1}</span>`, extra: why(x) ? `<span class="why">${ic("lock")} для приоритета недоступен</span>` : "",
-      acts: editable ? ib("aup", "up", "Выше", "", i === 0) + ib("adown", "down", "Ниже", "", i === attic.length - 1) + ib("arm", "x", "Убрать с чердака", "danger") : "",
+      i, drag: editable, lead: `${editable ? `<span class="grip" aria-hidden="true">${ic("grip")}</span>` : ""}<span class="num">${i + 1}</span>`, extra: atticReason(ch.won_items, x) ? `<span class="why">${ic("lock")} ${atticReason(ch.won_items, x)} — в розыгрыше не участвует</span>` : why(x) ? `<span class="why">${ic("lock")} для приоритета недоступен</span>` : "",
+      acts: editable ? ib("aup", "up", "Выше", "", i === 0) + ib("adown", "down", "Ниже", "", i === attic.length - 1) + ib("add", "plus", why(x) ? "В приоритеты нельзя: слот занят" : "Перенести в приоритеты", "add", !!why(x)) + ib("arm", "x", "Убрать с чердака", "danger") : "",
     })).join("");
     const atticBlock = `<div class="attic"><div class="col-h"><h3>${ic("attic")} Чердак</h3><small>${attic.length} из ${ATTIC_MAX} · если предмет останется</small></div>
-        <div class="stack">${atticRows || `<div class="empty">${editable ? "Необязательно: до 2 запасных предметов — достанутся, если никто не разберёт. Слоты не блокируются." : "Чердак пуст"}</div>`}</div>
-        <small class="text-muted attic-hint">Один предмет за рейд: если выиграете по приоритету, чердак не учитывается. Порядок — по приоритету.</small></div>`;
+        <div class="stack" data-dz="attic">${atticRows || `<div class="empty">${editable ? "Необязательно: до 2 запасных предметов — достанутся, если никто не разберёт. Слоты не блокируются." : "Чердак пуст"}</div>`}</div>
+        <small class="text-muted attic-hint">Один предмет за рейд: если выиграете по приоритету, чердак не учитывается. Порядок — по приоритету. Предметы можно перетаскивать.</small></div>`;
 
     let bar = "";
     if (ph === "registration" && !r.archived) {
@@ -746,10 +747,10 @@
     }
 
     return `${who}${banner}<div class="ed">
-      <section class="tile"><div class="col-h"><h3>Предметы рейда</h3><small>${avail.length} доступно</small></div>
-        <div class="stack">${pool || `<div class="empty">${dropsOf().length ? "Все предметы уже в заявке, скрыты или недоступны" : "Предметов пока нет"}</div>`}</div>${hiddenBlock}${lockedBlock}</section>
+      <section class="tile" data-dz="pool"><div class="col-h"><h3>Предметы рейда</h3><small>${avail.length} доступно</small></div>
+        <div class="stack">${pool || `<div class="empty">${dropsOf().length ? "Все предметы уже в заявке, на чердаке или недоступны" : "Предметов пока нет"}</div>`}</div>${lockedBlock}</section>
       <section class="tile prio"><div class="col-h"><h3>${proxy ? "Приоритеты: " + esc(ch.name) : "Мои приоритеты"}</h3><small>№1 — самый желанный</small></div>
-        <div class="stack" data-prio="${ch.id}">${prioRows || `<div class="empty">${editable ? "Добавьте предметы из списка слева" : "Заявка пуста"}</div>`}</div>${atticBlock}</section>
+        <div class="stack" data-prio="${ch.id}" data-dz="prio">${prioRows || `<div class="empty">${editable ? "Добавьте предметы из списка слева" : "Заявка пуста"}</div>`}</div>${atticBlock}</section>
     </div>${bar}`;
   }
 
@@ -1090,7 +1091,7 @@
     // что выбрано на данный момент (без пропавших предметов и недоступных слотов)
     const plan = ps.map((c) => {
       const b = bids[c.id] || {};
-      return { c, b, was: !!b.ready, valid: (b.priorities || []).filter((id) => dm.has(id) && !lockReason(c, dm.get(id))), validA: (b.attic || []).filter((id) => dm.has(id)) };
+      return { c, b, was: !!b.ready, valid: (b.priorities || []).filter((id) => dm.has(id) && !lockReason(c, dm.get(id))), validA: (b.attic || []).filter((id) => dm.has(id) && !atticReason(c.won_items, dm.get(id))) };
     });
     const inn = plan.filter((x) => x.valid.length || x.validA.length), out = plan.filter((x) => !x.valid.length && !x.validA.length), auto = inn.filter((x) => !x.was);
     if (!inn.length) return toast("Ни у кого нет приоритетов и чердака — закрывать пока нечего", "error");
@@ -1101,7 +1102,7 @@
     const updates = {};
     plan.forEach((x) => {
       const attic = x.validA.length || x.b.attic ? { attic: x.validA } : {};
-      if (x.valid.length || x.validA.length) { if (!x.was || x.valid.length !== (x.b.priorities || []).length || x.validA.length !== (x.b.attic || []).length) updates[x.c.id] = { priorities: x.valid, hidden: x.b.hidden || [], ...attic, ready: true, notice: null, auto_ready: !x.was }; }
+      if (x.valid.length || x.validA.length) { if (!x.was || x.valid.length !== (x.b.priorities || []).length || x.validA.length !== (x.b.attic || []).length) updates[x.c.id] = { priorities: x.valid, ...attic, ready: true, notice: null, auto_ready: !x.was }; }
       else if (x.was) updates[x.c.id] = { priorities: [], ...(x.b.attic ? { attic: [] } : {}), ready: false };
     });
     run(() => closeRegistration(r.id, updates), "Регистрация закрыта");
@@ -1130,7 +1131,7 @@
       // чердак: второй проход по тем же местам; в слоты и историю лута не пишется — только в результат рейда
       const atticMap = {};
       ready.forEach((c) => { atticMap[c.id] = (bids[c.id].attic || []).filter((id) => dm.has(id)); });
-      const att = distributeAttic({ order, drops, mainPlayers: dist.players, attic: atticMap });
+      const att = distributeAttic({ order, drops, mainPlayers: dist.players, attic: atticMap, wonByPlayer: wonMap });
 
       const players = order.map((o) => ({ id: o.id, name: o.name, roll: o.roll, tb: o.tb, place: o.place, priorities: bidMap[o.id], won_drop_id: tr.get(o.id).won_drop_id, trace: tr.get(o.id).trace }));
       const locks = dist.assignments.filter((a) => a.key).map((a) => ({ player_id: a.player_id, key: a.key, item_id: dm.get(a.drop_id).item_id }));
@@ -1155,24 +1156,16 @@
       case "toggle-deleted": S.showDeleted = !S.showDeleted; if (!S.showDeleted && S.raid?.deleted) return pickDefault(); return paintAll();
 
       // ── заявка игрока ──
-      case "add":   if (canEditBid(cid)) mutate(cid, (d) => { const id = t.closest(".it").dataset.id; d.priorities = d.priorities.filter((x) => x !== id).concat(id); d.hidden = d.hidden.filter((x) => x !== id); d.attic = d.attic.filter((x) => x !== id); }); return;
-      // чердак: до ATTIC_MAX запасных предметов; предмет либо в приоритетах, либо на чердаке
-      case "attic": {
-        if (!canEditBid(cid)) return;
-        if (draft(cid).attic.length >= ATTIC_MAX) return toast(`На чердаке максимум ${ATTIC_MAX} предмета`, "error");
-        const id = t.closest(".it").dataset.id;
-        mutate(cid, (d) => { d.priorities = d.priorities.filter((x) => x !== id); d.hidden = d.hidden.filter((x) => x !== id); if (!d.attic.includes(id)) d.attic.push(id); }, { flash: id });
-        return;
-      }
-      case "arm": if (canEditBid(cid)) mutate(cid, (d) => { d.attic = d.attic.filter((x) => x !== t.closest(".it").dataset.id); }); return;
+      // перенос между списками: те же правила и для кнопок, и для перетаскивания (moveItem)
+      case "add":    return moveItem(cid, t.closest(".it").dataset.id, "prio");
+      case "attic":  return moveItem(cid, t.closest(".it").dataset.id, "attic");
+      case "arm":    if (canEditBid(cid)) mutate(cid, (d) => { d.attic = d.attic.filter((x) => x !== t.closest(".it").dataset.id); }); return;
       case "aup": case "adown": {
         if (!canEditBid(cid)) return;
         const id = t.closest(".it").dataset.id;
         mutate(cid, (d) => { const i = d.attic.indexOf(id), j = i + (a === "aup" ? -1 : 1); if (i < 0 || j < 0 || j >= d.attic.length) return; [d.attic[i], d.attic[j]] = [d.attic[j], d.attic[i]]; }, { flash: id });
         return;
       }
-      case "hide":  if (canEditBid(cid)) mutate(cid, (d) => { const id = t.closest(".it").dataset.id; d.priorities = d.priorities.filter((x) => x !== id); d.attic = d.attic.filter((x) => x !== id); if (!d.hidden.includes(id)) d.hidden.push(id); }); return;
-      case "unhide": if (canEditBid(cid)) mutate(cid, (d) => { d.hidden = d.hidden.filter((x) => x !== t.closest(".it").dataset.id); }); return;
       case "rm":    if (canEditBid(cid)) mutate(cid, (d) => { d.priorities = d.priorities.filter((x) => x !== t.closest(".it").dataset.id); }); return;
       case "up": case "down": {
         if (!canEditBid(cid)) return;
@@ -1182,7 +1175,7 @@
       }
       case "ready": {
         if (!(r.phase === "registration") || draft(cid).ready) return;
-        mutate(cid, (d) => { d.priorities = d.priorities.filter((id) => dm.has(id) && !lockReason(charById(cid), dm.get(id))); d.attic = d.attic.filter((id) => dm.has(id)); d.ready = d.priorities.length > 0 || d.attic.length > 0; }, {});
+        mutate(cid, (d) => { d.priorities = d.priorities.filter((id) => dm.has(id) && !lockReason(charById(cid), dm.get(id))); d.attic = d.attic.filter((id) => dm.has(id) && !atticReason(charById(cid).won_items, dm.get(id))); d.ready = d.priorities.length > 0 || d.attic.length > 0; }, {});
         return toast("Заявка зафиксирована");
       }
       case "unready": if (r.phase === "registration") mutate(cid, (d) => { d.ready = false; }, {}); return;
@@ -1266,26 +1259,47 @@
     if (e.target.id === "pk-boss") paintPicker();
   });
 
-  // перетаскивание приоритетов (на телефоне — кнопки ↑ ↓)
-  const clearOver = () => { document.querySelectorAll(".over-top,.over-bot,.dragging").forEach((n) => n.classList.remove("over-top", "over-bot", "dragging")); if (S.deferPaint) { S.deferPaint = false; paintPaneSoon(); } };
+  // Перетаскивание: из списка предметов в приоритеты или на чердак, между приоритетами и чердаком,
+  // внутри каждого списка и обратно в список предметов. На телефоне вместо этого работают кнопки.
+  function moveItem(cid, id, zone, target = "", after = false) {
+    if (!canEditBid(cid) || !S.raid) return;
+    const drop = dropMap().get(id), ch = charById(cid), d = draft(cid);
+    if (!drop || !ch) return;
+    const why = lockReason(ch, drop);
+    if (zone === "prio" && why) return toast(`${why} — в приоритеты нельзя, только на чердак`, "error");
+    if (zone === "attic" && atticReason(ch.won_items, drop)) return toast(`${atticReason(ch.won_items, drop)} — на чердак нельзя`, "error");
+    if (zone === "attic" && !d.attic.includes(id) && d.attic.length >= ATTIC_MAX) return toast(`На чердаке максимум ${ATTIC_MAX} предмета`, "error");
+    mutate(cid, (dd) => {
+      dd.priorities = dd.priorities.filter((x) => x !== id); dd.attic = dd.attic.filter((x) => x !== id);
+      if (zone === "pool") return;
+      const arr = zone === "attic" ? dd.attic : dd.priorities, i = target ? arr.indexOf(target) : -1;
+      if (i < 0) arr.push(id); else arr.splice(after ? i + 1 : i, 0, id);
+    }, { flash: id });
+  }
+
+  const clearOver = () => { document.querySelectorAll(".over-top,.over-bot,.dragging,.dz-over").forEach((n) => n.classList.remove("over-top", "over-bot", "dragging", "dz-over")); if (S.deferPaint) { S.deferPaint = false; paintPaneSoon(); } };
+  const zoneOf = (el) => el.closest?.("[data-dz]");
+  const rowOver = (e, z) => { const it = z.dataset.dz === "pool" ? null : e.target.closest(".it"); return it && z.contains(it) ? it : null; };
   document.addEventListener("dragstart", (e) => {
-    const it = e.target.closest?.('.prio .it[draggable="true"]'); if (!it) return;
+    const it = e.target.closest?.('.ed .it[draggable="true"]'); if (!it) return;
     dragId = it.dataset.id; it.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragId);
   });
   document.addEventListener("dragover", (e) => {
-    const it = e.target.closest?.(".prio .it"); if (!dragId || !it || it.dataset.id === dragId) return;
+    const z = dragId && zoneOf(e.target); if (!z) return;
     e.preventDefault();
-    const b = it.getBoundingClientRect(), after = e.clientY > b.top + b.height / 2;
-    document.querySelectorAll(".over-top,.over-bot").forEach((n) => n.classList.remove("over-top", "over-bot"));
-    it.classList.add(after ? "over-bot" : "over-top");
+    document.querySelectorAll(".over-top,.over-bot,.dz-over").forEach((n) => n.classList.remove("over-top", "over-bot", "dz-over"));
+    z.classList.add("dz-over");
+    const it = rowOver(e, z);
+    if (it && it.dataset.id !== dragId) { const b = it.getBoundingClientRect(); it.classList.add(e.clientY > b.top + b.height / 2 ? "over-bot" : "over-top"); }
   });
   document.addEventListener("drop", (e) => {
-    const it = e.target.closest?.(".prio .it"); if (!dragId || !it) return;
+    const z = dragId && zoneOf(e.target); if (!z) return;
     e.preventDefault();
-    const b = it.getBoundingClientRect(), after = e.clientY > b.top + b.height / 2, id = dragId, target = it.dataset.id;
+    const it = rowOver(e, z), id = dragId, zone = z.dataset.dz;
     dragId = null; clearOver();
-    if (id === target || !canEditBid(S.editChar)) return;
-    mutate(S.editChar, (d) => { const arr = d.priorities.filter((x) => x !== id), i = arr.indexOf(target); if (i < 0) return; arr.splice(after ? i + 1 : i, 0, id); d.priorities = arr; }, { flash: id });
+    if (it?.dataset.id === id) return;                       // бросили на самого себя
+    const b = it?.getBoundingClientRect();
+    moveItem(S.editChar, id, zone, it?.dataset.id || "", !!it && e.clientY > b.top + b.height / 2);
   });
   document.addEventListener("dragend", () => { dragId = null; clearOver(); });
 
