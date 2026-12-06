@@ -229,19 +229,48 @@
     .rrow { border-radius: 18px; background: var(--bg-card2); border: 1px solid var(--border-soft); transition: border-color 0.3s, background-color 0.3s; }
     .rrow[open] { border-color: rgba(var(--accent-rgb), 0.4); }
     .rrow.me { border-color: rgba(var(--accent-rgb), 0.6); background: var(--accent-glow); }
-    .rrow summary { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto minmax(0, 1.1fr); align-items: center; gap: 0.9rem; padding: 0.6rem 0.9rem; cursor: pointer; list-style: none; }
+    html { scrollbar-gutter: stable; }
+    .rank { overflow-anchor: none; }
+    .rrow summary { display: grid; grid-template-columns: 38px minmax(0, 1fr) 8.6rem minmax(0, 1.2fr) 14px; align-items: center; gap: 0.8rem; min-height: 3.5rem; padding: 0.55rem 0.9rem; cursor: pointer; list-style: none; }
+    .rrow summary:hover { background: rgba(var(--accent-rgb), 0.06); border-radius: 18px; }
+    .chev { width: 14px; text-align: center; color: var(--text-faint); font-size: 0.8rem; line-height: 1; }
+    .chev::before { content: '▸'; display: inline-block; transition: transform 0.25s var(--ease); }
+    .rrow[open] .chev::before { transform: rotate(90deg); }
+    .rcol { display: flex; align-items: center; justify-content: flex-end; gap: 0.3rem; min-width: 0; }
+    .tbs { display: inline-flex; align-items: center; gap: 0.2rem; flex: none; width: 3.5rem; justify-content: flex-start; }
+    .tbm { font-size: 0.8rem; font-weight: 800; line-height: 1; width: 1.25rem; text-align: center; }
+    .tbm.up { color: var(--success); } .tbm.down { color: var(--danger); } .tbm.mid { color: var(--warning); }
+    .tbi { flex: none; display: grid; place-items: center; width: 1.3rem; height: 1.3rem; padding: 0; border-radius: 50%; cursor: pointer; font: italic 700 0.72rem/1 Georgia, serif; color: var(--text-muted); background: var(--bg-card); border: 1px solid var(--glass-line); transition: color 0.2s, border-color 0.2s, background-color 0.2s; }
+    .tbi:hover, .tbi[aria-expanded="true"] { color: var(--accent-soft); border-color: var(--accent); background: var(--accent-glow); }
+    .rank-more { margin-top: 0.9rem; }
+    .rank-more > summary { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; list-style: none; padding: 0.55rem 0.9rem; border-radius: 14px; color: var(--text-muted); font-size: 0.88rem; font-weight: 700; border: 1px dashed var(--glass-line); transition: border-color 0.2s, color 0.2s; }
+    .rank-more > summary::-webkit-details-marker { display: none; }
+    .rank-more > summary:hover { color: var(--text); border-color: var(--accent); }
+    .rank-more > summary .chev::before { content: '▸'; }
+    .rank-more[open] > summary .chev::before { transform: rotate(90deg); }
+    .rank-more > summary small { margin-left: auto; font-weight: 500; color: var(--text-faint); }
+    .rank-more > .rank { margin-top: 0.6rem; }
+    .tbpop { position: fixed; z-index: 1100; width: min(310px, calc(100vw - 24px)); padding: 1rem 1.1rem; border-radius: 20px; font-size: 0.86rem; line-height: 1.5; animation: pop 0.3s var(--spring); background: var(--glass-fill), color-mix(in srgb, var(--solid) 90%, transparent); }
+    .tbpop h4 { font-size: 0.95rem; margin-bottom: 0.4rem; }
+    .tbpop p { color: var(--text-muted); } .tbpop p b { color: var(--text); }
+    .tbpop ul { list-style: none; display: grid; gap: 0.25rem; margin-top: 0.7rem; }
+    .tbpop li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; padding: 0.3rem 0.5rem; border-radius: 10px; background: var(--bg-card2); }
+    .tbpop li.cur { outline: 1px solid rgba(var(--accent-rgb), 0.5); }
+    .tbpop li .place { font-size: 0.8rem; } .tbpop li .rname { font-weight: 600; } .tbpop li b { font-variant-numeric: tabular-nums; }
+    .tbpop small { display: block; margin-top: 0.6rem; color: var(--text-faint); }
     .rrow summary::-webkit-details-marker { display: none; }
     .place { font-weight: 800; color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: center; }
-    .rrow:nth-child(-n+3) .place { color: var(--accent-soft); }
+    .rrow.top .place { color: var(--accent-soft); }
     .rname { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .rollnum { font-size: 1.35rem; font-weight: 800; min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; color: var(--accent-soft); }
-    .tb { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; margin-left: 0.4rem; }
     .rget { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
     .rget .qi { width: 34px; height: 34px; border-radius: 10px; }
     .rget .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.88rem; min-width: 0; }
-    .trace { padding: 0.2rem 1rem 0.9rem 4rem; display: grid; gap: 0.35rem; font-size: 0.84rem; }
-    .trace li { list-style: none; display: flex; align-items: center; gap: 0.6rem; color: var(--text-muted); }
-    .trace .o { font-weight: 700; font-size: 0.78rem; }
+    .trace { padding: 0.2rem 1rem 0.9rem calc(38px + 0.9rem + 0.8rem); display: grid; gap: 0.35rem; font-size: 0.84rem; animation: traceIn 0.28s var(--ease) both; }
+    @keyframes traceIn { from { opacity: 0; transform: translateY(-4px); } }
+    .trace li { list-style: none; display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) minmax(0, 16rem); align-items: baseline; gap: 0.6rem; color: var(--text-muted); }
+    .trace li > span:nth-child(2) { overflow-wrap: anywhere; }
+    .trace .o { font-weight: 700; font-size: 0.78rem; text-align: right; }
     .o.won { color: var(--success); } .o.locked, .o.owned, .o.taken { color: var(--danger); } .o.annulled { color: var(--text-faint); }
     .winner-card { animation: pop 0.7s var(--spring) both; }
     @keyframes pop { from { transform: scale(0.9); opacity: 0; } }
@@ -308,6 +337,9 @@
     .rv-row .rn { display: inline-block; height: 1.15em; line-height: 1.15; font-weight: 800; min-width: 2.4ch; text-align: right; }
     .rv-row .rtb { display: inline-block; height: 1.15em; line-height: 1.15; font-style: normal; font-size: .72rem; color: var(--text-muted); min-width: 3.2ch; }
     .rv-row .rtb::before { content: '↳ '; float: left; }
+    .rv-row .rtb.done { height: auto; min-width: 0; display: inline-flex; align-items: center; gap: .2rem; }
+    .rv-row .rtb.done::before { content: none; }
+    .rv-row .rtb .tbm { width: auto; font-size: .78rem; }
     .rv-row .rgot { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
     .rv-row.on { color: var(--text); background: var(--glass-fill); border-color: var(--glass-line); box-shadow: var(--glass-edge); }
     .rv-row.on .rn { color: var(--accent-soft); }
@@ -346,8 +378,8 @@
     @media (max-width: 900px) { .ed { grid-template-columns: 1fr; } .prio { position: static; max-height: none; overflow: visible; } .hero { padding: 1.4rem 1.2rem; } .acts { justify-content: flex-start; } }
     @media (max-width: 640px) {
       .step span { display: none; } .grid { grid-template-columns: 1fr; }
-      .rrow summary { grid-template-columns: 30px minmax(0, 1fr) auto; } .rrow summary .rget { grid-column: 2 / -1; }
-      .trace { padding-left: 1rem; } .ready-bar { bottom: 8px; }
+      .rrow summary { grid-template-columns: 30px minmax(0, 1fr) 8.2rem 14px; gap: 0.5rem 0.6rem; } .rrow summary .rget { grid-column: 2 / 4; grid-row: 2; } .rrow summary .chev { grid-row: 1; grid-column: 4; }
+      .trace { padding-left: 1rem; } .trace li { grid-template-columns: 2rem minmax(0, 1fr); } .trace li .o { grid-column: 2; text-align: left; } .ready-bar { bottom: 8px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; } }
   </style>
@@ -367,6 +399,7 @@
       <div class="seg" id="seg-view" role="group" aria-label="Раздел">
         <button data-view="active" aria-pressed="true">Активные<span class="cnt" id="cnt-active"></span></button>
         <button data-view="archive" aria-pressed="false">Архив<span class="cnt" id="cnt-archive"></span></button>
+        <button data-view="deleted" aria-pressed="false" id="seg-del" hidden>Удалённые<span class="cnt" id="cnt-deleted"></span></button>
       </div>
       <button class="btn btn-primary" id="btn-new" hidden></button>
     </div>
@@ -463,7 +496,7 @@
   let dragId = null;
   const S = {
     raids: [], chars: [], items: new Map(), bosses: [],
-    view: "active", showDeleted: false,
+    view: "active", open: new Set(), nopOpen: false,
     raid: null, bids: {}, drafts: {}, result: null, legacy: null,
     tab: "", editChar: null, justRolled: false, saving: "", busy: false, ready: false, painted: null, paneKey: "", lastPhase: {}, flash: "",
   };
@@ -542,10 +575,11 @@
 
   // ═══════════════ подписки ═══════════════
   // Список рейдов — один живой запрос: новые рейды, фазы и предметы обновляются у всех без перезагрузки.
-  function teardown() { unsubs.forEach((u) => u()); unsubs = []; Object.values(S.drafts).forEach((d) => clearTimeout(d.timer)); S.bids = {}; S.drafts = {}; S.result = null; S.legacy = null; }
+  function teardown() { unsubs.forEach((u) => u()); unsubs = []; Object.values(S.drafts).forEach((d) => clearTimeout(d.timer)); S.bids = {}; S.drafts = {}; S.result = null; S.legacy = null; S.open = new Set(); S.nopOpen = false; closeTb(); }
 
-  const visibleRaids = () => S.raids.filter((r) => S.view === "archive"
-    ? (r.deleted ? admin && S.showDeleted : isArchived(r))
+  // «Удалённые» — отдельный раздел, виден только админу (рейды хранятся с пометкой deleted, их можно восстановить)
+  const visibleRaids = () => S.raids.filter((r) => S.view === "deleted" ? admin && r.deleted
+    : S.view === "archive" ? !r.deleted && isArchived(r)
     : !r.deleted && !isArchived(r));
 
   function selectRaid(id) {
@@ -614,7 +648,10 @@
     const arc = S.raids.filter((r) => !r.deleted && isArchived(r));
     $("#cnt-active").textContent = act.length || "";
     $("#cnt-archive").textContent = arc.length || "";
-    $("#sub").textContent = S.view === "archive" ? "Прошлые рейды и их результаты" : "Приоритеты → ролл → распределение. Один предмет на игрока за рейд.";
+    $("#seg-del").hidden = !admin;
+    $("#cnt-deleted").textContent = (admin && S.raids.filter((r) => r.deleted).length) || "";
+    $("#sub").textContent = S.view === "deleted" ? "Удалённые рейды видит только администратор: их можно восстановить или удалить навсегда"
+      : S.view === "archive" ? "Прошлые рейды и их результаты" : "Приоритеты → ролл → распределение. Один предмет на игрока за рейд.";
     document.querySelectorAll("#seg-view button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === S.view)));
     const nb = $("#btn-new"); nb.hidden = !manage; nb.innerHTML = `${ic("plus")} Новый рейд`;
     paintChips();
@@ -629,11 +666,10 @@
   }
   function paintChips() {
     const list = visibleRaids();
-    const del = admin && S.view === "archive" ? `<button class="chip tile" data-a="toggle-deleted" aria-pressed="${S.showDeleted}"><b>${S.showDeleted ? "Скрыть удалённые" : "Показать удалённые"}</b><small>только для админа</small></button>` : "";
     $("#chips").innerHTML = list.map((r) => {
-      const [k, label] = isLegacy(r) ? ["", "Старый формат"] : r.archived ? ["", "Архив"] : PH[r.phase] || PH.registration;
+      const [k, label] = r.deleted ? ["bad", "Удалён"] : isLegacy(r) ? ["", "Старый формат"] : r.archived ? ["", "Архив"] : PH[r.phase] || PH.registration;
       return `<button class="chip tile ${r.deleted ? "del" : ""}" data-raid="${r.id}" aria-pressed="${S.raid?.id === r.id}"><b>${fmtShort(r.date)}</b><small><span class="pill ${k}">${label}</span>${isLegacy(r) ? "" : plural(r.drop_count || 0, "предмет", "предмета", "предметов")}</small></button>`;
-    }).join("") + del;
+    }).join("");
     requestAnimationFrame(() => {
       const cur = $('.chip[aria-pressed="true"][data-raid]'), c = $("#chips");
       if (cur && S.scrollChip !== S.raid?.id) { S.scrollChip = S.raid?.id; c.scrollTo({ left: Math.max(0, cur.offsetLeft - (c.clientWidth - cur.offsetWidth) / 2), behavior: "smooth" }); }
@@ -690,7 +726,9 @@
     const el = $("#detail"), r = S.raid;
     if (!r) {
       S.painted = null;
-      el.innerHTML = S.view === "archive"
+      el.innerHTML = S.view === "deleted"
+        ? `<div class="empty tile">${ic("trash")}<b>Удалённых рейдов нет</b><span>Здесь появятся рейды, которые вы удалите. Их можно будет восстановить.</span></div>`
+        : S.view === "archive"
         ? `<div class="empty tile">${ic("archive")}<b>Архив пуст</b><span>Сюда попадают завершённые рейды.</span></div>`
         : `<div class="empty tile">${ic("dice")}<b>Активных рейдов нет</b><span>${manage ? "Создайте сессию: выберите участников и добавьте выпавшие предметы." : "Администратор ещё не создал новый рейд."}</span>${manage ? `<button class="btn btn-primary" data-a="new">${ic("plus")} Новый рейд</button>` : ""}</div>`;
       return;
@@ -820,6 +858,38 @@
   }
 
   // ── Итоги ──
+  // Тай-брейк: основной ролл у равных остаётся прежним, а выше/ниже среди них решает отдельный бросок.
+  // В списках это показано стрелкой (▲ выиграл, ▼ проиграл) и значком «i» с пояснением и результатом броска.
+  function tieGroups(R) {
+    const by = new Map(), info = new Map();
+    R.players.forEach((p) => { if (p.tb?.length) { if (!by.has(p.roll)) by.set(p.roll, []); by.get(p.roll).push(p); } });
+    by.forEach((g, roll) => {
+      g.sort((a, b) => a.place - b.place);
+      g.forEach((p, i) => info.set(p.id, { roll, group: g, dir: i === 0 ? "up" : i === g.length - 1 ? "down" : "mid" }));
+    });
+    return info;
+  }
+  const TB_DIR = { up: ["▲", "Выиграл(а) тай-брейк: выше среди равных"], down: ["▼", "Проиграл(а) тай-брейк: ниже среди равных"], mid: ["↕", "Тай-брейк: выше одних и ниже других"] };
+  const tieMark = (info, p) => {
+    const x = info.get(p.id); if (!x) return "";
+    const [arrow, tip] = TB_DIR[x.dir];
+    return `<span class="tbm ${x.dir}" title="${tip}">${arrow}</span><button type="button" class="tbi" data-tb="${esc(p.id)}" aria-label="Тай-брейк: пояснение" aria-expanded="false" title="Что это?">i</button>`;
+  };
+  let tbPop = null;
+  function closeTb() { if (!tbPop) return; document.querySelector(`.tbi[data-tb="${tbPop.dataset.for}"]`)?.setAttribute("aria-expanded", "false"); tbPop.remove(); tbPop = null; }
+  function openTb(btn) {
+    const id = btn.dataset.tb, same = tbPop?.dataset.for === id; closeTb();
+    const x = S.result && tieGroups(S.result).get(id); if (!x || same) return;
+    const rounds = Math.max(...x.group.map((p) => p.tb.length));
+    tbPop = document.createElement("div"); tbPop.className = "tbpop glass"; tbPop.dataset.for = id; tbPop.setAttribute("role", "dialog"); tbPop.setAttribute("aria-label", "Тай-брейк");
+    tbPop.innerHTML = `<h4>Тай-брейк</h4><p>У ${plural(x.group.length, "игрока", "игроков", "игроков")} выпал одинаковый ролл <b>${x.roll}</b>. Он остаётся прежним: отдельный бросок 1–100 определил только порядок между ними и никого не поднимает выше тех, у кого ролл больше.</p>
+      <ul>${x.group.map((p) => `<li class="${p.id === id ? "cur" : ""}"><span class="place">${p.place}</span><span class="rname">${esc(p.name)}</span><b>${p.tb.join(" → ")}</b></li>`).join("")}</ul>${rounds > 1 ? `<small>Если бросок тоже совпадал, бросали ещё раз; числа показаны по порядку бросков.</small>` : ""}`;
+    document.body.appendChild(tbPop); btn.setAttribute("aria-expanded", "true");
+    const r = btn.getBoundingClientRect(), w = tbPop.offsetWidth, h = tbPop.offsetHeight;
+    tbPop.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.right - w)) + "px";
+    tbPop.style.top = (r.bottom + 8 + h > innerHeight - 12 ? Math.max(12, r.top - h - 8) : r.bottom + 8) + "px";
+  }
+
   function resultsHTML() {
     const R = S.result;
     if (!R) return `<div class="skeleton-box"></div>`;
@@ -831,7 +901,9 @@
     const empty = R.players.filter((p) => !p.won_drop_id && !A.get(p.id)?.won_drop_id).length;
     const OUT = { main_won: "Не участвует — предмет получен в основном распределении", won: "Получил", owned: "Предмет уже получен ранее", locked: "Слот уже заблокирован", annulled: "Аннулирована — предмет уже получен" };
 
-    const rows = [...R.players].sort((a, b) => a.place - b.place).map((p, i) => {
+    const tie = tieGroups(R);
+    const gotAny = (p) => !!p.won_drop_id || !!A.get(p.id)?.won_drop_id;
+    const rowHTML = (p, i) => {
       const got = dm.get(p.won_drop_id), at = A.get(p.id), ag = dm.get(at?.won_drop_id);
       const tr = (p.trace || []).map((t, n) => {
         const x = dm.get(t.drop_id);
@@ -843,12 +915,17 @@
         const lbl = t.outcome === "won" ? "Получил с чердака" : t.outcome === "taken" ? `Забрал(а) ${esc(pl.get(t.by)?.name || "другой игрок")}` : t.outcome === "annulled" ? "Аннулирована — предмет с чердака уже получен" : OUT[t.outcome] || "";
         return `<li><b>№${n + 1}</b><span>${esc(x?.item_name || "Предмет")}</span><span class="o ${t.outcome}">${lbl}</span></li>`;
       }).join("") : "";
-      return `<details class="rrow ${mine.has(p.id) ? "me" : ""}" style="--i:${i}"><summary>
+      return `<details class="rrow ${mine.has(p.id) ? "me" : ""} ${p.place <= 3 ? "top" : ""}" data-pid="${esc(p.id)}" style="--i:${i}" ${S.open.has(p.id) ? "open" : ""}><summary>
         <span class="place">${p.place}</span><span class="rname">${esc(p.name)}${mine.has(p.id) ? " · вы" : ""}</span>
-        <span><span class="rollnum" data-v="${p.roll}">${p.roll}</span>${p.tb?.length ? `<span class="tb" title="Тай-брейк между равными">тай-брейк ${p.tb.join(" → ")}</span>` : ""}</span>
-        <span class="rget q-${esc((got || ag)?.item_quality || "epic")}">${got ? `${plate(got.item_id, got.item_quality)}<span class="nm">${esc(got.item_name)}</span>` : ag ? `${plate(ag.item_id, ag.item_quality)}<span class="nm">${esc(ag.item_name)}</span><em class="atag">${ic("attic")} чердак</em>` : `<span class="win none">ничего не получил</span>`}</span></summary>
+        <span class="rcol"><span class="rollnum">${p.roll}</span><span class="tbs">${tieMark(tie, p)}</span></span>
+        <span class="rget q-${esc((got || ag)?.item_quality || "epic")}">${got ? `${plate(got.item_id, got.item_quality)}<span class="nm">${esc(got.item_name)}</span>` : ag ? `${plate(ag.item_id, ag.item_quality)}<span class="nm">${esc(ag.item_name)}</span><em class="atag">${ic("attic")} чердак</em>` : `<span class="win none">ничего не получил</span>`}</span><span class="chev" aria-hidden="true"></span></summary>
         <ul class="trace">${tr || (at ? "" : `<li>Заявка была пустой</li>`)}${atr}</ul></details>`;
-    }).join("");
+    };
+    // сначала те, кто что-то получил; остальные — ниже в закрытом списке (места сохраняются)
+    const byPlace = [...R.players].sort((a, b) => a.place - b.place);
+    const rowsWin = byPlace.filter(gotAny).map(rowHTML).join("");
+    const noPrize = byPlace.filter((p) => !gotAny(p));
+    const rowsRest = noPrize.length ? `<details class="rank-more" data-grp="nopr" ${S.nopOpen ? "open" : ""}><summary><span class="chev" aria-hidden="true"></span>Без предмета<small>${noPrize.length}</small></summary><div class="rank">${noPrize.map(rowHTML).join("")}</div></details>` : "";
 
     const grid = R.drops.map((x, i) => {
       const w = pl.get(won.get(x.id)), aw = !w && pl.get(aWon.get(x.id)), z = w || aw;
@@ -861,7 +938,7 @@
         <div class="sum tile rise" style="--i:1"><b>${R.players.length}</b><span>участников ролла</span></div>
         <div class="sum tile rise" style="--i:2"><b>${empty}</b><span>без предмета</span></div></div>
       <div class="ed"><section class="tile"><div class="col-h"><h3>Предметы</h3></div><div class="stack">${grid}</div></section>
-      <section class="tile"><div class="col-h"><h3>Порядок ролла</h3><small>нажмите на строку — приоритеты игрока</small></div><div class="rank">${rows}</div>${out}</section></div>`;
+      <section class="tile"><div class="col-h"><h3>Порядок ролла</h3><small>нажмите на строку — приоритеты игрока</small></div><div class="rank">${rowsWin || `<div class="empty">Предметы никому не достались</div>`}</div>${rowsRest}${out}</section></div>`;
   }
 
   // ── Шоу ролла ──
@@ -884,7 +961,8 @@
     const dm = new Map(R.drops.map((d) => [d.id, d]));
     const mine = new Set(myParticipants().map((c) => c.id)), myP = byPlace.find((p) => mine.has(p.id));
     const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-    const giveMs = clamp(40000 / n, 3200, 5200);
+    const giveMs = clamp(28000 / n, 2300, 3700);              // время на одного победителя (было 3,2–5,2 с)
+    const FAST = 260;                                         // «пролёт» мимо тех, кому ничего не досталось, мс на полшага
     const V0 = 38;                                            // стартовая скорость прокрутки, чисел в секунду (средняя)
 
     // Панель предметов: у участника сверху его приоритеты по порядку («что ещё в игре»), ниже — всё остальное, что тоже разыгрывается
@@ -986,6 +1064,12 @@
         if (myP?.tb?.length > j) its.push({ node: q("#rv-tb"), final: myP.tb[j], ms: 2600, blur: true });
         await spinMany(its); if (!live()) return; await wait(800);
       }
+      // основной ролл не менялся; у равных остаётся стрелка (▲ выиграл тай-брейк, ▼ проиграл) и значок с пояснением
+      if (maxTb) {
+        const tg = tieGroups(R);
+        tg.forEach((x, id) => { const t = row(id)?.querySelector(".rtb"); if (!t) return; t.classList.add("done"); t.innerHTML = tieMark(tg, { id }); });
+        await wait(900); if (!live()) return;
+      }
 
       // итоговый порядок
       q("#rv-k").textContent = "Итоговый порядок"; await wait(700); if (!live()) return;
@@ -1001,7 +1085,9 @@
         const p = byPlace[i - 1], r = row(p.id), got = dm.get(p.won_drop_id);
         nameEl.textContent = p.name; num.textContent = p.roll; sub.textContent = `место ${p.place} · ролл ${p.roll}`; prize.innerHTML = ""; prize.classList.remove("pop");
         focusRow(r); settle(num);
-        await wait(giveMs * 0.5); if (!live()) return;
+        // кому ничего не досталось — пролетаем быстро (свою строку задерживаем чуть дольше, чтобы успеть прочитать)
+        const half = got ? giveMs * 0.5 : p.id === myP?.id ? 700 : FAST;
+        await wait(half); if (!live()) return;
         sub.textContent = got ? "получает" : "";
         prize.innerHTML = got ? `<span class="q-${esc(got.item_quality || "epic")}" style="display:contents">${plate(got.item_id, got.item_quality)}</span><span>${esc(got.item_name)}</span>` : `<span class="none">ничего не достаётся</span>`;
         void prize.offsetWidth; prize.classList.add("pop");
@@ -1020,7 +1106,7 @@
           r.querySelector(".rgot").textContent = "без предмета";
           if (myP && p.id === myP.id) (p.trace || []).forEach((tr) => { const tt = q(`.rv-it[data-id="${tr.drop_id}"]`); if (tt && !tt.classList.contains("gone")) { tt.classList.add("off"); tt.querySelector("small").textContent = { annulled: "заявка аннулирована", locked: "слот уже занят", owned: "уже получен ранее", taken: "уже разобран" }[tr.outcome] || ""; } });
         }
-        bar(0.35 + 0.65 * (i / n)); await wait(giveMs * 0.5);
+        bar(0.35 + 0.65 * (i / n)); await wait(half);
       }
       // 3. чердак: те, кто ничего не получил и положил запасные предметы, берут оставшееся — по тем же местам
       const aw = (R.attic || []).filter((a) => a.won_drop_id);
@@ -1185,7 +1271,6 @@
       case "close-sheet": return closeSheet();
       case "chips-prev": case "chips-next": { const c = $("#chips"); return c.scrollBy({ left: (a === "chips-prev" ? -1 : 1) * c.clientWidth * 0.8, behavior: "smooth" }); }
       case "rv-skip": return stopReveal(true);
-      case "toggle-deleted": S.showDeleted = !S.showDeleted; if (!S.showDeleted && S.raid?.deleted) return pickDefault(); return paintAll();
 
       // ── заявка игрока ──
       // перенос между списками: те же правила и для кнопок, и для перетаскивания (moveItem)
@@ -1227,8 +1312,8 @@
       case "reroll": if (await ask("Перезапустить ролл?", "Текущие результаты будут удалены, слоты победителей разблокированы. Затем вы сможете запустить ролл заново с теми же заявками.", "Перезапустить")) run(() => revertRoll(r.id, "locked"), "Результаты сброшены"); return;
       case "archive": if (await ask("Перенести в архив?", r.phase === "done" ? "Рейд останется доступен в архиве." : "Рейд ещё не завершён. Он уйдёт в архив как есть.", "В архив")) run(() => setArchived(r.id, true), "Рейд в архиве"); return;
       case "unarchive": return void run(() => setArchived(r.id, false), "Рейд возвращён");
-      case "delete": if (await ask("Удалить рейд?", `Рейд от ${fmtDate(r.date)} будет помечен удалённым. Его можно восстановить.`, "Удалить", true)) run(() => softDeleteRaid(r.id), "Рейд удалён"); return;
-      case "restore": return void run(() => restoreRaid(r.id), "Рейд восстановлен");
+      case "delete": if (await ask("Удалить рейд?", `Рейд от ${fmtDate(r.date)} уйдёт в раздел «Удалённые» (виден только админу), а слоты победителей этого рейда разблокируются. Рейд можно восстановить — блокировки вернутся.`, "Удалить", true)) run(() => softDeleteRaid(r.id), "Рейд удалён"); return;
+      case "restore": return void run(async () => { const sk = await restoreRaid(r.id); if (sk) toast(`Не вернулись блокировки слотов: ${sk} (слот уже занят другим предметом)`, "error"); }, "Рейд восстановлен");
       case "hard-delete":
         if (await ask("Удалить навсегда?", "Рейд, заявки и итоги будут удалены безвозвратно. Слоты победителей разблокируются.", "Удалить", true) && await ask("Последнее предупреждение", "Точно удалить без возможности восстановления?", "Да, удалить", true)) {
           run(() => hardDeleteRaid(r.id, r.version), "Рейд удалён навсегда");
@@ -1265,6 +1350,8 @@
   document.addEventListener("click", (e) => {
     const g = (s) => e.target.closest(s);
     let t;
+    if ((t = g("[data-tb]"))) { e.preventDefault(); return openTb(t); }          // значок «i» лежит внутри summary: не раскрываем строку
+    if (tbPop && !g(".tbpop")) closeTb();
     if ((t = g("[data-a]"))) return void action(t.dataset.a, t);
     if ((t = g("[data-tab]"))) { S.tab = t.dataset.tab; return paintDetail(); }
     if ((t = g("[data-raid]"))) return selectRaid(t.dataset.raid);
@@ -1279,6 +1366,14 @@
     if ((t = g("#pk-list .it"))) { PK.sel = S.items.get(t.dataset.id) || null; PK.prop = ""; return paintPicker(); }
     if ((t = g("[data-prop]"))) { PK.prop = t.dataset.prop; return paintPicker(); }
   });
+  // запоминаем раскрытые строки итогов: страница перерисовывается при каждом обновлении данных, и строки не должны схлопываться
+  document.addEventListener("toggle", (e) => {
+    const d = e.target; if (!(d instanceof HTMLDetailsElement)) return;
+    if (d.dataset.pid) d.open ? S.open.add(d.dataset.pid) : S.open.delete(d.dataset.pid);
+    else if (d.dataset.grp === "nopr") S.nopOpen = d.open;
+  }, true);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeTb(); });
+  addEventListener("scroll", closeTb, { passive: true }); addEventListener("resize", closeTb);
   $("#chips").addEventListener("scroll", updateArrows, { passive: true });
   addEventListener("resize", updateArrows);
   document.querySelector(".arr.l").innerHTML = ic("left"); document.querySelector(".arr.r").innerHTML = ic("right");
