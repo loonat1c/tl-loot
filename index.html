@@ -344,12 +344,16 @@
 
   <script type="module">
     import { initNavbar } from "./js/modules/navbar.js";
+    import { authReady, getUser } from "./js/modules/auth.js";
+    import { initGuide } from "./js/modules/guide-popup.js";
     import { db } from "./js/firebase.js";
     import { countUp } from "./js/modules/fx.js";
     import { collection, collectionGroup, getDocs, getDoc, doc, query, orderBy }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     initNavbar();
+    // приветственный попап про гид; кнопка «?» — для тех, кто не вошёл в аккаунт
+    initGuide({ guest: authReady.then(() => !getUser()) });
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
