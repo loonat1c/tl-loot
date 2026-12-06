@@ -17,6 +17,7 @@ import {
   collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, deleteField,
   query, orderBy, where, serverTimestamp, writeBatch, runTransaction,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { freeKey } from "./loot-engine.js";
 
 const raidRef   = (id) => doc(db, "raids", id);
 const bidsCol   = (id) => collection(db, "raids", id, "bids");
@@ -152,13 +153,13 @@ export function commitRoll(raidId, { result, locks, loot, userId }) {
 
 // Откат результата: «перезапустить ролл» (toPhase = locked) или «открыть редактирование» (registration).
 // Снимает блокировки слотов и записи истории, созданные этим роллом.
-export async function revertRoll(raidId, toPhase) {
+export async function revertRoll(raidId, toPhase, { skipLocks = false } = {}) {
   const snap = await getDoc(resultRef(raidId));
   const batch = writeBatch(db);
 
   if (snap.exists()) {
     const { locks = [], loot = [] } = snap.data();
-    locks.forEach((l) => batch.update(doc(db, "characters", l.player_id), { [`won_items.${l.key}`]: deleteField() }));
+    if (!skipLocks) locks.forEach((l) => batch.update(doc(db, "characters", l.player_id), { [`won_items.${l.key}`]: deleteField() }));
     loot.forEach((h) => batch.delete(doc(db, "loot_history", h.drop_id)));
     batch.delete(resultRef(raidId));
   }
@@ -182,19 +183,66 @@ async function setHistoryDeleted(raidId, flag) {
   await batch.commit();
 }
 
+// ── Блокировки слотов при удалении / восстановлении ──
+// Удалённый рейд не должен держать слоты игроков: при удалении снимаем блокировки, выставленные его роллом,
+// при восстановлении — возвращаем (если слот за это время не занял другой предмет).
+async function releaseLocks(raidId) {
+  const res = await getDoc(resultRef(raidId));
+  const locks = res.exists() ? res.data().locks || [] : [];
+  if (!locks.length) return;
+  const chars = new Map();
+  for (const pid of new Set(locks.map((l) => l.player_id))) chars.set(pid, (await getDoc(doc(db, "characters", pid))).data()?.won_items || {});
+  const batch = writeBatch(db);
+  locks.forEach((l) => {
+    const v = chars.get(l.player_id)?.[l.key];
+    if (v === l.item_id || v?.item_id === l.item_id) batch.update(doc(db, "characters", l.player_id), { [`won_items.${l.key}`]: deleteField() });   // чужие блокировки не трогаем
+  });
+  await batch.commit();
+}
+
+// Возвращает число блокировок, которые вернуть не удалось (слот уже занят другим предметом)
+async function restoreLocks(raidId) {
+  const res = await getDoc(resultRef(raidId));
+  const locks = res.exists() ? res.data().locks || [] : [];
+  if (!locks.length) return 0;
+  const won = new Map();
+  for (const pid of new Set(locks.map((l) => l.player_id))) {
+    const snap = await getDoc(doc(db, "characters", pid));
+    if (snap.exists()) won.set(pid, { ...(snap.data().won_items || {}) });
+  }
+  const batch = writeBatch(db);
+  let skipped = 0;
+  locks.forEach((l) => {
+    const w = won.get(l.player_id);
+    if (!w) { skipped++; return; }
+    const slot = l.key.replace(/\d+$/, "");
+    const key = !w[l.key] ? l.key : freeKey(w, slot);
+    if (!key) { skipped++; return; }
+    w[key] = l.item_id;
+    batch.update(doc(db, "characters", l.player_id), { [`won_items.${key}`]: l.item_id });
+  });
+  await batch.commit();
+  return skipped;
+}
+
 export async function softDeleteRaid(raidId) {
-  await updateRaid(raidId, { deleted: true, deleted_at: serverTimestamp() });
+  await releaseLocks(raidId);
+  await updateRaid(raidId, { deleted: true, deleted_at: serverTimestamp(), locks_released: true });
   await setHistoryDeleted(raidId, true);
 }
 
 export async function restoreRaid(raidId) {
-  await updateRaid(raidId, { deleted: false, deleted_at: null });
+  const snap = await getDoc(raidRef(raidId));
+  const skipped = snap.data()?.locks_released ? await restoreLocks(raidId) : 0;   // у рейдов, удалённых раньше, блокировки не снимались
+  await updateRaid(raidId, { deleted: false, deleted_at: null, locks_released: deleteField() });
   await setHistoryDeleted(raidId, false);
+  return skipped;
 }
 
 export async function hardDeleteRaid(raidId, version) {
   if (version === 2) {
-    await revertRoll(raidId, "locked").catch(() => {});   // вернуть слоты игрокам
+    const released = (await getDoc(raidRef(raidId))).data()?.locks_released;
+    await revertRoll(raidId, "locked", { skipLocks: !!released }).catch(() => {});   // слоты вернуть игрокам (если ещё не возвращены)
     const bids = await getDocs(bidsCol(raidId));
     await Promise.all(bids.docs.map((d) => deleteDoc(d.ref)));
   } else {
