@@ -147,8 +147,6 @@
     .ed > section { padding: 1.3rem; }
 
     /* ── Панель характеристик предмета (как на странице «Предметы») ── */
-    .idr-ov { position: fixed; inset: 0; z-index: 890; background: var(--scrim); opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0.35s; }
-    .idr-ov.on { opacity: 1; visibility: visible; }
     .idr { position: fixed; z-index: 900; top: 14px; right: 14px; bottom: 14px; width: min(470px, calc(100vw - 28px)); overflow-y: auto; padding: 1.7rem; border-radius: 30px; border: 1px solid var(--glass-line); background: var(--glass-fill), color-mix(in srgb, var(--solid) 80%, transparent); box-shadow: var(--glass-edge), var(--shadow-md); -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%); transform: translateX(calc(100% + 40px)); visibility: hidden; transition: transform 0.6s var(--spring), visibility 0.6s; }
     .idr.on { transform: none; visibility: visible; }
     .idr-x { position: absolute; top: 1rem; right: 1rem; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border-radius: 12px; cursor: pointer; color: var(--text); background: var(--bg-card2); border: 1px solid var(--glass-line); }
@@ -1338,8 +1336,8 @@
   document.addEventListener("dragend", () => { dragId = null; clearOver(); });
 
   // ── Характеристики предмета: клик по карточке открывает панель справа, как на странице «Предметы» ──
-  document.body.insertAdjacentHTML("beforeend", `<div class="idr-ov" id="idr-ov"></div><aside class="idr" id="idr" aria-hidden="true" aria-label="Характеристики предмета"></aside>`);
-  const idr = $("#idr"), idrOv = $("#idr-ov");
+  document.body.insertAdjacentHTML("beforeend", `<aside class="idr" id="idr" aria-hidden="true" aria-label="Характеристики предмета"></aside>`);
+  const idr = $("#idr");
   let idrFocus = null;
   const QUAL = Object.fromEntries(QUALITY.map((x) => [x.id, x.label])), WTYPE = Object.fromEntries(WEAPONS.map((w) => [w.id, w.label]));
   const bossIcon = (b) => (b?.icon ? `/assets/img/bosses/${b.icon.replace(/\.png$/i, ".webp")}` : "");
@@ -1373,18 +1371,16 @@
     // data-id у карточки — id дропа в рейде (в окне добавления предметов — id предмета каталога)
     const drop = dropMap().get(id) || S.result?.drops?.find((d) => d.id === id), it = S.items.get(drop?.item_id || id);
     if (!it) return toast("Подробностей по этому предмету нет в каталоге", "error");
-    idrFocus = document.activeElement;
+    if (!idr.classList.contains("on")) idrFocus = document.activeElement;
     idr.innerHTML = itemDetail(it); idr.scrollTop = 0;
-    idr.classList.add("on"); idrOv.classList.add("on"); idr.setAttribute("aria-hidden", "false");
-    idr.querySelector("[data-idr-close]").focus({ preventScroll: true });
+    idr.classList.add("on"); idr.setAttribute("aria-hidden", "false");   // без затемнения и без перехвата фокуса: остальной интерфейс остаётся рабочим
   }
-  function closeItem() { idr.classList.remove("on"); idrOv.classList.remove("on"); idr.setAttribute("aria-hidden", "true"); idrFocus?.focus?.({ preventScroll: true }); }
-  idrOv.addEventListener("click", closeItem);
+  function closeItem() { idr.classList.remove("on"); idr.setAttribute("aria-hidden", "true"); idrFocus?.focus?.({ preventScroll: true }); }
   idr.addEventListener("click", (e) => { if (e.target.closest("[data-idr-close]")) closeItem(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && idr.classList.contains("on")) closeItem(); });
   document.addEventListener("click", (e) => {
     const card = e.target.closest(".it");
-    if (!card || e.target.closest("button, a, input, select, textarea, label, [data-a]") || card.closest(".modal-overlay, #pk-list")) return;
+    if (!card || !e.target.isConnected || e.target.closest("button, a, input, select, textarea, label, [data-a]") || card.closest(".modal-overlay, #pk-list")) return;
     openItem(card.dataset.id);
   });
 
