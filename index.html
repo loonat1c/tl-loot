@@ -352,7 +352,7 @@
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     initNavbar();
-    // приветственный попап про гид; кнопка «?» — для тех, кто не вошёл в аккаунт
+    // приветственный попап про гайд; кнопка «?» — для тех, кто не вошёл в аккаунт
     initGuide({ guest: authReady.then(() => !getUser()) });
 
     const $ = (id) => document.getElementById(id);
