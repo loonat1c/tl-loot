@@ -1,6 +1,6 @@
-// Приветственный попап про гид и плавающая кнопка «?» (главная страница).
+// Приветственный попап про гайд и плавающая кнопка «?» (главная страница).
 //  • попап показывается один раз за сеанс; «Больше не показывать» отключает его насовсем (localStorage);
-//  • кнопка «?» нужна тем, кто не вошёл в аккаунт: ведёт на страницу гида.
+//  • кнопка-подсказка нужна тем, кто не вошёл в аккаунт: ведёт на страницу гайда.
 const GUIDE_URL = "/pages/guide.html";
 const HIDE_KEY = "tl_guide_hide";     // "1" — пользователь попросил больше не показывать
 const SEEN_KEY = "tl_guide_seen";     // показывали в этом сеансе
@@ -8,7 +8,8 @@ const SEEN_KEY = "tl_guide_seen";     // показывали в этом сеа
 const store = (st) => ({ get: (k) => { try { return st.getItem(k); } catch { return null; } }, set: (k, v) => { try { st.setItem(k, v); } catch {} } });
 const local = store(localStorage), session = store(sessionStorage);
 
-const BOOK = '<path d="M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2zM4 21a2 2 0 002 2h14"/>';
+const CAP  = '<path d="M21.4 10.9a1 1 0 000-1.8L12.8 5.2a2 2 0 00-1.6 0L2.6 9.1a1 1 0 000 1.8l8.6 3.9a2 2 0 001.6 0z"/><path d="M22 10v6M6 12.5V16a6 3 0 0012 0v-3.5"/>';   // шапка выпускника — значок попапа
+const BOOK = '<path d="M12 7v14"/><path d="M3 18a1 1 0 01-1-1V4a1 1 0 011-1h5a4 4 0 014 4 4 4 0 014-4h5a1 1 0 011 1v13a1 1 0 01-1 1h-6a3 3 0 00-3 3 3 3 0 00-3-3z"/>';   // раскрытая книга — кнопка-подсказка
 const svg = (d, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
 const CSS = `
@@ -60,9 +61,10 @@ const CSS = `
 /* Плавающая кнопка «?» */
 .gp-fab{position:fixed;z-index:900;right:1.1rem;top:58%;display:flex;align-items:center;flex-direction:row-reverse;gap:.6rem;text-decoration:none;color:inherit;opacity:0;transform:translateX(30px);transition:opacity .6s,transform .7s var(--spring,ease)}
 .gp-fab.on{opacity:1;transform:none}
-.gp-fab-btn{position:relative;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;font:800 1.6rem var(--font-head,inherit);color:var(--accent-text,#fff);
+.gp-fab-btn{position:relative;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;color:var(--accent-text,#fff);
   background:linear-gradient(145deg,color-mix(in srgb,var(--accent,#2563eb) 72%,#fff),var(--accent,#2563eb));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 16px 34px -10px var(--accent,#2563eb);animation:gpBob 3.6s ease-in-out infinite}
+.gp-fab-btn svg{width:26px;height:26px}
 .gp-fab-btn::before{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(var(--accent-rgb,59,130,246),.55);animation:gpPing 2.6s ease-out infinite}
 .gp-fab-btn::after{content:'';position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(from 0deg,transparent,rgba(255,255,255,.7),transparent 30%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));animation:gpSpin 4s linear infinite}
 @keyframes gpBob{50%{transform:translateY(-8px)}}@keyframes gpSpin{to{transform:rotate(360deg)}}
@@ -74,7 +76,7 @@ const CSS = `
 [data-theme="tl"] .gp-fab-tip{background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.03)),color-mix(in srgb,var(--solid,#0b1020) 60%,transparent);border-color:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 14px 30px -14px rgba(0,0,0,.7)}
 .gp-fab:hover .gp-fab-tip,.gp-fab:focus-visible .gp-fab-tip,.gp-fab.tease .gp-fab-tip{opacity:1;transform:none}
 .gp-fab:focus-visible{outline:none}.gp-fab:focus-visible .gp-fab-btn{outline:3px solid rgba(var(--accent-rgb,59,130,246),.6);outline-offset:4px}
-@media(max-width:720px){.gp-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.gp-fab{right:.8rem;top:auto;bottom:5.2rem}.gp-fab-btn{width:50px;height:50px;font-size:1.4rem}}
+@media(max-width:720px){.gp-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.gp-fab{right:.8rem;top:auto;bottom:5.2rem}.gp-fab-btn{width:50px;height:50px}.gp-fab-btn svg{width:23px;height:23px}}
 @media(prefers-reduced-motion:reduce){.gp-blob,.gp-badge,.gp-badge::before,.gp-badge::after,.gp-fab-btn,.gp-fab-btn::before,.gp-fab-btn::after{animation:none}.gp-card,.gp-ov,.gp-fab,.gp-step{transition:none}.gp-ov.on .gp-step{animation:none;opacity:1;transform:none}}
 `;
 
@@ -86,9 +88,9 @@ function mountPopup() {
     <div class="gp-card">
       <i class="gp-blob b1"></i><i class="gp-blob b2"></i><i class="gp-blob b3"></i>
       <button class="gp-x" type="button" aria-label="Закрыть">${svg('<path d="M18 6L6 18M6 6l12 12"/>')}</button>
-      <div class="gp-badge">${svg(BOOK)}</div>
+      <div class="gp-badge">${svg(CAP)}</div>
       <span class="gp-eyebrow">Впервые здесь?</span>
-      <h2 id="gp-t">Гид участника за 5 минут</h2>
+      <h2 id="gp-t">Гайд участника за 5 минут</h2>
       <p>Как создать персонажа, подать заявку на рейд и понять, кто что получает. Есть живой пример ролла: можно попробовать самому.</p>
       <div class="gp-steps">
         <div class="gp-step" style="--i:0">${svg('<path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>')}Профиль</div>
@@ -97,7 +99,7 @@ function mountPopup() {
         <div class="gp-step" style="--i:3">${svg('<path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-5h4v5"/>')}Чердак</div>
       </div>
       <div class="gp-actions">
-        <a class="gp-btn primary" href="${GUIDE_URL}" data-go>Открыть гид ${svg('<path d="M5 12h14M13 6l6 6-6 6"/>')}</a>
+        <a class="gp-btn primary" href="${GUIDE_URL}" data-go>Открыть гайд ${svg('<path d="M5 12h14M13 6l6 6-6 6"/>')}</a>
         <button class="gp-btn ghost" type="button" data-later>Позже</button>
       </div>
       <label class="gp-chk"><input type="checkbox" id="gp-hide"><span class="gp-box">${svg('<path d="M5 12l5 5L20 7"/>')}</span>Больше не показывать</label>
@@ -129,8 +131,8 @@ function mountPopup() {
 function mountFab() {
   if (document.querySelector(".gp-fab")) return;
   const a = document.createElement("a");
-  a.className = "gp-fab"; a.href = GUIDE_URL; a.setAttribute("aria-label", "Открыть гид для новичков");
-  a.innerHTML = `<span class="gp-fab-btn" aria-hidden="true">?</span><span class="gp-fab-tip">Гид для новичков</span>`;
+  a.className = "gp-fab"; a.href = GUIDE_URL; a.setAttribute("aria-label", "Открыть гайд для новичков");
+  a.innerHTML = `<span class="gp-fab-btn" aria-hidden="true">${svg(BOOK)}</span><span class="gp-fab-tip">Гайд для новичков</span>`;
   document.body.appendChild(a);
   requestAnimationFrame(() => a.classList.add("on"));
   // один раз «подмигиваем» подсказкой, чтобы кнопку заметили
