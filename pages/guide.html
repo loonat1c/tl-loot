@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#e8eefb" />
-  <title>Гид участника — DVScorp</title>
+  <title>Гайд участника — DVScorp</title>
   <link rel="preload" href="/assets/fonts/headerfont.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="../css/main.css" />
   <style>
@@ -249,7 +249,7 @@
   <!-- Шапка -->
   <header class="glass hero rv in">
     <div>
-      <span class="eyebrow"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2zM4 21a2 2 0 002 2h14"/></svg> Гид участника</span>
+      <span class="eyebrow"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2zM4 21a2 2 0 002 2h14"/></svg> Гайд участника</span>
       <h1>Как получить свой лут</h1>
       <p>Профиль, заявка, ролл и чердак — всё, что нужно знать участнику рейда. Читается за пять минут.</p>
       <div class="chips">
@@ -372,9 +372,9 @@
         <h2>Готовы к рейду?</h2>
         <p>Создайте персонажа, дождитесь одобрения и составьте заявку, пока открыта регистрация.</p>
         <div class="row">
-          <a class="btn btn-primary" href="/pages/profile.html">Мой профиль</a>
-          <a class="btn btn-ghost" href="/pages/raids.html">К рейдам</a>
-          <a class="btn btn-ghost" href="/pages/items.html">Каталог предметов</a>
+          <a class="btn btn-primary" href="/pages/profile.html" target="_blank" rel="noopener">Мой профиль</a>
+          <a class="btn btn-ghost" href="/pages/raids.html" target="_blank" rel="noopener">К рейдам</a>
+          <a class="btn btn-ghost" href="/pages/items.html" target="_blank" rel="noopener">Каталог предметов</a>
         </div>
       </section>
     </div>
@@ -449,8 +449,8 @@
 
   // ── Рендер разделов ──
   $("toc").innerHTML = SECS.map(([id, t], i) => `<a href="#${id}" data-id="${id}"><i>${String(i + 1).padStart(2, "0")}</i>${esc(t)}</a>`).join("");
-  $("steps").innerHTML = STEPS.map((s, i) => `<li class="glass step rv todo" data-i="${i}" style="--i:${i}"><span class="b">${i + 1}</span><div><h3>${esc(s.t)}</h3><p>${esc(s.p)}</p></div><a class="go" href="${s.href}">${esc(s.go)} ${ico(I.arrow)}</a></li>`).join("");
-  $("path").innerHTML = STEPS.map((s, i) => `<a class="node todo" data-i="${i}" href="${s.href}"><b class="mk">${i + 1}</b><span><strong>${esc(s.short)}</strong><small>${esc(s.sub)}</small></span></a>`).join("");
+  $("steps").innerHTML = STEPS.map((s, i) => `<li class="glass step rv todo" data-i="${i}" style="--i:${i}"><span class="b">${i + 1}</span><div><h3>${esc(s.t)}</h3><p>${esc(s.p)}</p></div><a class="go" href="${s.href}" target="_blank" rel="noopener">${esc(s.go)} ${ico(I.arrow)}</a></li>`).join("");
+  $("path").innerHTML = STEPS.map((s, i) => `<a class="node todo" data-i="${i}" href="${s.href}" target="_blank" rel="noopener"><b class="mk">${i + 1}</b><span><strong>${esc(s.short)}</strong><small>${esc(s.sub)}</small></span></a>`).join("");
   $("rules-list").innerHTML = RULES.map((r, i) => `<div class="glass rule rv" style="--i:${i}"><div class="big">${r.n != null ? `<span data-to="${r.n}">0</span>${r.x ? ` ${r.x}` : ""}` : esc(r.b)}</div><h3>${esc(r.t)}</h3><p>${esc(r.p)}</p></div>`).join("");
   $("faq-list").innerHTML = FAQ.map(([q, a], i) => `<div class="glass q rv" style="--i:${i}" data-open="false"><button type="button" aria-expanded="false">${esc(q)}${ico(I.chev)}</button><div class="qa"><div><p>${esc(a)}</p></div></div></div>`).join("");
   $("faq-list").addEventListener("click", (e) => {
