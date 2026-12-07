@@ -2,6 +2,7 @@
 //  • попап показывается один раз за сеанс; «Больше не показывать» отключает его насовсем (localStorage);
 //  • кнопка-подсказка нужна тем, кто не вошёл в аккаунт: ведёт на страницу гайда.
 const GUIDE_URL = "/pages/guide.html";
+const VOTE_URL  = "/pages/vote.html";
 const HIDE_KEY = "tl_guide_hide";     // "1" — пользователь попросил больше не показывать
 const SEEN_KEY = "tl_guide_seen";     // показывали в этом сеансе
 
@@ -10,6 +11,7 @@ const local = store(localStorage), session = store(sessionStorage);
 
 const CAP  = '<path d="M21.4 10.9a1 1 0 000-1.8L12.8 5.2a2 2 0 00-1.6 0L2.6 9.1a1 1 0 000 1.8l8.6 3.9a2 2 0 001.6 0z"/><path d="M22 10v6M6 12.5V16a6 3 0 0012 0v-3.5"/>';   // шапка выпускника — значок попапа
 const BOOK = '<path d="M12 7v14"/><path d="M3 18a1 1 0 01-1-1V4a1 1 0 011-1h5a4 4 0 014 4 4 4 0 014-4h5a1 1 0 011 1v13a1 1 0 01-1 1h-6a3 3 0 00-3 3 3 3 0 00-3-3z"/>';   // раскрытая книга — кнопка-подсказка
+const BALLOT = '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h9"/>';   // бюллетень с галочкой — кнопка голосования
 const svg = (d, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
 const CSS = `
@@ -76,8 +78,16 @@ const CSS = `
 [data-theme="tl"] .gp-fab-tip{background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.03)),color-mix(in srgb,var(--solid,#0b1020) 60%,transparent);border-color:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 14px 30px -14px rgba(0,0,0,.7)}
 .gp-fab:hover .gp-fab-tip,.gp-fab:focus-visible .gp-fab-tip,.gp-fab.tease .gp-fab-tip{opacity:1;transform:none}
 .gp-fab:focus-visible{outline:none}.gp-fab:focus-visible .gp-fab-btn{outline:3px solid rgba(var(--accent-rgb,59,130,246),.6);outline-offset:4px}
-@media(max-width:720px){.gp-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.gp-fab{right:.8rem;top:auto;bottom:5.2rem}.gp-fab-btn{width:50px;height:50px}.gp-fab-btn svg{width:23px;height:23px}}
-@media(prefers-reduced-motion:reduce){.gp-blob,.gp-badge,.gp-badge::before,.gp-badge::after,.gp-fab-btn,.gp-fab-btn::before,.gp-fab-btn::after{animation:none}.gp-card,.gp-ov,.gp-fab,.gp-step{transition:none}.gp-ov.on .gp-step{animation:none;opacity:1;transform:none}}
+/* Кнопка голосования: у гостей стоит над «книжкой», у вошедших занимает её место */
+.gp-fab.vote{top:calc(58% - 78px)}.gp-fab.vote.solo{top:58%}
+.gp-fab.vote .gp-fab-btn{background:linear-gradient(145deg,color-mix(in srgb,#a855f7 62%,#fff),#7c3aed);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 16px 34px -10px #7c3aed;color:#fff}
+.gp-fab.vote .gp-fab-btn::before{border-color:rgba(168,85,247,.6)}
+.gp-fab.vote.idle .gp-fab-btn{animation:none;background:linear-gradient(145deg,color-mix(in srgb,var(--accent,#2563eb) 55%,#fff),var(--accent,#2563eb));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 12px 26px -12px var(--accent,#2563eb);color:var(--accent-text,#fff)}
+.gp-fab.vote.idle .gp-fab-btn::before,.gp-fab.vote.idle .gp-fab-btn::after{display:none}
+.gp-dot{position:absolute;top:-2px;right:-2px;z-index:2;width:16px;height:16px;border-radius:50%;background:#22c55e;border:2px solid var(--solid,#fff);box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:gpDot 1.8s ease-out infinite}
+@keyframes gpDot{70%{box-shadow:0 0 0 9px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+@media(max-width:720px){.gp-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.gp-fab{right:.8rem;top:auto;bottom:5.2rem}.gp-fab.vote{top:auto;bottom:calc(5.2rem + 66px)}.gp-fab.vote.solo{bottom:5.2rem}.gp-fab-btn{width:50px;height:50px}.gp-fab-btn svg{width:23px;height:23px}}
+@media(prefers-reduced-motion:reduce){.gp-blob,.gp-badge,.gp-badge::before,.gp-badge::after,.gp-fab-btn,.gp-fab-btn::before,.gp-fab-btn::after,.gp-dot{animation:none}.gp-card,.gp-ov,.gp-fab,.gp-step{transition:none}.gp-ov.on .gp-step{animation:none;opacity:1;transform:none}}
 `;
 
 function mountPopup() {
@@ -129,14 +139,40 @@ function mountPopup() {
 }
 
 function mountFab() {
-  if (document.querySelector(".gp-fab")) return;
+  if (document.querySelector(".gp-fab.guide")) return;
   const a = document.createElement("a");
-  a.className = "gp-fab"; a.href = GUIDE_URL; a.setAttribute("aria-label", "Открыть гайд для новичков");
+  a.className = "gp-fab guide"; a.href = GUIDE_URL; a.setAttribute("aria-label", "Открыть гайд для новичков");
   a.innerHTML = `<span class="gp-fab-btn" aria-hidden="true">${svg(BOOK)}</span><span class="gp-fab-tip">Гайд для новичков</span>`;
   document.body.appendChild(a);
   requestAnimationFrame(() => a.classList.add("on"));
   // один раз «подмигиваем» подсказкой, чтобы кнопку заметили
   setTimeout(() => { a.classList.add("tease"); setTimeout(() => a.classList.remove("tease"), 3200); }, 2600);
+}
+
+const fmtLeft = (ms) => {
+  const m = Math.max(1, Math.round(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m / 60) % 24;
+  return d ? `${d} д ${h} ч` : h ? `${h} ч ${m % 60} мин` : `${m} мин`;
+};
+
+// Кнопка голосования за боссов. Состояние берём из settings/boss_vote: идёт / завершено / нет.
+async function mountVoteFab(isGuest) {
+  if (document.querySelector(".gp-fab.vote")) return;
+  let state = "none", left = 0;
+  try {
+    const [{ getPoll, pollState }] = await Promise.all([import("./votes.js")]);
+    const p = await getPoll();
+    state = pollState(p);
+    if (state === "open") left = p.closes_ms - Date.now();
+  } catch { /* нет доступа к базе — показываем нейтральную кнопку */ }
+
+  const a = document.createElement("a");
+  a.className = `gp-fab vote ${isGuest ? "" : "solo"} ${state === "open" ? "" : "idle"}`;
+  a.href = VOTE_URL; a.setAttribute("aria-label", "Голосование за боссов рейда");
+  const tip = state === "open" ? `Голосование за боссов · ещё ${fmtLeft(left)}` : state === "ended" ? "Итоги голосования за боссов" : "Голосование за боссов";
+  a.innerHTML = `<span class="gp-fab-btn" aria-hidden="true">${svg(BALLOT)}${state === "open" ? '<i class="gp-dot"></i>' : ""}</span><span class="gp-fab-tip">${tip}</span>`;
+  document.body.appendChild(a);
+  requestAnimationFrame(() => a.classList.add("on"));
+  if (state === "open") setTimeout(() => { a.classList.add("tease"); setTimeout(() => a.classList.remove("tease"), 3200); }, 4200);
 }
 
 /** guest — промис: true, если пользователь не вошёл (тогда показываем кнопку «?») */
@@ -149,5 +185,5 @@ export function initGuide({ guest = Promise.resolve(false) } = {}) {
     session.set(SEEN_KEY, "1");
     setTimeout(mountPopup, 900);
   }
-  guest.then((isGuest) => { if (isGuest) mountFab(); }).catch(() => {});
+  guest.then((isGuest) => { if (isGuest) mountFab(); mountVoteFab(isGuest); }).catch(() => {});
 }
