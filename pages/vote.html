@@ -16,8 +16,8 @@
        Все цвета — через токены темы (бело-синяя / T&L).
     ══════════════════════════════════════════════════ */
     .vt { --title-a: #1e3a8a; --title-b: #38bdf8; --plate: linear-gradient(145deg, #ffffff, #d9e4fa); --gold: #e8a317; --c: var(--accent); display: grid; gap: 1.5rem; }
-    [data-theme="tl"] .vt, [data-theme="tl"] .tip { --title-a: var(--text); --title-b: var(--accent-soft); --plate: linear-gradient(145deg, #2a3656, #131b33); --gold: #f1c75b; }
-    .tip { --plate: linear-gradient(145deg, #ffffff, #d9e4fa); }
+    [data-theme="tl"] .vt, [data-theme="tl"] .dr { --title-a: var(--text); --title-b: var(--accent-soft); --plate: linear-gradient(145deg, #2a3656, #131b33); --gold: #f1c75b; }
+    .dr { --plate: linear-gradient(145deg, #ffffff, #d9e4fa); }
     [data-cls="beast"]     { --c: #d97706; }
     [data-cls="undead"]    { --c: #7c3aed; }
     [data-cls="humanoid"]  { --c: #2563eb; }
@@ -30,8 +30,8 @@
     [data-theme="tl"] .q-epic, [data-theme="tl"] .q-epic_ii { --q: #6ea8ff; --qr: 59, 130, 246; }
     [data-theme="tl"] .q-epic_iii { --q: #d8b4fe; }
 
-    :where(.vt, .tip) svg.i { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    :where(.vt, .vbar, .tip) :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    :where(.vt, .dr) svg.i { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    :where(.vt, .vbar, .dr) :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .vt [hidden] { display: none !important; }
 
     @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
@@ -102,6 +102,13 @@
     }
     .prog i::after { content: ''; position: absolute; inset: 0; width: 40%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.6), transparent); transform: translateX(-100%); animation: sweep 2.8s ease-in-out infinite; }
     .hero.done .prog { display: none; }
+    .hero-act { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 1rem; }
+    .res-btn { gap: 0.5rem; }
+    .res-btn svg { width: 17px; height: 17px; transition: transform 0.5s var(--spring); }
+    .res-btn[aria-pressed="true"] svg { transform: rotateY(180deg); }
+    .flip-in { transform-origin: 50% 0; backface-visibility: hidden; will-change: transform, opacity; }
+    .anon { display: flex; align-items: center; gap: 0.5rem; margin-top: 1rem; font-size: 0.82rem; color: var(--text-muted); }
+    .anon svg { width: 15px; height: 15px; flex: none; }
 
     .mine { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; font-size: 0.9rem; color: var(--text-muted); }
     .mine b { color: var(--text); }
@@ -120,11 +127,12 @@
 
     /* ── Карточки боссов ── */
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 1.2rem; align-items: start; }
+    .grid > .sk-card { height: 410px; border-radius: 28px; }
     .bc {
       position: relative; isolation: isolate; display: flex; flex-direction: column; border-radius: 28px;
-      border: 1px solid var(--glass-line); background: var(--glass-fill), color-mix(in srgb, var(--solid) 62%, transparent);
-      box-shadow: var(--glass-edge), var(--shadow-sm); -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
-      animation: rise 0.6s var(--ease) both; animation-delay: calc(var(--i, 0) * 55ms);
+      border: 1px solid var(--glass-line); background: var(--glass-fill), color-mix(in srgb, var(--solid) 90%, transparent);
+      box-shadow: var(--glass-edge), var(--shadow-sm);
+      animation: rise 0.5s var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 40ms);
       transition: transform 0.5s var(--spring), box-shadow 0.4s var(--ease), border-color 0.3s;
     }
     .bc > .spec { position: absolute; inset: 0; z-index: 4; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.35s; background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.5), transparent 60%); mix-blend-mode: soft-light; }
@@ -133,9 +141,9 @@
     .bc::after {
       content: ''; position: absolute; inset: -2px; z-index: 3; border-radius: 30px; padding: 2.5px; pointer-events: none; opacity: 0; transition: opacity 0.4s;
       background: conic-gradient(from var(--ang), transparent 0 55%, rgba(var(--accent-rgb), 0.95) 78%, #fff 90%, transparent);
-      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: spinA 3.4s linear infinite;
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
     }
-    .bc.sel::after { opacity: 1; }
+    .bc.sel::after { opacity: 1; animation: spinA 3.4s linear infinite; }   /* крутится только у выбранных */
     .bc.sel { border-color: rgba(var(--accent-rgb), 0.65); transform: translateY(-4px); box-shadow: var(--glass-edge), 0 28px 54px -24px rgba(var(--accent-rgb), 0.85); }
     .bc.shake { animation: shake 0.45s; }
     .bc.win { border-color: color-mix(in srgb, var(--gold) 70%, transparent); box-shadow: var(--glass-edge), 0 26px 54px -24px var(--gold); }
@@ -150,9 +158,9 @@
     .bc-art.empty::before { content: attr(data-ch); position: absolute; inset: 0; display: grid; place-items: center; font: 800 4.5rem var(--font-head); color: color-mix(in srgb, var(--c) 55%, transparent); }
     .bc-state {
       position: absolute; left: 50%; bottom: 0.8rem; z-index: 2; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.42rem 1rem; border-radius: 999px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; color: var(--text);
-      transform: translateX(-50%); background: linear-gradient(145deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.15)), color-mix(in srgb, var(--solid) 45%, transparent);
+      transform: translateX(-50%); background: linear-gradient(145deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.55)), color-mix(in srgb, var(--solid) 60%, transparent);
       border: 1px solid rgba(255, 255, 255, 0.5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 10px 22px -12px rgba(10, 20, 60, 0.55);
-      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: background 0.3s, color 0.3s, transform 0.4s var(--spring);
+      transition: background 0.3s, color 0.3s, transform 0.4s var(--spring);
     }
     [data-theme="tl"] .bc-state { background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03)), color-mix(in srgb, var(--solid) 60%, transparent); border-color: rgba(255, 255, 255, 0.2); }
     .bc-state svg { width: 15px; height: 15px; }
@@ -161,7 +169,7 @@
     .bc.sel .bc-state .on { display: inline-flex; animation: pop 0.45s var(--spring); } .bc.sel .bc-state .off { display: none; }
     .bc.locked .bc-state { opacity: 0; }
     .bc.locked.sel .bc-state { opacity: 1; }
-    .bc-place { position: absolute; top: 0.8rem; right: 0.8rem; z-index: 2; display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 0.5rem; border-radius: 14px; font: 800 0.95rem var(--font-head); color: var(--text); background: var(--bg-card); border: 1px solid var(--glass-line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+    .bc-place { position: absolute; top: 0.8rem; right: 0.8rem; z-index: 2; display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 0.5rem; border-radius: 14px; font: 800 0.95rem var(--font-head); color: var(--text); background: var(--bg-card); border: 1px solid var(--glass-line); }
     .bc-place[hidden] { display: none; }
     .bc-place.p1 { color: #5a3b00; background: linear-gradient(145deg, #fde68a, var(--gold)); border-color: transparent; box-shadow: 0 8px 18px -8px var(--gold); }
     .bc-place.p2 { color: #2c3646; background: linear-gradient(145deg, #f1f5f9, #b6c2d3); border-color: transparent; }
@@ -172,7 +180,9 @@
     .bc.win .bc-win { display: inline-flex; animation: pop 0.6s var(--spring); }
 
     .bc-body { display: grid; gap: 0.75rem; padding: 0.4rem 1.2rem 1.15rem; }
-    .bc-body h3 { font-size: 1.25rem; line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; }
+    .bc-body h3 { height: 2.4em; font-size: 1.25rem; line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .bc-body .chips { flex-wrap: nowrap; overflow: hidden; min-height: 1.75rem; }
+    .bc-body .chip { flex: none; white-space: nowrap; }
     .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
     .chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.18rem 0.65rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; color: var(--text-muted); background: var(--bg-card2); border: 1px solid var(--border-soft); }
     .chip.cls { color: color-mix(in srgb, var(--c) 70%, var(--text)); background: color-mix(in srgb, var(--c) 13%, transparent); border-color: color-mix(in srgb, var(--c) 32%, transparent); }
@@ -291,31 +301,50 @@
     .btn.danger { color: var(--danger); background: var(--danger-bg); border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); box-shadow: none; }
     .btn svg { width: 17px; height: 17px; }
 
-    /* ── Карточка предмета (подсказка) ── */
-    .tip {
-      position: fixed; z-index: 1000; width: min(400px, calc(100vw - 28px)); max-height: min(85vh, 620px); overflow-y: auto; padding: 1.1rem; border-radius: 22px; pointer-events: none; opacity: 0; transform: translateY(6px) scale(0.98); transition: opacity 0.15s, transform 0.25s var(--ease);
-      background: var(--glass-fill), color-mix(in srgb, var(--solid) 80%, transparent); border: 1px solid var(--glass-line); box-shadow: var(--glass-edge), var(--shadow-md); -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+    /* ── Карточка предмета: панель справа (без затемнения, страница остаётся активной) ── */
+    .dr {
+      position: fixed; z-index: 900; top: 14px; right: 14px; bottom: 14px; width: min(450px, calc(100vw - 28px)); overflow-y: auto; overscroll-behavior: contain; padding: 1.6rem; border-radius: 28px;
+      border: 1px solid var(--glass-line); background: var(--glass-fill), color-mix(in srgb, var(--solid) 90%, transparent); box-shadow: var(--glass-edge), var(--shadow-md);
+      -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+      transform: translateX(calc(100% + 40px)); visibility: hidden; transition: transform 0.55s var(--spring), visibility 0.55s;
     }
-    .tip.on { opacity: 1; transform: none; }
-    .tip .qi { width: 62px; height: 62px; border-radius: 16px; }
-    .tip-h { display: flex; align-items: center; gap: 0.9rem; } .tip-n { font-family: var(--font-head); font-weight: 700; font-size: 1.08rem; line-height: 1.25; } .tip-m { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.45rem; }
-    .tip-h .tq { color: var(--q); border-color: rgba(var(--qr), 0.4); background: rgba(var(--qr), 0.12); }
-    .tip-sec { margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--border-soft); font-size: 0.86rem; } .tip-sec .lab { color: var(--text-muted); }
-    .tip-dmg b { font-size: 1.05rem; } .tip-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.15rem 0; } .tip-row b { color: var(--accent-soft); }
-    .tip-set > b, .tip-fx > div > b { display: block; margin-bottom: 0.2rem; color: var(--success); }
-    .tip-fx { display: flex; gap: 0.7rem; } .tip-fx img { width: 32px; height: 32px; flex: none; border-radius: 8px; object-fit: cover; } .tip-fx > div > b { color: var(--accent-soft); }
-    .tip-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; } .tip-flavor { font-style: italic; color: var(--text-muted); }
+    .dr.on { transform: none; visibility: visible; }
+    .it.cur { border-color: rgba(var(--qr), 0.7); background: rgba(var(--qr), 0.12); }
+    .dr .qi { width: 72px; height: 72px; border-radius: 20px; }
+    .dr-x { position: absolute; top: 1rem; right: 1rem; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 12px; color: var(--text); cursor: pointer; background: var(--bg-card2); border: 1px solid var(--glass-line); }
+    .dr-x svg { width: 18px; height: 18px; }
+    .dr-h { display: flex; align-items: center; gap: 1.1rem; padding-right: 2.4rem; }
+    .dr-name { font-family: var(--font-head); font-size: 1.3rem; line-height: 1.2; color: var(--q); }
+    .dr-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.65rem; }
+    .dr-tags .chip { font-size: 0.78rem; } .dr-tags .tq { color: var(--q); border-color: rgba(var(--qr), 0.4); background: rgba(var(--qr), 0.12); }
+    .dr-sec { margin-top: 1.3rem; padding-top: 1.2rem; border-top: 1px solid var(--border-soft); animation: rise 0.45s var(--ease) both; animation-delay: calc(0.08s + var(--k, 0) * 50ms); }
+    .dr-lab { margin-bottom: 0.65rem; font-size: 0.84rem; font-weight: 700; color: var(--text-muted); }
+    .dr-dmg { display: flex; justify-content: space-between; align-items: baseline; padding: 0.85rem 1.1rem; border-radius: 16px; background: rgba(var(--qr), 0.1); border: 1px solid rgba(var(--qr), 0.25); }
+    .dr-dmg span { color: var(--text-muted); } .dr-dmg b { font-size: 1.3rem; color: var(--q); }
+    .dr-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.45rem 0; border-bottom: 1px solid var(--border-soft); font-size: 0.95rem; }
+    .dr-row:last-child { border: 0; } .dr-row span { color: var(--text-muted); } .dr-row b { color: var(--accent-soft); }
+    .dr-fx { display: flex; gap: 0.9rem; align-items: flex-start; padding: 0.95rem; border-radius: 16px; background: var(--bg-card2); border: 1px solid var(--glass-line); }
+    .dr-fx img { width: 44px; height: 44px; flex: none; border-radius: 12px; object-fit: contain; background: var(--plate); }
+    .dr-fx b { display: block; margin-bottom: 0.2rem; color: var(--accent-soft); } .dr-fx p { font-size: 0.92rem; line-height: 1.5; color: var(--text-muted); }
+    .dr-set > b { color: var(--success); } .dr-pieces { display: grid; gap: 0.4rem; margin-top: 0.5rem; font-size: 0.93rem; color: var(--text-muted); }
+    .dr-pieces i { margin-right: 0.35rem; font-style: normal; font-weight: 700; color: var(--accent-soft); }
+    .dr-props { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .dr-flavor { font-style: italic; line-height: 1.6; color: var(--text-muted); }
+    .dr-bosses { display: grid; gap: 0.6rem; } .dr-boss { display: flex; align-items: center; gap: 0.8rem; font-weight: 600; }
+    .dr-boss img { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; }
 
     @media (max-width: 720px) {
       .hero { padding: 1.3rem 1.2rem; } .cd-n { min-width: 54px; height: 60px; font-size: 1.6rem; border-radius: 16px; }
       .br { grid-template-columns: 26px 44px minmax(0, 1fr) auto; gap: 0.6rem; } .br-img { width: 44px; height: 44px; }
       .vbar { bottom: 0.7rem; border-radius: 22px; padding-left: 1rem; } .grid { grid-template-columns: 1fr; }
+      .dr { top: auto; left: 10px; right: 10px; bottom: 10px; width: auto; max-height: 80vh; padding: 1.3rem; transform: translateY(calc(100% + 30px)); }
       .board { padding: 1.2rem 1rem; }
     }
     @media (prefers-reduced-motion: reduce) {
       .hero::before, .hero::after, .bc::after, .prog i, .prog i::after, .bar i, .bc-win::after, .st.open::before, .q-epic_iii .qi::before { animation: none; }
       .bc, .hero, .gate, .board, .adm, .empty-box, .it { animation: none; opacity: 1; transform: none; }
-      .bc-art img, .bc-glow, .vbar, .dd, .adm-body { transition: none; }
+      .bc-art img, .bc-glow, .vbar, .dd, .adm-body, .dr { transition: none; }
+      .dr-sec { animation: none; }
     }
   </style>
 </head>
@@ -342,7 +371,7 @@
         <div class="fld"><span>Голосов у каждого участника</span><div class="step"><button type="button" data-st="max" data-d="-1" aria-label="Меньше">−</button><b id="a-max">3</b><button type="button" data-st="max" data-d="1" aria-label="Больше">+</button></div></div>
         <div class="fld"><span>Боссов идёт в рейд по итогам</span><div class="step"><button type="button" data-st="win" data-d="-1" aria-label="Меньше">−</button><b id="a-win">3</b><button type="button" data-st="win" data-d="1" aria-label="Больше">+</button></div></div>
         <div class="fld wide">
-          <span>Завершение голосования · время Ташкента (UTC+5)</span>
+          <span>Завершение голосования · <b id="a-tz">ваше местное время</b></span>
           <input type="datetime-local" id="a-end" />
           <div class="presets" id="a-presets">
             <button type="button" data-h="1">+1 час</button><button type="button" data-h="6">+6 часов</button><button type="button" data-h="24">+1 день</button><button type="button" data-h="72">+3 дня</button><button type="button" data-h="168">+7 дней</button>
@@ -372,8 +401,8 @@
 
   <section id="gate"></section>
   <section class="glass hero" id="hero"><span class="sk skeleton" style="height:120px;width:100%"></span></section>
-  <section class="grid" id="grid"></section>
-  <section id="board"></section>
+  <section class="grid" id="grid"><div class="sk-card skeleton"></div><div class="sk-card skeleton"></div><div class="sk-card skeleton"></div><div class="sk-card skeleton"></div><div class="sk-card skeleton"></div><div class="sk-card skeleton"></div></section>
+  <section id="board" hidden></section>
 </main>
 
 <div class="vbar" id="vbar" role="region" aria-label="Ваш выбор">
@@ -383,14 +412,14 @@
     <button class="btn btn-primary" type="button" id="vb-save">Отдать голос</button>
   </div>
 </div>
-<div class="tip" id="tip" role="tooltip"></div>
+<aside class="dr" id="dr" aria-hidden="true" role="dialog" aria-label="Карточка предмета"></aside>
 
 <script type="module">
   import { initNavbar } from "../js/modules/navbar.js";
   import { getUser, isAdmin } from "../js/modules/auth.js";
   import { getBosses } from "../js/modules/bosses.js";
   import { getItems, itemBossIds } from "../js/modules/items.js";
-  import { SLOTS, QUALITY, BOSS_CLASSES, ERAS, damageLabel } from "../js/constants.js";
+  import { SLOTS, QUALITY, BOSS_CLASSES, ERAS, WEAPONS, slotCategory, damageLabel } from "../js/constants.js";
   import * as V from "../js/modules/votes.js";
 
   // ── Утилиты ──
@@ -401,9 +430,15 @@
   const toast = (msg, type = "success") => { const t = document.createElement("div"); t.className = `toast ${type}`; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); };
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const bossImg = (f) => `/assets/img/bosses/${f.replace(/\.png$/i, ".webp")}`;
-  const bossThumb = (f) => `/assets/img/bosses/thumbs/${f.replace(/\.(png|webp)$/i, "")}-thumb.webp`;
-  // цепочка запасных картинок: превью без суффикса «-thumb» → полный арт
-  const bossFb = (f) => `/assets/img/bosses/thumbs/${f.replace(/\.(png|webp)$/i, "")}.webp|${bossImg(f)}`;
+  // Какие превью реально лежат в /assets/img/bosses/thumbs (имена бывают «x-thumb», «x_thumb» и просто «x»).
+  // Если превью для босса нет — сразу берём полный арт, без лишних запросов с 404.
+  const THUMBS = new Set("a_adentius-thumb a_adentus-thumb a_aelon-thumb a_ahzreil-thumb a_aridus-thumb a_chernobog-thumb a_cornelius-thumb a_excavator9-thumb a_junobot-thumb a_kowazan-thumb a_malakar-thumb a_minezerok-thumb a_nirma-thumb a_talus-thumb asc_morokai_thumb belandir daigon gnome levi manticus".split(" "));
+  const bossThumb = (f) => {
+    const b = f.replace(/\.(png|webp)$/i, ""), n = [`${b}-thumb`, `${b}_thumb`, b].find((x) => THUMBS.has(x));
+    return n ? `/assets/img/bosses/thumbs/${n}.webp` : bossImg(f);
+  };
+  // запасной вариант, если превью не загрузилось, — полный арт
+  const bossFb = (f) => (bossThumb(f) === bossImg(f) ? "" : bossImg(f));
   const initial = (s) => (s || "?").trim().charAt(0).toUpperCase();
   const QUAL = Object.fromEntries(QUALITY.map((x) => [x.id, x.label]));
   const SLOT = Object.fromEntries(SLOTS.map((s) => [s.id, s.label]));
@@ -428,19 +463,37 @@
     user:   `<svg class="i" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
     trophy: `<svg class="i" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/></svg>`,
     vote:   `<svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h9"/></svg>`,
+    chart:  `<svg class="i" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>`,
+    back:   `<svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7"/></svg>`,
+    eye:    `<svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`,
+    close:  `<svg class="i" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>`,
   };
+
+  // ── Параллельный старт ──
+  // Боссы и голосование начинают грузиться сразу, пока поднимаются навбар и авторизация.
+  // Раньше всё выстраивалось в очередь: навбар → боссы → голосование → предметы.
+  const bossesP = getBosses();
+  bossesP.catch(() => {});
+  let pendingPoll = null, pollReady = false;
+  const POLL_CACHE = "tl_vote_poll_v1";
+  const onPollErr = (e) => { console.error(e); $("hero").innerHTML = `<div class="hero-info"><h2>Не удалось загрузить голосование</h2><div class="hero-sub">Проверьте подключение и обновите страницу.</div></div>`; };
+  V.watchPoll((p) => {
+    try { p ? localStorage.setItem(POLL_CACHE, JSON.stringify({ poll_id: p.poll_id, title: p.title, boss_ids: p.boss_ids, max_votes: p.max_votes, winners: p.winners, starts_ms: p.starts_ms, closes_ms: p.closes_ms })) : localStorage.removeItem(POLL_CACHE); } catch {}
+    pollReady ? applyPoll(p) : (pendingPoll = { p });
+  }, onPollErr);
 
   await initNavbar();
 
   // ── Состояние ──
   const S = {
-    user: getUser(), admin: isAdmin(),
+    user: getUser(), admin: isAdmin(), voters: [], unVoters: null, view: "bosses", flipping: false, boardDirty: false,
     bosses: [], bossById: new Map(), items: null, byBoss: new Map(),
     poll: null, state: "none", votes: [], saved: null, sel: new Set(), touched: false,
     char: null, charInfo: null, t: null, open: new Set(), pollId: null, unVotes: null, loaded: false,
     prevRel: new Map(), draft: null, draftTouched: false, eraFilter: "", q: "",
   };
 
+  let curItem = null;   // предмет, открытый в панели справа
   const canVote = () => S.state === "open" && !!S.user && !!S.char;
   const bossName = (id) => S.bossById.get(id)?.name || "—";
   const mySet = () => new Set(S.poll ? (S.saved ? [...S.saved].filter((id) => S.poll.boss_ids.includes(id)) : []) : []);
@@ -455,10 +508,11 @@
     const el = $("hero"), p = S.poll, st = S.state;
     el.classList.toggle("done", st !== "open");
     if (st === "none") {
+      S.view = "bosses"; paintView();
       el.innerHTML = `<div class="hero-main"><div class="hero-info"><span class="st none">Не запущено</span><h2>Сейчас голосования нет</h2><div class="hero-sub">Когда администратор откроет голосование за боссов, оно появится здесь.${S.admin ? " Настройте его в панели выше." : ""}</div></div></div>`;
       return;
     }
-    const endTxt = V.fmtTashkent(p.closes_ms);
+    const endTxt = V.fmtLocal(p.closes_ms, undefined, true);
     const cd = st === "open"
       ? `<div class="cd" id="cd" role="timer" aria-label="До конца голосования">${[["d", "дн"], ["h", "час"], ["m", "мин"], ["s", "сек"]].map(([k, l]) => `<div class="cd-c"><div class="cd-n" data-cd="${k}">00</div><span class="cd-l">${l}</span></div>`).join("")}</div>`
       : `<div class="trophy">${IC.trophy}</div>`;
@@ -468,17 +522,20 @@
           <span class="st ${st}">${st === "open" ? "Голосование идёт" : "Голосование завершено"}</span>
           <h2>${esc(p.title || "Боссы следующего рейда")}</h2>
           <div class="hero-sub">
-            <span>${IC.clock}${st === "open" ? "Завершится" : "Завершилось"} ${esc(endTxt)} · Ташкент</span>
+            <span>${IC.clock}${st === "open" ? "Завершится" : "Завершилось"} ${esc(endTxt)}</span>
             <span>${IC.vote}${p.max_votes} ${plural(p.max_votes, "голос", "голоса", "голосов")} у каждого</span>
             <span>${IC.users}<b id="h-voters">0</b>&nbsp;<span id="h-voters-l">проголосовали</span></span>
           </div>
+          <div class="hero-act"><button class="btn btn-primary res-btn" id="h-res" type="button" aria-pressed="false"><span class="ic">${IC.chart}</span><span class="tx">Результаты</span></button></div>
         </div>
         ${cd}
       </div>
       <div class="prog" id="prog"><i style="--w:0%"></i></div>
-      <div class="mine" id="mine"></div>`;
+      <div class="mine" id="mine"></div>
+      <div class="anon">${IC.eye}<span>${S.admin ? "Голосование анонимное. Имена участников видите только вы — в блоке «Кто проголосовал» на вкладке результатов." : "Голосование анонимное: кто за кого голосовал, видит только администратор."}</span></div>`;
     tick(true);
     paintMine();
+    paintView();
   }
 
   function tick(first) {
@@ -540,7 +597,7 @@
     const list = S.byBoss.get(b.id) || [];
     if (!list.length) return `<div class="dd-empty">Для этого босса дроп пока не добавлен</div>`;
     return list.map((it, k) => `
-      <button class="it q-${esc(it.quality || "epic")}" type="button" data-id="${esc(it.id)}" style="--k:${k}">
+      <button class="it q-${esc(it.quality || "epic")}${it.id === curItem ? " cur" : ""}" type="button" data-id="${esc(it.id)}" style="--k:${k}" aria-haspopup="dialog">
         <span class="qi${it.image ? "" : " empty"}">${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy" decoding="async" />` : ""}</span>
         <span class="it-m"><span class="it-n">${esc(it.name || "Без названия")}</span><span class="it-s">${esc(SLOT[it.slot] || it.slot || "")}${it.level ? ` · ур. ${esc(it.level)}` : ""}</span></span>
       </button>`).join("");
@@ -564,7 +621,7 @@
         <div class="chips">${b.level ? `<span class="chip">Ур. ${esc(b.level)}</span>` : ""}${b.boss_class ? `<span class="chip cls">${esc(CLS[b.boss_class] || "")}</span>` : ""}${b.era ? `<span class="chip">${esc(ERA[b.era] || b.era)}</span>` : ""}</div>
         <div class="res"><div class="bar"><i style="--w:0%"></i></div><div class="nums"><span class="np">0%</span><span><b class="nn">0</b> <span class="nl">голосов</span></span></div></div>
         <button class="dbtn" type="button" aria-expanded="${open}"><span>${IC.bag}Что падает <em class="dc">· ${dropCount(b)}</em></span>${IC.chev}</button>
-        <div class="dd"><div class="dd-in"><div class="dd-list">${dropsHtml(b)}</div></div></div>
+        <div class="dd"><div class="dd-in"><div class="dd-list">${open ? dropsHtml(b) : ""}</div></div></div>
       </div>
     </article>`;
   }
@@ -578,11 +635,12 @@
     paintResults(true); paintSel();
   }
 
+  // Списки дропа строятся только у раскрытых карточек — тысячи <img> с base64 не тормозят первую отрисовку
   function fillDrops() {
     document.querySelectorAll(".bc").forEach((c) => {
       const b = S.bossById.get(c.dataset.id); if (!b) return;
-      c.querySelector(".dd-list").innerHTML = dropsHtml(b);
       c.querySelector(".dc").textContent = `· ${dropCount(b)}`;
+      if (c.classList.contains("open")) { const L = c.querySelector(".dd-list"); L.innerHTML = dropsHtml(b); L.dataset.f = S.items ? "1" : ""; }
     });
   }
 
@@ -677,9 +735,11 @@
   }
 
   // ════════════════════════ РЕЙТИНГ / ИТОГИ ════════════════════════
-  function renderBoard() {
+  function renderBoard(force) {
     const el = $("board"), p = S.poll;
     if (!p || S.state === "none" || !p.boss_ids.length) { el.innerHTML = ""; return; }
+    if (S.view !== "results" && !force) { S.boardDirty = true; return; }   // панель результатов скрыта — перерисуем при показе
+    S.boardDirty = false;
     const t = S.t || V.tally(p, []), ended = S.state === "ended";
     const first = new Map([...el.querySelectorAll(".br")].map((r) => [r.dataset.id, r.getBoundingClientRect().top]));
     const sorted = p.boss_ids.map((id) => S.bossById.get(id)).filter(Boolean)
@@ -688,9 +748,9 @@
     const wl = ended && win.length
       ? `<div class="winline">${IC.crown.replace("<svg", '<svg width="16" height="16" style="vertical-align:-3px"')} В рейд идут: ${win.join(", ")}${t.tie ? `<small>На границе мест равенство голосов — окончательное решение за администратором.</small>` : ""}</div>`
       : ended ? `<div class="winline">Никто не проголосовал — итогов нет.</div>` : "";
-    const names = S.admin && S.votes.length ? `
-      <details class="voters"><summary><span>Кто проголосовал</span><span>${t.voters}</span></summary><div class="voters-in">${
-        S.votes.filter((v) => (v.boss_ids || []).some((id) => p.boss_ids.includes(id))).sort((a, b) => String(a.character_name).localeCompare(String(b.character_name), "ru"))
+    const names = S.admin && S.voters.length ? `
+      <details class="voters"><summary><span>Кто проголосовал · видно только админу</span><span>${t.voters}</span></summary><div class="voters-in">${
+        S.voters.filter((v) => (v.boss_ids || []).some((id) => p.boss_ids.includes(id))).sort((a, b) => String(a.character_name).localeCompare(String(b.character_name), "ru"))
           .map((v) => `<span class="chip" title="${esc((v.boss_ids || []).map(bossName).join(", "))}">${esc(v.character_name || "—")} · ${(v.boss_ids || []).filter((id) => p.boss_ids.includes(id)).length}</span>`).join("")
       }</div></details>` : "";
     el.innerHTML = `
@@ -719,20 +779,47 @@
   // ════════════════════════ ПОДТЯГИВАНИЕ ДАННЫХ ════════════════════════
   function recompute() { S.t = S.poll ? V.tally(S.poll, S.votes) : null; }
 
+  // Анонимные бюллетени: только boss_ids, без имён — по ним считаются результаты
   function applyVotes(list) {
     S.votes = list;
-    const mine = list.find((v) => S.user && v.user_id === S.user.uid);
-    S.saved = mine ? new Set(mine.boss_ids || []) : null;
     if (!S.touched) S.sel = new Set(mySet());
     recompute(); paintResults(); paintSel(); renderBar(); renderBoard();
+  }
+
+  // Приватные голоса с именами — приходят только админу
+  function applyVoters(list) {
+    S.voters = list;
+    const legacy = list.some((v) => !v.ballot_id);
+    if (legacy && !S.migrating) {
+      S.migrating = true;
+      V.migrateLegacyVotes(list).then((n) => n && toast(`Старые голоса (${n}) переведены в анонимный формат`)).catch((e) => console.error(e)).finally(() => { S.migrating = false; });
+    }
+    renderBoard();
+  }
+
+  // Свой голос читаем отдельно: в общем списке бюллетеней его не опознать — они анонимны
+  async function loadMine(pid) {
+    if (!S.user) return;
+    try {
+      const v = await V.getMyVote(pid, S.user.uid);
+      if (S.pollId !== pid) return;
+      S.saved = v ? new Set(v.boss_ids || []) : null;
+      if (!S.touched) S.sel = new Set(mySet());
+      paintSel(); paintMine(); renderBar();
+    } catch (e) { console.error(e); }
   }
 
   function applyPoll(p) {
     const prevId = S.pollId;
     S.poll = p; S.state = V.pollState(p); S.pollId = p?.poll_id || null;
     if (prevId !== S.pollId) {
-      S.unVotes?.(); S.unVotes = null; S.votes = []; S.saved = null; S.sel = new Set(); S.touched = false; S.open = new Set();
-      if (S.pollId) S.unVotes = V.watchVotes(S.pollId, applyVotes, (e) => { console.error(e); });
+      S.unVotes?.(); S.unVotes = null; S.unVoters?.(); S.unVoters = null;
+      S.votes = []; S.voters = []; S.saved = null; S.sel = new Set(); S.touched = false; S.open = new Set(); S.prevRel = new Map();
+      if (S.pollId) {
+        S.unVotes = V.watchBallots(S.pollId, applyVotes, (e) => { console.error(e); });
+        if (S.admin) S.unVoters = V.watchVoters(S.pollId, applyVoters, (e) => { console.error(e); });
+        loadMine(S.pollId);
+      }
     } else if (S.poll && !S.touched) S.sel = new Set(mySet());
     S.sel = new Set([...S.sel].filter((id) => !p || p.boss_ids.includes(id)));
     recompute(); renderAll();
@@ -771,7 +858,8 @@
     const d = S.draft; if (!d) return;
     if (document.activeElement !== $("a-title")) $("a-title").value = d.title;
     $("a-max").textContent = d.max; $("a-win").textContent = d.win;
-    if (document.activeElement !== $("a-end")) $("a-end").value = d.end ? V.toTashkentInput(d.end) : "";
+    if (document.activeElement !== $("a-end")) $("a-end").value = d.end ? V.toLocalInput(d.end) : "";
+    $("a-tz").textContent = "ваше местное время" + (V.localZone() ? " · " + V.localZone() : "");
     $("a-count").textContent = d.ids.size;
     const eras = ERAS.filter((e) => S.bosses.some((b) => b.era === e.id));
     $("a-eras").innerHTML = `<button type="button" data-era="" class="${S.eraFilter ? "" : "on"}">Все</button>` + eras.map((e) => `<button type="button" data-era="${e.id}" class="${S.eraFilter === e.id ? "on" : ""}">${esc(e.label)}</button>`).join("");
@@ -789,7 +877,7 @@
   function paintLeft() {
     const d = S.draft; if (!d || !d.end) { $("a-left").textContent = "Укажите дату и время завершения"; return; }
     const left = d.end - Date.now();
-    $("a-left").textContent = left <= 0 ? "Это время уже прошло — голосование завершится сразу" : (() => { const c = parts(left); return `Завершится ${V.fmtTashkent(d.end, { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} (Ташкент) — через ${c.d ? c.d + " д " : ""}${c.h} ч ${c.m} мин`; })();
+    $("a-left").textContent = left <= 0 ? "Это время уже прошло — голосование завершится сразу" : (() => { const c = parts(left); return `Завершится ${V.fmtLocal(d.end, { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }, true)} — через ${c.d ? c.d + " д " : ""}${c.h} ч ${c.m} мин`; })();
   }
   function readDraft() {
     const d = S.draft, n = d.ids.size;
@@ -806,7 +894,7 @@
   $("admin").addEventListener("input", (e) => {
     if (!S.draft) return;
     if (e.target.id === "a-title") { S.draft.title = e.target.value; S.draftTouched = true; }
-    if (e.target.id === "a-end") { S.draft.end = V.fromTashkentInput(e.target.value); S.draftTouched = true; paintLeft(); }
+    if (e.target.id === "a-end") { S.draft.end = V.fromLocalInput(e.target.value); S.draftTouched = true; paintLeft(); }
     if (e.target.id === "a-q") { S.q = e.target.value; paintAdmin(); }
   });
   $("admin").addEventListener("click", (e) => {
@@ -844,9 +932,16 @@
   // ════════════════════════ СОБЫТИЯ СТРАНИЦЫ ════════════════════════
   $("grid").addEventListener("click", (e) => {
     const card = e.target.closest(".bc"); if (!card) return;
+    const itBtn = e.target.closest(".it");
+    if (itBtn) { toggleDrawer(itBtn.dataset.id); return; }
     if (e.target.closest(".dbtn")) {
       const id = card.dataset.id, on = !S.open.has(id);
       on ? S.open.add(id) : S.open.delete(id);
+      if (on) {
+        const L = card.querySelector(".dd-list"), b = S.bossById.get(id);
+        if (b && !L.dataset.f) { L.innerHTML = dropsHtml(b); L.dataset.f = S.items ? "1" : ""; }
+        ensureItems();
+      }
       card.classList.toggle("open", on); card.querySelector(".dbtn").setAttribute("aria-expanded", on); return;
     }
     if (e.target.closest(".bc-pick")) toggle(card.dataset.id, card);
@@ -855,49 +950,62 @@
     const c = e.target.closest?.(".bc"); if (!c) return;
     const r = c.getBoundingClientRect(); c.style.setProperty("--mx", e.clientX - r.left + "px"); c.style.setProperty("--my", e.clientY - r.top + "px");
   }, { passive: true });
-  $("hero").addEventListener("click", (e) => { if (e.target.id === "m-revoke") revoke(); });
+  $("hero").addEventListener("click", (e) => {
+    if (e.target.id === "m-revoke") revoke();
+    if (e.target.closest("#h-res")) flipView();
+  });
   $("vb-save").addEventListener("click", saveVote);
   $("vb-reset").addEventListener("click", () => { S.sel = new Set(mySet()); S.touched = false; paintSel(); renderBar(); });
 
-  // ── Карточка предмета ──
-  const tip = $("tip"); let tipFor = null;
-  function tipHtml(it) {
-    const q = QUAL[it.quality];
-    const stats = Array.isArray(it.stats) ? it.stats.filter((s) => s && typeof s === "object").map((s) => [s.label || s.name || "Свойство", s.value ?? s.val ?? ""]) : it.stats && typeof it.stats === "object" ? Object.entries(it.stats).filter(([, v]) => v !== null && v !== undefined && v !== "") : [];
-    const sb = it.set_bonus?.name ? it.set_bonus : null, fx = it.effect && (it.effect.name || it.effect.desc) ? it.effect : null, props = Array.isArray(it.properties) ? it.properties : [];
-    return `
-      <div class="tip-h q-${esc(it.quality || "epic")}">
-        ${it.image ? `<span class="qi"><img src="${esc(it.image)}" alt="" /></span>` : ""}
-        <div><div class="tip-n">${esc(it.name || "Без названия")}</div>
-          <div class="tip-m">${q ? `<span class="chip tq">${esc(q.trim())}</span>` : ""}${it.level ? `<span class="chip">Уровень ${esc(it.level)}</span>` : ""}${it.slot ? `<span class="chip">${esc(SLOT[it.slot] || it.slot)}</span>` : ""}</div></div>
+  // ── Карточка предмета: панель справа, без затемнения — страница остаётся активной ──
+  const dr = $("dr");
+  const WTYPE = Object.fromEntries(WEAPONS.map((w) => [w.id, w.label]));
+  const bossIcon = (b) => (b?.icon ? `/assets/img/bosses/${b.icon.replace(/\.png$/i, ".webp")}` : "");
+  const bossesOf = (it) => itemBossIds(it).map((id) => S.bossById.get(id)).filter(Boolean);
+
+  function itemHtml(it) {
+    const q = it.quality || "epic", cat = slotCategory(it.slot), bs = bossesOf(it);
+    const stats = Array.isArray(it.stats)
+      ? it.stats.map((x) => (x && typeof x === "object" ? [x.label || x.name || "", x.value ?? x.val ?? ""] : [x, ""])).filter(([l]) => l !== "" && l != null)
+      : it.stats && typeof it.stats === "object" ? Object.entries(it.stats).filter(([, v]) => v !== null && v !== undefined && v !== "") : [];
+    const sb = it.set_bonus || {}, fx = it.effect || {}, props = Array.isArray(it.properties) ? it.properties : [];
+    const dmg = it.damage_min || it.damage_max;
+    let k = 0;
+    const sec = (html) => `<div class="dr-sec" style="--k:${k++}">${html}</div>`;
+    return `<div class="q-${esc(q)}">
+      <button class="dr-x" type="button" data-close aria-label="Закрыть">${IC.close}</button>
+      <div class="dr-h">
+        <span class="qi${it.image ? "" : " empty"}">${it.image ? `<img src="${esc(it.image)}" alt="" />` : ""}</span>
+        <div>
+          <h2 class="dr-name">${esc(it.name || "Без названия")}</h2>
+          <div class="dr-tags">
+            <span class="chip tq">${esc((QUAL[q] || q).trim())}</span>
+            ${it.level ? `<span class="chip">Ур. ${esc(it.level)}</span>` : ""}
+            ${it.slot ? `<span class="chip">${esc(SLOT[it.slot] || it.slot)}</span>` : ""}
+            ${cat === "weapon" && it.weapon_type ? `<span class="chip">${esc(WTYPE[it.weapon_type] || it.weapon_type)}</span>` : ""}
+          </div>
+        </div>
       </div>
-      ${it.damage_min || it.damage_max ? `<div class="tip-sec tip-dmg"><span class="lab">${esc(damageLabel(it.slot))}</span> <b>${esc(it.damage_min || 0)}${it.damage_max ? ` ~ ${esc(it.damage_max)}` : ""}</b></div>` : ""}
-      ${stats.length ? `<div class="tip-sec">${stats.map(([l, v]) => `<div class="tip-row"><span class="lab">${esc(l)}</span><b>${esc(v)}</b></div>`).join("")}</div>` : ""}
-      ${sb ? `<div class="tip-sec tip-set"><b>${esc(sb.name)}</b>${sb.piece2 ? `<div><span class="lab">(2):</span> ${esc(sb.piece2)}</div>` : ""}${sb.piece4 ? `<div><span class="lab">(4):</span> ${esc(sb.piece4)}</div>` : ""}</div>` : ""}
-      ${fx ? `<div class="tip-sec tip-fx">${fx.image ? `<img src="${esc(fx.image)}" alt="" />` : ""}<div>${fx.name ? `<b>${esc(fx.name)}</b>` : ""}${fx.desc ? `<span>${esc(fx.desc)}</span>` : ""}</div></div>` : ""}
-      ${props.length ? `<div class="tip-sec"><span class="lab">Возможные свойства</span><div class="tip-tags">${props.map((p) => `<span class="chip">${esc(p)}</span>`).join("")}</div></div>` : ""}
-      ${it.description ? `<div class="tip-sec tip-flavor">${esc(it.description)}</div>` : ""}`;
+      ${dmg ? sec(`<div class="dr-dmg"><span>${esc(damageLabel(it.slot))}</span><b>${esc(it.damage_min || 0)}${it.damage_max ? ` — ${esc(it.damage_max)}` : ""}</b></div>`) : ""}
+      ${stats.length ? sec(`<div class="dr-lab">Характеристики</div>${stats.map(([l, v]) => `<div class="dr-row"><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join("")}`) : ""}
+      ${cat === "weapon" && (fx.name || fx.desc) ? sec(`<div class="dr-lab">Эффект</div><div class="dr-fx">${fx.image ? `<img src="${esc(fx.image)}" alt="" />` : ""}<div>${fx.name ? `<b>${esc(fx.name)}</b>` : ""}${fx.desc ? `<p>${esc(fx.desc)}</p>` : ""}</div></div>`) : ""}
+      ${cat !== "weapon" && sb.name ? sec(`<div class="dr-lab">Сетовый бонус</div><div class="dr-set"><b>${esc(sb.name)}</b><div class="dr-pieces">${sb.piece2 ? `<div><i>(2)</i>${esc(sb.piece2)}</div>` : ""}${sb.piece4 ? `<div><i>(4)</i>${esc(sb.piece4)}</div>` : ""}</div></div>`) : ""}
+      ${props.length ? sec(`<div class="dr-lab">Возможные свойства</div><div class="dr-props">${props.map((x) => `<span class="chip">${esc(typeof x === "object" ? x.label || "" : x)}</span>`).join("")}</div>`) : ""}
+      ${it.description ? sec(`<p class="dr-flavor">${esc(it.description)}</p>`) : ""}
+      ${sec(`<div class="dr-lab">${bs.length > 1 ? "Выпадает с боссов" : "Выпадает с"}</div><div class="dr-bosses">${(bs.length ? bs : [{ name: it.boss_name || "—" }]).map((x) => `<div class="dr-boss">${bossIcon(x) ? `<img src="${esc(bossIcon(x))}" alt="" />` : ""}${esc(x.name)}</div>`).join("")}</div>`)}
+    </div>`;
   }
-  function placeTip(x, y) {
-    const m = 14, w = tip.offsetWidth, h = tip.offsetHeight;
-    let l = x + m; if (l + w > innerWidth - m) l = x - w - m; if (l < m) l = Math.max(m, (innerWidth - w) / 2);
-    tip.style.left = l + "px"; tip.style.top = Math.min(Math.max(m, y - 8), Math.max(m, innerHeight - h - m)) + "px";
+
+  const markCur = () => document.querySelectorAll(".it").forEach((e) => e.classList.toggle("cur", e.dataset.id === curItem));
+  function openDrawer(id) {
+    const it = (S.items || []).find((i) => i.id === id); if (!it) return;
+    curItem = id; dr.innerHTML = itemHtml(it); dr.scrollTop = 0;
+    dr.classList.add("on"); dr.setAttribute("aria-hidden", "false"); markCur();
   }
-  function showTip(el, x, y) {
-    const it = (S.items || []).find((i) => i.id === el.dataset.id); if (!it) return;
-    tipFor = el; tip.className = `tip q-${it.quality || "epic"}`; tip.innerHTML = tipHtml(it); tip.classList.add("on"); placeTip(x, y);
-  }
-  const hideTip = () => { tipFor = null; tip.classList.remove("on"); };
-  const itOf = (t) => t.closest?.(".it");
-  document.addEventListener("pointerover", (e) => { if (e.pointerType !== "mouse") return; const d = itOf(e.target); d ? showTip(d, e.clientX, e.clientY) : hideTip(); });
-  document.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && tipFor) placeTip(e.clientX, e.clientY); }, { passive: true });
-  document.addEventListener("focusin", (e) => { const d = itOf(e.target); if (d) { const r = d.getBoundingClientRect(); showTip(d, r.right, r.top); } else hideTip(); });
-  document.addEventListener("click", (e) => {
-    const d = itOf(e.target);
-    if (d && matchMedia("(hover: none)").matches) { if (tipFor === d) hideTip(); else { const r = d.getBoundingClientRect(); showTip(d, r.left + r.width / 2, r.top); } }
-    else if (!d) hideTip();
-  });
-  addEventListener("scroll", hideTip, { passive: true });
+  function closeDrawer() { curItem = null; dr.classList.remove("on"); dr.setAttribute("aria-hidden", "true"); markCur(); }
+  const toggleDrawer = (id) => (curItem === id && dr.classList.contains("on") ? closeDrawer() : openDrawer(id));
+  dr.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeDrawer(); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 
   // Картинка не загрузилась: сначала полный арт вместо превью, затем заглушка
   document.addEventListener("error", (e) => {
@@ -906,6 +1014,42 @@
     img.parentElement?.classList.add("empty"); img.remove();
   }, true);
 
+  // ════════════════════════ ВИД: БОССЫ ⇄ РЕЗУЛЬТАТЫ ════════════════════════
+  function paintView() {
+    const res = S.view === "results" && S.state !== "none";
+    $("grid").hidden = res; $("board").hidden = !res;
+    const b = $("h-res"); if (!b) return;
+    b.setAttribute("aria-pressed", res);
+    b.querySelector(".ic").innerHTML = res ? IC.back : IC.chart;
+    b.querySelector(".tx").textContent = res ? "К боссам" : "Результаты";
+  }
+
+  // Панель переворачивается как карта: боссы уходят ребром, из-под них разворачиваются результаты
+  async function flipView() {
+    if (S.flipping || S.state === "none") return;
+    S.flipping = true;
+    const toRes = S.view !== "results", from = toRes ? $("grid") : $("board"), to = toRes ? $("board") : $("grid");
+    S.view = toRes ? "results" : "bosses";
+    if (toRes) renderBoard(true);
+    const b = $("h-res"); if (b) { b.setAttribute("aria-pressed", toRes); b.querySelector(".ic").innerHTML = toRes ? IC.back : IC.chart; b.querySelector(".tx").textContent = toRes ? "К боссам" : "Результаты"; }
+    if (reduce) { paintView(); S.flipping = false; return; }
+    const P = "perspective(1500px)", dir = toRes ? -1 : 1;
+    try {
+      from.classList.add("flip-in");
+      await from.animate([{ transform: `${P} rotateY(0deg)`, opacity: 1 }, { transform: `${P} rotateY(${90 * dir}deg)`, opacity: 0.35 }], { duration: 300, easing: "cubic-bezier(.45,0,1,1)", fill: "forwards" }).finished;
+      from.hidden = true; from.getAnimations().forEach((a) => a.cancel()); from.classList.remove("flip-in");
+      to.hidden = false; to.classList.add("flip-in");
+      const top = to.getBoundingClientRect().top + scrollY - 110;
+      if (scrollY > top) scrollTo({ top: Math.max(0, top), behavior: "instant" });
+      if (toRes) to.querySelectorAll(".bar i[data-to]").forEach((i) => { i.style.transition = "none"; i.style.setProperty("--w", "0%"); });
+      void to.offsetWidth;
+      const run = to.animate([{ transform: `${P} rotateY(${-90 * dir}deg)`, opacity: 0.35 }, { transform: `${P} rotateY(0deg)`, opacity: 1 }], { duration: 520, easing: "cubic-bezier(.34,1.3,.64,1)" });
+      if (toRes) to.querySelectorAll(".bar i[data-to]").forEach((i) => { i.style.transition = ""; i.style.setProperty("--w", i.dataset.to + "%"); });
+      await run.finished;
+    } catch (e) { /* анимация прервана — просто покажем нужный вид */ }
+    to.classList.remove("flip-in"); S.flipping = false; paintView();
+  }
+
   // ════════════════════════ СТАРТ ════════════════════════
   function indexItems(items) {
     S.items = items; S.byBoss = new Map();
@@ -913,15 +1057,21 @@
     for (const list of S.byBoss.values()) list.sort((a, b) => (SLOT_ORDER[a.slot] ?? 99) - (SLOT_ORDER[b.slot] ?? 99) || (a.name || "").localeCompare(b.name || "", "ru"));
     fillDrops();
   }
+  // Каталог предметов тяжёлый (картинки в base64): грузим его после первой отрисовки или при первом раскрытии списка
+  let itemsP = null;
+  const ensureItems = () => (itemsP ||= getItems().then(indexItems).catch((e) => { console.error(e); S.items = []; fillDrops(); }));
 
-  // 1) боссы (нужны для всего), 2) каталог предметов — в фоне, 3) допуск пользователя
-  try { S.bosses = await getBosses(); S.bossById = new Map(S.bosses.map((b) => [b.id, b])); }
-  catch (e) { console.error(e); $("hero").innerHTML = `<div class="hero-info"><h2>Не удалось загрузить боссов</h2><div class="hero-sub">Обновите страницу или попробуйте позже.</div></div>`; throw e; }
+  // 1) боссы (грузились параллельно с навбаром), 2) допуск пользователя, 3) голосование — из кэша мгновенно, затем живые данные
+  try { S.bosses = await bossesP; S.bossById = new Map(S.bosses.map((b) => [b.id, b])); }
+  catch (e) { console.error(e); $("grid").innerHTML = ""; $("hero").innerHTML = `<div class="hero-info"><h2>Не удалось загрузить боссов</h2><div class="hero-sub">Обновите страницу или попробуйте позже.</div></div>`; throw e; }
 
-  getItems().then(indexItems).catch((e) => { console.error(e); S.items = []; fillDrops(); });
   if (S.user) V.getApprovedCharacter(S.user.uid).then(({ approved, total }) => { S.char = approved; S.charInfo = { total }; renderGate(); paintSel(); paintMine(); renderBar(); }).catch((e) => { console.error(e); S.charInfo = { total: 0 }; renderGate(); });
 
-  V.watchPoll(applyPoll, (e) => { console.error(e); $("hero").innerHTML = `<div class="hero-info"><h2>Не удалось загрузить голосование</h2><div class="hero-sub">Проверьте подключение и обновите страницу.</div></div>`; });
+  if (!pendingPoll) { try { const c = JSON.parse(localStorage.getItem(POLL_CACHE) || "null"); if (c?.poll_id && Array.isArray(c.boss_ids)) applyPoll(c); } catch {} }
+  pollReady = true;
+  if (pendingPoll) applyPoll(pendingPoll.p);
+
+  (window.requestIdleCallback || ((f) => setTimeout(f, 250)))(ensureItems, { timeout: 1500 });
 </script>
 </body>
 </html>
