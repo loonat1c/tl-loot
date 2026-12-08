@@ -177,7 +177,6 @@
     .board { display: grid; gap: 0.35rem; }
     .brow { --hl: var(--accent); display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 0.85rem; padding: 0.6rem 0.7rem; border-radius: 16px; }
     .brow.first { --hl: #d99a0b; background: linear-gradient(90deg, rgba(217,154,11,0.16), rgba(217,154,11,0.02)); box-shadow: inset 0 0 0 1px rgba(217,154,11,0.28); }
-    [data-theme="tl"] .brow { --hl: #6f95e8; }
     [data-theme="tl"] .brow.first { --hl: #ecc66e; background: linear-gradient(90deg, rgba(236,198,110,0.16), rgba(236,198,110,0.02)); box-shadow: inset 0 0 0 1px rgba(236,198,110,0.3); }
     .brow-ava { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 0.9rem; color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--hl) 70%, #fff), var(--hl)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4); }
     .brow.first .brow-ava { color: #2a1c00; }
@@ -421,7 +420,7 @@
       const s = d.stats;
       setNum('s-tries', s.tries); setNum('s-items', s.items); setNum('s-winners', s.winners); setNum('s-lucent', s.lucent);
       setNum('orb-winners', s.winners); setNum('sat-items', s.items); setNum('sat-rollers', s.rollers ?? 0); setNum('sat-raids', s.raids);
-      $('s-tries-sub').textContent   = `за ${s.raids} ${plural(s.raids, 'рейд', 'рейда', 'рейдов')}`;
+      $('s-tries-sub').textContent   = s.triesRaids ? `в ${s.triesRaids} ${plural(s.triesRaids, 'старом рейде', 'старых рейдах', 'старых рейдах')}` : 'в новой системе траев нет';
       $('s-items-sub').textContent   = s.raids ? `≈ ${(s.items / s.raids).toFixed(1)} за рейд` : 'пока пусто';
       $('s-winners-sub').textContent = 'уникальных игроков с лутом';
       $('s-lucent-sub').textContent  = s.winners ? `≈ ${fmt(Math.round(s.lucent / s.winners))} на игрока` : 'суммарная стоимость';
@@ -496,7 +495,7 @@
     }
 
     // ── Кэш: повторный заход не ходит в сеть, пока данным меньше 5 минут ──
-    const KEY = 'tl_home_v6', IMG_KEY = 'tl_home_img_v6', FRESH_MS = 5 * 60 * 1000;
+    const KEY = 'tl_home_v7', IMG_KEY = 'tl_home_img_v7', FRESH_MS = 5 * 60 * 1000;
     const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
@@ -509,10 +508,29 @@
       ]);
       const raids = raidsSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => !r.deleted);
       const ids = new Set(raids.map(r => r.id));
-      const loot = lootSnap.docs.map(d => d.data()).filter(d => ids.has(d.raid_id));
-      const triesBy = {};
-      triesSnap?.docs.forEach(d => { const rid = d.ref.parent.parent?.id; if (ids.has(rid)) triesBy[rid] = (triesBy[rid] || 0) + 1; });
-      const tries = triesSnap ? Object.values(triesBy).reduce((a, b) => a + b, 0) : raids.reduce((s, r) => s + (Number(r.drop_count) || 0), 0);
+      const v2Ids = new Set(raids.filter(r => r.version === 2).map(r => r.id));
+
+      // Траи есть только в старых рейдах: raids/{raid}/tries/{try}/drops/{drop}.
+      // Считаем только траи, в которых реально есть дропы (пустые/«призрачные» документы не в счёт)
+      const triesBy = {}, liveDrops = new Set(), seenTry = new Set();
+      if (dropsSnap) dropsSnap.docs.forEach(d => {
+        const tryRef = d.ref.parent.parent, rid = tryRef?.parent?.parent?.id;
+        if (tryRef?.parent?.id !== 'tries' || !ids.has(rid)) return;
+        liveDrops.add(`${rid}/${tryRef.id}/${d.id}`);
+        if (seenTry.has(tryRef.path)) return;
+        seenTry.add(tryRef.path); triesBy[rid] = (triesBy[rid] || 0) + 1;
+      });
+      else triesSnap?.docs.forEach(d => { const rid = d.ref.parent.parent?.id; if (ids.has(rid)) triesBy[rid] = (triesBy[rid] || 0) + 1; });
+      const tries = (dropsSnap || triesSnap) ? Object.values(triesBy).reduce((a, b) => a + b, 0) : raids.reduce((s, r) => s + (Number(r.drop_count) || 0), 0);
+
+      // loot_history: убираем дубли (один дроп = одна запись) и записи старых рейдов, чьи дропы уже удалены
+      const seenLoot = new Set();
+      const loot = lootSnap.docs.map(d => d.data()).filter(d => {
+        if (!ids.has(d.raid_id) || d.raid_deleted) return false;
+        if (dropsSnap && d.try_id && !v2Ids.has(d.raid_id) && !liveDrops.has(`${d.raid_id}/${d.try_id}/${d.drop_id}`)) return false;
+        const k = d.drop_id ? 'd:' + d.drop_id : `l:${d.raid_id}|${d.player_id}|${d.item_id}`;
+        if (seenLoot.has(k)) return false; seenLoot.add(k); return true;
+      });
       // Уникальные участники роллов: игроки, попавшие в participants хотя бы одного дропа (не заблокированные)
       const rollers = new Set();
       dropsSnap?.docs.forEach(d => {
@@ -522,7 +540,7 @@
       });
       const lv = (x) => Number(x.lucent_value_snapshot) || 0;
 
-      const stats = { raids: raids.length, tries, items: loot.length, winners: new Set(loot.map(d => d.player_id).filter(Boolean)).size, rollers: rollers.size, lucent: loot.reduce((s, d) => s + lv(d), 0) };
+      const stats = { raids: raids.length, triesRaids: Object.keys(triesBy).length, tries, items: loot.length, winners: new Set(loot.map(d => d.player_id).filter(Boolean)).size, rollers: rollers.size, lucent: loot.reduce((s, d) => s + lv(d), 0) };
 
       // по рейдам: последние 8, от старых к новым
       const series = raids.slice(0, 8).reverse().map(r => {
@@ -536,7 +554,6 @@
         rows.forEach(d => { const k = d.player_id || d.player_nickname; if (!k) return; const r = (by[k] ||= { name: d.player_nickname || '—', lucent: 0, count: 0 }); r.lucent += lv(d); r.count++; });
         return Object.values(by).sort((a, b) => b.count - a.count || b.lucent - a.lucent).slice(0, 5);
       };
-      const v2Ids = new Set(raids.filter(r => r.version === 2).map(r => r.id));
       const topItems = top(loot), topT3 = top(loot.filter(d => v2Ids.has(d.raid_id)));
 
       let last = null; const images = {};
@@ -564,6 +581,7 @@
           if (!last.loot[i].slot && byId[r.itemId]?.slot) last.loot[i].slot = byId[r.itemId].slot;
         });
       }
+      if (location.search.includes('debug')) console.table(raids.map(r => ({ date: r.date, v2: r.version === 2, tries: triesBy[r.id] || 0, items: loot.filter(d => d.raid_id === r.id).length })));
       return { data: { stats, series, topItems, topT3, last, t: Date.now() }, images };
     }
 
