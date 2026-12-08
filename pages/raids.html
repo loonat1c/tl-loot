@@ -1256,7 +1256,7 @@
       const ordMap = new Map(order.map((o) => [o.id, o]));
       const loot = dist.assignments.map((a) => {
         const d = dm.get(a.drop_id), o = ordMap.get(a.player_id);
-        return { roll_value: o.roll, place: o.place, drop_id: d.id, try_id: null, player_id: a.player_id, player_nickname: charById(a.player_id)?.name || "", item_id: d.item_id, item_name: d.item_name, item_slot: d.item_slot, item_quality: d.item_quality || null, boss_id: d.boss_id || null, boss_name: d.boss_name || "", lucent_value_snapshot: 0 };
+        return { roll_value: o.roll, place: o.place, drop_id: d.id, try_id: null, player_id: a.player_id, player_nickname: charById(a.player_id)?.name || "", item_id: d.item_id, item_name: d.item_name, item_slot: d.item_slot, item_quality: d.item_quality || null, boss_id: d.boss_id || null, boss_name: d.boss_name || "" };
       });
       const result = { version: 2, players, assignments: dist.assignments.map((a) => ({ drop_id: a.drop_id, player_id: a.player_id })), locks, loot, drops, attic: att.players, attic_assignments: att.assignments, excluded: out.map((c) => ({ id: c.id, name: c.name })) };
       S.justRolled = true;
