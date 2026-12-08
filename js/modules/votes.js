@@ -3,38 +3,48 @@
 //
 // Хранение:
 //   settings/boss_vote            — текущее голосование (читают все, пишет админ)
-//   boss_votes/{pollId}_{uid}     — голос одного участника (один документ на человека,
-//                                   переголосовать = перезаписать тот же документ)
+//   boss_votes/{pollId}_{uid}     — ПРИВАТНЫЙ голос участника: кто голосовал и за кого.
+//                                   Читает только сам участник и админ.
+//   boss_ballots/{ballotId}       — АНОНИМНЫЙ бюллетень (poll_id + boss_ids, без имени и uid).
+//                                   Его читают все: по нему считаются результаты.
+//                                   Связь «бюллетень ↔ человек» хранится только в приватном голосе
+//                                   (поле ballot_id), поэтому видна лишь админу.
 //
 // Время завершения хранится как Firestore Timestamp (UTC), а показывается и вводится
-// по Ташкенту (UTC+5, без перехода на летнее время).
+// по местному времени каждого участника (часовой пояс браузера).
 // ====================================================
 
 import { db } from "../firebase.js";
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where,
-  getDocs, onSnapshot, Timestamp,
+  getDocs, onSnapshot, Timestamp, writeBatch,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const POLL_REF = () => doc(db, "settings", "boss_vote");
 const VOTES    = () => collection(db, "boss_votes");
+const BALLOTS  = () => collection(db, "boss_ballots");
 
-export const TZ = "Asia/Tashkent";
-const TZ_OFFSET = 5 * 3600 * 1000;
+// ── Время (местное, по часовому поясу браузера) ──────
+const pad2 = (n) => String(n).padStart(2, "0");
 
-// ── Время (Ташкент) ──────────────────────────────────
-/** мс (UTC) → строка для <input type="datetime-local"> по Ташкенту */
-export const toTashkentInput = (ms) => new Date(ms + TZ_OFFSET).toISOString().slice(0, 16);
-
-/** значение <input type="datetime-local"> (время в Ташкенте) → мс (UTC); NaN, если пусто */
-export function fromTashkentInput(str) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(str || "");
-  if (!m) return NaN;
-  return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - TZ_OFFSET;
+/** мс (UTC) → строка для <input type="datetime-local"> в местном времени */
+export function toLocalInput(ms) {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
-export const fmtTashkent = (ms, opts = { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) =>
-  new Date(ms).toLocaleString("ru-RU", { timeZone: TZ, ...opts });
+/** значение <input type="datetime-local"> (местное время) → мс (UTC); NaN, если пусто */
+export function fromLocalInput(str) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(str || "");
+  return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime() : NaN;
+}
+
+/** Дата и время в местном поясе; zone = true добавляет «GMT+5» и т.п. */
+export const fmtLocal = (ms, opts = { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }, zone = false) =>
+  new Date(ms).toLocaleString("ru-RU", zone ? { ...opts, timeZoneName: "short" } : opts);
+
+/** Название часового пояса участника, например «Asia/Tashkent» */
+export const localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "";
 
 const ts = (v) => (v?.toMillis ? v.toMillis() : v ? new Date(v).getTime() : 0);
 
@@ -102,7 +112,17 @@ export async function deletePoll() {
 }
 
 // ── Голоса ───────────────────────────────────────────
-export function watchVotes(pollId, cb, onError) {
+/** Анонимные бюллетени — по ним считаются результаты (читают все) */
+export function watchBallots(pollId, cb, onError) {
+  return onSnapshot(
+    query(BALLOTS(), where("poll_id", "==", pollId)),
+    (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
+    onError,
+  );
+}
+
+/** Приватные голоса с именами — только для админа */
+export function watchVoters(pollId, cb, onError) {
   return onSnapshot(
     query(VOTES(), where("poll_id", "==", pollId)),
     (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
@@ -115,24 +135,56 @@ export async function getMyVote(pollId, uid) {
   return snap.exists() ? snap.data() : null;
 }
 
+const newBallotId = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "") : Date.now().toString(36) + Math.random().toString(36).slice(2, 14).padEnd(12, "0"));
+
 /** Отдать или изменить голос. Повторный вызов перезаписывает прежний выбор. */
 export async function submitVote({ poll, uid, character, boss_ids }) {
   const now = new Date().toISOString();
   const id = `${poll.poll_id}_${uid}`;
   const prev = await getDoc(doc(db, "boss_votes", id));
-  await setDoc(doc(db, "boss_votes", id), {
+  const prevData = prev.exists() ? prev.data() : null;
+  const ballot_id = prevData?.ballot_id || newBallotId();
+  const batch = writeBatch(db);
+  batch.set(doc(db, "boss_votes", id), {
     poll_id: poll.poll_id,
     user_id: uid,
     character_id: character.id,
     character_name: character.name || "",
+    ballot_id,
     boss_ids,
-    created_at: prev.exists() ? prev.data().created_at || now : now,
+    created_at: prevData?.created_at || now,
     updated_at: now,
   });
+  batch.set(doc(db, "boss_ballots", ballot_id), { poll_id: poll.poll_id, boss_ids });
+  await batch.commit();
 }
 
 export async function removeVote(pollId, uid) {
-  await deleteDoc(doc(db, "boss_votes", `${pollId}_${uid}`));
+  const ref = doc(db, "boss_votes", `${pollId}_${uid}`);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  const batch = writeBatch(db);
+  batch.delete(ref);
+  if (snap.data().ballot_id) batch.delete(doc(db, "boss_ballots", snap.data().ballot_id));
+  await batch.commit();
+}
+
+/**
+ * Админ: голоса, поданные до перехода на анонимные бюллетени (без ballot_id), получают бюллетень.
+ * Повторный запуск безопасен. Возвращает число перенесённых голосов.
+ */
+export async function migrateLegacyVotes(votes) {
+  const legacy = votes.filter((v) => !v.ballot_id && Array.isArray(v.boss_ids) && v.boss_ids.length);
+  for (let i = 0; i < legacy.length; i += 200) {
+    const batch = writeBatch(db);
+    for (const v of legacy.slice(i, i + 200)) {
+      const ballot_id = newBallotId();
+      batch.update(doc(db, "boss_votes", v.id), { ballot_id });
+      batch.set(doc(db, "boss_ballots", ballot_id), { poll_id: v.poll_id, boss_ids: v.boss_ids });
+    }
+    await batch.commit();
+  }
+  return legacy.length;
 }
 
 // ── Допуск: хотя бы один одобренный персонаж ─────────
