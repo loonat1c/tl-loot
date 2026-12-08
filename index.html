@@ -177,6 +177,7 @@
     .board { display: grid; gap: 0.35rem; }
     .brow { --hl: var(--accent); display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 0.85rem; padding: 0.6rem 0.7rem; border-radius: 16px; }
     .brow.first { --hl: #d99a0b; background: linear-gradient(90deg, rgba(217,154,11,0.16), rgba(217,154,11,0.02)); box-shadow: inset 0 0 0 1px rgba(217,154,11,0.28); }
+    [data-theme="tl"] .brow { --hl: #6f95e8; }
     [data-theme="tl"] .brow.first { --hl: #ecc66e; background: linear-gradient(90deg, rgba(236,198,110,0.16), rgba(236,198,110,0.02)); box-shadow: inset 0 0 0 1px rgba(236,198,110,0.3); }
     .brow-ava { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 0.9rem; color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--hl) 70%, #fff), var(--hl)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4); }
     .brow.first .brow-ava { color: #2a1c00; }
@@ -272,10 +273,10 @@
     <section class="bento">
 
       <article class="tile card t-stat reveal" style="--d:.0s">
-        <div class="stat-label"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M16 8l-2.5 5.5L8 16l2.5-5.5z"/></svg></span>Траев боссов</div>
-        <div class="stat-value" id="s-tries"><span class="skel" style="width:80px;height:34px"></span></div>
-        <div class="stat-sub" id="s-tries-sub">&nbsp;</div>
-        <svg class="spark" id="sp-tries" viewBox="0 0 200 54" preserveAspectRatio="none"></svg>
+        <div class="stat-label"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M16 8l-2.5 5.5L8 16l2.5-5.5z"/></svg></span>Рейдов</div>
+        <div class="stat-value" id="s-raids"><span class="skel" style="width:80px;height:34px"></span></div>
+        <div class="stat-sub" id="s-raids-sub">&nbsp;</div>
+        <svg class="spark" id="sp-raids" viewBox="0 0 200 54" preserveAspectRatio="none"></svg>
       </article>
 
       <article class="tile card t-stat reveal" style="--d:.07s">
@@ -418,15 +419,15 @@
 
     function paint(d, images = {}) {
       const s = d.stats;
-      setNum('s-tries', s.tries); setNum('s-items', s.items); setNum('s-winners', s.winners); setNum('s-lucent', s.lucent);
+      setNum('s-raids', s.raids); setNum('s-items', s.items); setNum('s-winners', s.winners); setNum('s-lucent', s.lucent);
       setNum('orb-winners', s.winners); setNum('sat-items', s.items); setNum('sat-rollers', s.rollers ?? 0); setNum('sat-raids', s.raids);
-      $('s-tries-sub').textContent   = s.triesRaids ? `в ${s.triesRaids} ${plural(s.triesRaids, 'старом рейде', 'старых рейдах', 'старых рейдах')}` : 'в новой системе траев нет';
+      $('s-raids-sub').textContent   = s.raids ? 'проведено гильдией' : 'пока пусто';
       $('s-items-sub').textContent   = s.raids ? `≈ ${(s.items / s.raids).toFixed(1)} за рейд` : 'пока пусто';
       $('s-winners-sub').textContent = 'уникальных игроков с лутом';
       $('s-lucent-sub').textContent  = s.winners ? `≈ ${fmt(Math.round(s.lucent / s.winners))} на игрока` : 'суммарная стоимость';
 
       series = d.series || [];
-      spark('sp-tries', series.map(x => x.tries)); spark('sp-items', series.map(x => x.items));
+      spark('sp-raids', series.map(x => x.raidNo)); spark('sp-items', series.map(x => x.items));
       spark('sp-winners', series.map(x => x.winners)); spark('sp-lucent', series.map(x => x.lucent));
       bars();
       $('chart-hint').textContent = series.length ? `Последние ${series.length} ${plural(series.length, 'рейд', 'рейда', 'рейдов')}` : 'Последние рейды гильдии';
@@ -495,33 +496,26 @@
     }
 
     // ── Кэш: повторный заход не ходит в сеть, пока данным меньше 5 минут ──
-    const KEY = 'tl_home_v7', IMG_KEY = 'tl_home_img_v7', FRESH_MS = 5 * 60 * 1000;
+    const KEY = 'tl_home_v8', IMG_KEY = 'tl_home_img_v8', FRESH_MS = 5 * 60 * 1000;
     const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
     async function fetchFresh() {
-      const [raidsSnap, lootSnap, triesSnap, dropsSnap] = await Promise.all([
+      const [raidsSnap, lootSnap, dropsSnap] = await Promise.all([
         getDocs(query(collection(db, 'raids'), orderBy('date', 'desc'))),
         getDocs(collection(db, 'loot_history')),
-        getDocs(collectionGroup(db, 'tries')).catch(() => null),
         getDocs(collectionGroup(db, 'drops')).catch(() => null),
       ]);
       const raids = raidsSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => !r.deleted);
       const ids = new Set(raids.map(r => r.id));
       const v2Ids = new Set(raids.filter(r => r.version === 2).map(r => r.id));
 
-      // Траи есть только в старых рейдах: raids/{raid}/tries/{try}/drops/{drop}.
-      // Считаем только траи, в которых реально есть дропы (пустые/«призрачные» документы не в счёт)
-      const triesBy = {}, liveDrops = new Set(), seenTry = new Set();
-      if (dropsSnap) dropsSnap.docs.forEach(d => {
+      // Дропы старых рейдов (raids/{raid}/tries/{try}/drops/{drop}) — нужны, чтобы отсеять записи loot_history об уже удалённых дропах
+      const liveDrops = new Set();
+      dropsSnap?.docs.forEach(d => {
         const tryRef = d.ref.parent.parent, rid = tryRef?.parent?.parent?.id;
-        if (tryRef?.parent?.id !== 'tries' || !ids.has(rid)) return;
-        liveDrops.add(`${rid}/${tryRef.id}/${d.id}`);
-        if (seenTry.has(tryRef.path)) return;
-        seenTry.add(tryRef.path); triesBy[rid] = (triesBy[rid] || 0) + 1;
+        if (tryRef?.parent?.id === 'tries' && ids.has(rid)) liveDrops.add(`${rid}/${tryRef.id}/${d.id}`);
       });
-      else triesSnap?.docs.forEach(d => { const rid = d.ref.parent.parent?.id; if (ids.has(rid)) triesBy[rid] = (triesBy[rid] || 0) + 1; });
-      const tries = (dropsSnap || triesSnap) ? Object.values(triesBy).reduce((a, b) => a + b, 0) : raids.reduce((s, r) => s + (Number(r.drop_count) || 0), 0);
 
       // loot_history: убираем дубли (один дроп = одна запись) и записи старых рейдов, чьи дропы уже удалены
       const seenLoot = new Set();
@@ -540,12 +534,12 @@
       });
       const lv = (x) => Number(x.lucent_value_snapshot) || 0;
 
-      const stats = { raids: raids.length, triesRaids: Object.keys(triesBy).length, tries, items: loot.length, winners: new Set(loot.map(d => d.player_id).filter(Boolean)).size, rollers: rollers.size, lucent: loot.reduce((s, d) => s + lv(d), 0) };
+      const stats = { raids: raids.length, items: loot.length, winners: new Set(loot.map(d => d.player_id).filter(Boolean)).size, rollers: rollers.size, lucent: loot.reduce((s, d) => s + lv(d), 0) };
 
       // по рейдам: последние 8, от старых к новым
       const series = raids.slice(0, 8).reverse().map(r => {
         const L = loot.filter(d => d.raid_id === r.id);
-        return { label: shortDate(r.date), items: L.length, lucent: L.reduce((s, d) => s + lv(d), 0), tries: triesBy[r.id] || 0, winners: new Set(L.map(d => d.player_id).filter(Boolean)).size };
+        return { label: shortDate(r.date), items: L.length, lucent: L.reduce((s, d) => s + lv(d), 0), raidNo: raids.length - raids.indexOf(r), winners: new Set(L.map(d => d.player_id).filter(Boolean)).size };
       });
 
       // баланс по игрокам
@@ -581,7 +575,7 @@
           if (!last.loot[i].slot && byId[r.itemId]?.slot) last.loot[i].slot = byId[r.itemId].slot;
         });
       }
-      if (location.search.includes('debug')) console.table(raids.map(r => ({ date: r.date, v2: r.version === 2, tries: triesBy[r.id] || 0, items: loot.filter(d => d.raid_id === r.id).length })));
+      if (location.search.includes('debug')) console.table(raids.map(r => ({ date: r.date, v2: r.version === 2, items: loot.filter(d => d.raid_id === r.id).length })));
       return { data: { stats, series, topItems, topT3, last, t: Date.now() }, images };
     }
 
@@ -601,7 +595,7 @@
         console.error('Ошибка загрузки статистики:', e);
         if (!cached) {
           $('hero-status').textContent = 'Не удалось загрузить данные';
-          ['s-tries','s-items','s-winners','s-lucent'].forEach(id => $(id).textContent = '—');
+          ['s-raids','s-items','s-winners','s-lucent'].forEach(id => $(id).textContent = '—');
           $('last-name').textContent = 'Нет данных';
         }
       }
