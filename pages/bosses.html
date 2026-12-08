@@ -24,8 +24,8 @@
 
     [hidden] { display: none !important; }
 
-    .bosses, .tip, .modal { --plate: linear-gradient(145deg, #ffffff, #d9e4fa); }
-    [data-theme="tl"] .bosses, [data-theme="tl"] .tip, [data-theme="tl"] .modal { --plate: linear-gradient(145deg, #2a3656, #131b33); }
+    .bosses, .dr, .modal { --plate: linear-gradient(145deg, #ffffff, #d9e4fa); }
+    [data-theme="tl"] .bosses, [data-theme="tl"] .dr, [data-theme="tl"] .modal { --plate: linear-gradient(145deg, #2a3656, #131b33); }
     .bosses { --c: var(--accent); --title-a: #1e3a8a; --title-b: #38bdf8; }
     [data-theme="tl"] .bosses { --title-a: var(--text); --title-b: var(--accent-soft); }
     [data-cls="beast"]     { --c: #d97706; }
@@ -34,7 +34,7 @@
     [data-cls="mechanism"] { --c: #64748b; }
     [data-cls="demon"]     { --c: #dc2626; }
 
-    :where(.bosses, .modal-overlay, .tip) :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    :where(.bosses, .modal-overlay, .dr) :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     /* ── Шапка ── */
     .b-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem 2rem; }
@@ -209,7 +209,6 @@
     }
     .q-epic_iii .qi::after { content: ''; position: absolute; inset: 2px; z-index: -1; border-radius: inherit; background: var(--plate); }
     @keyframes q-spin { to { transform: rotate(360deg); } }
-    .tip-h .tq { color: var(--q); border-color: rgba(var(--qr), 0.4); background: rgba(var(--qr), 0.12); }
     .drop-main { display: grid; min-width: 0; }
     .drop-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; font-weight: 600; }
     .drop-slot { font-size: 0.76rem; color: var(--text-muted); }
@@ -221,31 +220,38 @@
 
     :root { --bag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z'/%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M16 10a4 4 0 01-8 0'/%3E%3C/svg%3E"); }
 
-    /* ── Карточка предмета при наведении ── */
-    .tip {
-      position: fixed; z-index: 1000; width: min(420px, calc(100vw - 28px)); max-height: min(85vh, 640px); overflow-y: auto; padding: 1.1rem;
-      border-radius: 22px; pointer-events: none; opacity: 0; transform: translateY(6px) scale(0.98);
-      transition: opacity 0.15s, transform 0.25s var(--ease);
-      background: var(--glass-fill), color-mix(in srgb, var(--solid) 80%, transparent);
-      border: 1px solid var(--glass-line); box-shadow: var(--glass-edge), var(--shadow-md);
+    /* ── Карточка предмета: панель справа (без затемнения, страница остаётся активной) ── */
+    .dr {
+      position: fixed; z-index: 900; top: 14px; right: 14px; bottom: 14px; width: min(450px, calc(100vw - 28px)); overflow-y: auto; overscroll-behavior: contain; padding: 1.6rem; border-radius: 28px;
+      border: 1px solid var(--glass-line); background: var(--glass-fill), color-mix(in srgb, var(--solid) 90%, transparent); box-shadow: var(--glass-edge), var(--shadow-md);
       -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+      transform: translateX(calc(100% + 40px)); visibility: hidden; transition: transform 0.55s var(--spring), visibility 0.55s;
     }
-    .tip.on { opacity: 1; transform: none; }
-    .tip-h { display: flex; align-items: center; gap: 0.9rem; }
-    .tip-img { width: 64px; height: 64px; border-radius: 16px; }
-    .tip-n { font-family: var(--font-head); font-weight: 700; font-size: 1.08rem; line-height: 1.25; }
-    .tip-m { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.45rem; }
-    .tip-sec { margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--border-soft); font-size: 0.86rem; }
-    .tip-sec .lab { color: var(--text-muted); }
-    .tip-dmg b { font-size: 1.05rem; }
-    .tip-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.15rem 0; }
-    .tip-row b { color: var(--accent-soft); }
-    .tip-set > b, .tip-fx > div > b { display: block; margin-bottom: 0.2rem; color: var(--success); }
-    .tip-fx { display: flex; gap: 0.7rem; }
-    .tip-fx img { width: 32px; height: 32px; flex: none; border-radius: 8px; object-fit: cover; }
-    .tip-fx > div > b { color: var(--accent-soft); }
-    .tip-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
-    .tip-flavor { font-style: italic; color: var(--text-muted); }
+    .dr.on { transform: none; visibility: visible; }
+    .drop { cursor: pointer; }
+    .drop.cur { border-color: rgba(var(--qr), 0.7); background: rgba(var(--qr), 0.12); }
+    .dr .qi { border-radius: 20px; }
+    .dr-x { position: absolute; top: 1rem; right: 1rem; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 12px; color: var(--text); cursor: pointer; background: var(--bg-card2); border: 1px solid var(--glass-line); }
+    .dr-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .dr-h { display: flex; align-items: center; gap: 1.1rem; padding-right: 2.4rem; }
+    .dr-name { font-family: var(--font-head); font-size: 1.3rem; line-height: 1.2; color: var(--q); }
+    .dr-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.65rem; }
+    .dr-tags .chip { font-size: 0.78rem; } .dr-tags .tq { color: var(--q); border-color: rgba(var(--qr), 0.4); background: rgba(var(--qr), 0.12); }
+    .dr-sec { margin-top: 1.3rem; padding-top: 1.2rem; border-top: 1px solid var(--border-soft); animation: rise 0.45s var(--ease) both; animation-delay: calc(0.08s + var(--k, 0) * 50ms); }
+    .dr-lab { margin-bottom: 0.65rem; font-size: 0.84rem; font-weight: 700; color: var(--text-muted); }
+    .dr-dmg { display: flex; justify-content: space-between; align-items: baseline; padding: 0.85rem 1.1rem; border-radius: 16px; background: rgba(var(--qr), 0.1); border: 1px solid rgba(var(--qr), 0.25); }
+    .dr-dmg span { color: var(--text-muted); } .dr-dmg b { font-size: 1.3rem; color: var(--q); }
+    .dr-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.45rem 0; border-bottom: 1px solid var(--border-soft); font-size: 0.95rem; }
+    .dr-row:last-child { border: 0; } .dr-row span { color: var(--text-muted); } .dr-row b { color: var(--accent-soft); }
+    .dr-fx { display: flex; gap: 0.9rem; align-items: flex-start; padding: 0.95rem; border-radius: 16px; background: var(--bg-card2); border: 1px solid var(--glass-line); }
+    .dr-fx img { width: 44px; height: 44px; flex: none; border-radius: 12px; object-fit: contain; background: var(--plate); }
+    .dr-fx b { display: block; margin-bottom: 0.2rem; color: var(--accent-soft); } .dr-fx p { font-size: 0.92rem; line-height: 1.5; color: var(--text-muted); }
+    .dr-set > b { color: var(--success); } .dr-pieces { display: grid; gap: 0.4rem; margin-top: 0.5rem; font-size: 0.93rem; color: var(--text-muted); }
+    .dr-pieces i { margin-right: 0.35rem; font-style: normal; font-weight: 700; color: var(--accent-soft); }
+    .dr-props { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .dr-flavor { font-style: italic; line-height: 1.6; color: var(--text-muted); }
+    .dr-bosses { display: grid; gap: 0.6rem; } .dr-boss { display: flex; align-items: center; gap: 0.8rem; font-weight: 600; }
+    .dr-boss img { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; }
 
     /* ── Форма и подтверждение ── */
     .modal-overlay { background: var(--scrim, rgba(5, 8, 18, 0.6)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
@@ -285,7 +291,8 @@
       .s-art { order: -1; min-height: 250px; }
     }
     @media (max-width: 560px) { .drop-grid { grid-template-columns: 1fr; } }
-    @media (prefers-reduced-motion: reduce) { .s-glow, .s-ring, .s-float, .q-epic_iii .qi::before { animation: none; } }
+    @media (max-width: 720px) { .dr { top: auto; left: 10px; right: 10px; bottom: 10px; width: auto; max-height: 80vh; padding: 1.3rem; transform: translateY(calc(100% + 30px)); } }
+    @media (prefers-reduced-motion: reduce) { .s-glow, .s-ring, .s-float, .q-epic_iii .qi::before, .dr-sec { animation: none; } .dr { transition: none; } }
   </style>
 </head>
 
@@ -320,7 +327,7 @@
   <section class="stage boss-detail" id="stage" aria-live="polite"></section>
 </main>
 
-<div class="tip" id="tip" role="tooltip"></div>
+<aside class="dr" id="dr" aria-hidden="true" role="dialog" aria-label="Карточка предмета"></aside>
 
 <!-- Добавить / изменить босса -->
 <div class="modal-overlay" id="modal">
@@ -375,7 +382,7 @@
   import { canWrite } from "../js/modules/auth.js";
   import { getBosses, addBoss, updateBoss, deleteBoss } from "../js/modules/bosses.js";
   import { getItems, updateItem, itemBossIds, bossFields } from "../js/modules/items.js";
-  import { BOSS_CLASSES, ERAS, SLOTS, QUALITY, damageLabel as dmgLabel } from "../js/constants.js";
+  import { BOSS_CLASSES, ERAS, SLOTS, QUALITY, WEAPONS, slotCategory, damageLabel as dmgLabel } from "../js/constants.js";
 
   // ── Утилиты ──
   const $ = (id) => document.getElementById(id);
@@ -488,7 +495,7 @@
     if (!S.items) return head(0) + `<div class="drop-grid">${'<div class="skeleton dsk"></div>'.repeat(4)}</div>`;
     if (!list.length) return head(0) + `<div class="s-note">Для этого босса пока не указан дроп.${edit ? ` <button class="btn btn-ghost btn-sm" data-act="edit">Выбрать предметы</button>` : ""}</div>`;
     return head(list.length) + `<div class="drop-grid">${list.map((it, i) => `
-      <div class="drop q-${esc(it.quality || "epic")}" tabindex="0" data-id="${esc(it.id)}" style="--i:${i}">
+      <div class="drop q-${esc(it.quality || "epic")}${it.id === curItem ? " cur" : ""}" role="button" tabindex="0" aria-haspopup="dialog" data-id="${esc(it.id)}" style="--i:${i}">
         <span class="qi drop-img${it.image ? "" : " empty"}">${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy" decoding="async" />` : ""}</span>
         <span class="drop-main"><span class="drop-name" title="${esc(it.name)}">${esc(it.name)}</span><span class="drop-slot">${esc(SLOT[it.slot] || it.slot || "")}</span></span>
       </div>`).join("")}</div>`;
@@ -527,7 +534,7 @@
     // Пришли предметы, а босс тот же: обновляем только блок «Дроп», не пересобирая героя и арт (иначе анимация арта играет заново)
     const dropsOnly = stageKey !== "" && base === stageBase && b && !S.err && stage.querySelector(".drops");
     stageKey = key; stageBase = base;
-    hideTip();
+    closeDrawer();
     if (dropsOnly) { stage.querySelector(".drops").innerHTML = dropsHtml(b, edit); return; }
     if (b) stage.dataset.cls = b.boss_class || ""; else delete stage.dataset.cls;
 
@@ -557,69 +564,61 @@
     }, { passive: true });
   }
 
-  // ── Карточка предмета ──
-  const tip = $("tip");
-  let tipFor = null;
+  // ── Карточка предмета: панель справа, без затемнения — страница остаётся активной ──
+  const dr = $("dr");
+  const WTYPE = Object.fromEntries(WEAPONS.map((w) => [w.id, w.label]));
+  const bossIcon = (b) => (b?.icon ? `/assets/img/bosses/${b.icon.replace(/\.png$/i, ".webp")}` : "");
+  let curItem = null;
 
-  function tipHtml(it) {
-    const q = QUAL[it.quality];
+  function itemHtml(it) {
+    const q = QUAL[it.quality], cat = slotCategory(it.slot);
     const stats = Array.isArray(it.stats)
       ? it.stats.filter((s) => s && typeof s === "object").map((s) => [s.label || s.name || "Свойство", s.value ?? s.val ?? ""])
       : it.stats && typeof it.stats === "object" ? Object.entries(it.stats).filter(([, v]) => v !== null && v !== undefined && v !== "") : [];
     const sb = it.set_bonus?.name ? it.set_bonus : null;
     const fx = it.effect && (it.effect.name || it.effect.desc) ? it.effect : null;
     const props = Array.isArray(it.properties) ? it.properties : [];
-    return `
-      <div class="tip-h q-${esc(it.quality || "epic")}">
-        ${it.image ? `<span class="qi tip-img"><img src="${esc(it.image)}" alt="" /></span>` : ""}
+    const bs = itemBossIds(it).map((id) => S.bossById.get(id)).filter(Boolean);
+    const dmg = it.damage_min || it.damage_max;
+    let k = 0;
+    const sec = (html) => `<div class="dr-sec" style="--k:${k++}">${html}</div>`;
+    return `<div class="q-${esc(it.quality || "epic")}">
+      <button class="dr-x" type="button" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+      <div class="dr-h">
+        <span class="qi${it.image ? "" : " drop-img empty"}" style="width:72px;height:72px">${it.image ? `<img src="${esc(it.image)}" alt="" />` : ""}</span>
         <div>
-          <div class="tip-n">${esc(it.name || "Без названия")}</div>
-          <div class="tip-m">
+          <h2 class="dr-name">${esc(it.name || "Без названия")}</h2>
+          <div class="dr-tags">
             ${q ? `<span class="chip tq">${esc(q.label.trim())}</span>` : ""}
-            ${it.level ? `<span class="chip">Уровень ${esc(it.level)}</span>` : ""}
+            ${it.level ? `<span class="chip">Ур. ${esc(it.level)}</span>` : ""}
             ${it.slot ? `<span class="chip">${esc(SLOT[it.slot] || it.slot)}</span>` : ""}
+            ${cat === "weapon" && it.weapon_type ? `<span class="chip">${esc(WTYPE[it.weapon_type] || it.weapon_type)}</span>` : ""}
           </div>
         </div>
       </div>
-      ${it.damage_min || it.damage_max ? `<div class="tip-sec tip-dmg"><span class="lab">${esc(dmgLabel(it.slot))}</span> <b>${esc(it.damage_min || 0)}${it.damage_max ? ` ~ ${esc(it.damage_max)}` : ""}</b></div>` : ""}
-      ${stats.length ? `<div class="tip-sec">${stats.map(([l, v]) => `<div class="tip-row"><span class="lab">${esc(l)}</span><b>${esc(v)}</b></div>`).join("")}</div>` : ""}
-      ${sb ? `<div class="tip-sec tip-set"><b>${esc(sb.name)}</b>${sb.piece2 ? `<div><span class="lab">(2):</span> ${esc(sb.piece2)}</div>` : ""}${sb.piece4 ? `<div><span class="lab">(4):</span> ${esc(sb.piece4)}</div>` : ""}</div>` : ""}
-      ${fx ? `<div class="tip-sec tip-fx">${fx.image ? `<img src="${esc(fx.image)}" alt="" />` : ""}<div>${fx.name ? `<b>${esc(fx.name)}</b>` : ""}${fx.desc ? `<span>${esc(fx.desc)}</span>` : ""}</div></div>` : ""}
-      ${props.length ? `<div class="tip-sec"><span class="lab">Возможные свойства</span><div class="tip-tags">${props.map((p) => `<span class="chip">${esc(p)}</span>`).join("")}</div></div>` : ""}
-      ${it.description ? `<div class="tip-sec tip-flavor">${esc(it.description)}</div>` : ""}`;
+      ${dmg ? sec(`<div class="dr-dmg"><span>${esc(dmgLabel(it.slot))}</span><b>${esc(it.damage_min || 0)}${it.damage_max ? ` — ${esc(it.damage_max)}` : ""}</b></div>`) : ""}
+      ${stats.length ? sec(`<div class="dr-lab">Характеристики</div>${stats.map(([l, v]) => `<div class="dr-row"><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join("")}`) : ""}
+      ${cat === "weapon" && fx ? sec(`<div class="dr-lab">Эффект</div><div class="dr-fx">${fx.image ? `<img src="${esc(fx.image)}" alt="" />` : ""}<div>${fx.name ? `<b>${esc(fx.name)}</b>` : ""}${fx.desc ? `<p>${esc(fx.desc)}</p>` : ""}</div></div>`) : ""}
+      ${cat !== "weapon" && sb ? sec(`<div class="dr-lab">Сетовый бонус</div><div class="dr-set"><b>${esc(sb.name)}</b><div class="dr-pieces">${sb.piece2 ? `<div><i>(2)</i>${esc(sb.piece2)}</div>` : ""}${sb.piece4 ? `<div><i>(4)</i>${esc(sb.piece4)}</div>` : ""}</div></div>`) : ""}
+      ${props.length ? sec(`<div class="dr-lab">Возможные свойства</div><div class="dr-props">${props.map((p) => `<span class="chip">${esc(typeof p === "object" ? p.label || "" : p)}</span>`).join("")}</div>`) : ""}
+      ${it.description ? sec(`<p class="dr-flavor">${esc(it.description)}</p>`) : ""}
+      ${bs.length ? sec(`<div class="dr-lab">${bs.length > 1 ? "Выпадает с боссов" : "Выпадает с"}</div><div class="dr-bosses">${bs.map((x) => `<div class="dr-boss">${bossIcon(x) ? `<img src="${esc(bossIcon(x))}" alt="" />` : ""}${esc(x.name)}</div>`).join("")}</div>`) : ""}
+    </div>`;
   }
 
-  function placeTip(x, y) {
-    const m = 14, w = tip.offsetWidth, h = tip.offsetHeight;
-    let l = x + m;
-    if (l + w > innerWidth - m) l = x - w - m;
-    if (l < m) l = Math.max(m, (innerWidth - w) / 2);
-    tip.style.left = l + "px";
-    tip.style.top = Math.min(Math.max(m, y - 8), Math.max(m, innerHeight - h - m)) + "px";
+  const markCur = () => document.querySelectorAll(".drop").forEach((e) => e.classList.toggle("cur", e.dataset.id === curItem));
+  function openDrawer(id) {
+    const it = S.itemById.get(id); if (!it) return;
+    curItem = id; dr.innerHTML = itemHtml(it); dr.scrollTop = 0;
+    dr.classList.add("on"); dr.setAttribute("aria-hidden", "false"); markCur();
   }
-  function showTip(el, x, y) {
-    const it = S.itemById.get(el.dataset.id);
-    if (!it) return;
-    tipFor = el;
-    tip.innerHTML = tipHtml(it);
-    tip.classList.add("on");
-    placeTip(x, y);
-  }
-  function hideTip() { tipFor = null; tip.classList.remove("on"); }
+  function closeDrawer() { curItem = null; dr.classList.remove("on"); dr.setAttribute("aria-hidden", "true"); markCur(); }
+  const toggleDrawer = (id) => (curItem === id && dr.classList.contains("on") ? closeDrawer() : openDrawer(id));
+  dr.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeDrawer(); });
 
   // ── События витрины (делегирование) ──
   const stage = $("stage");
   const dropOf = (t) => t.closest?.(".drop");
-  stage.addEventListener("pointerover", (e) => {
-    if (e.pointerType === "touch") return;
-    const d = dropOf(e.target);
-    if (d && d !== tipFor) showTip(d, e.clientX, e.clientY);
-  });
-  stage.addEventListener("pointermove", (e) => { if (tipFor && e.pointerType !== "touch") placeTip(e.clientX, e.clientY); }, { passive: true });
-  stage.addEventListener("pointerout", (e) => { if (tipFor && !tipFor.contains(e.relatedTarget)) hideTip(); });
-  stage.addEventListener("focusin", (e) => { const d = dropOf(e.target); if (d) { const r = d.getBoundingClientRect(); showTip(d, r.right, r.top); } });
-  stage.addEventListener("focusout", hideTip);
-  addEventListener("scroll", hideTip, { passive: true });
 
   stage.addEventListener("click", (e) => {
     const a = e.target.closest("[data-act]")?.dataset.act;
@@ -629,12 +628,12 @@
     if (a === "retry") return loadBosses();
     if (a === "retry-items") return loadItems();
     if (a === "reset") { S.q = ""; S.era = ""; $("q").value = ""; buildChips(); return applyFilter(true); }
-    const d = dropOf(e.target);                      // на сенсорных экранах карточка открывается по тапу
-    if (d && matchMedia("(hover: none)").matches) {
-      if (tipFor === d) return hideTip();
-      const r = d.getBoundingClientRect();
-      showTip(d, r.left + r.width / 2, r.bottom);
-    }
+    const d = dropOf(e.target);
+    if (d) toggleDrawer(d.dataset.id);
+  });
+  stage.addEventListener("keydown", (e) => {
+    const d = dropOf(e.target);
+    if (d && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleDrawer(d.dataset.id); }
   });
 
   // ── Слайдер ростера ──
@@ -691,7 +690,7 @@
   $("f-class").innerHTML += BOSS_CLASSES.map((c) => `<option value="${esc(c.id)}">${esc(c.label.trim())}</option>`).join("");
   document.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", closeAll));
   [modal, confirmBox].forEach((o) => o.addEventListener("mousedown", (e) => { if (e.target === o) closeAll(); }));
-  addEventListener("keydown", (e) => { if (e.key === "Escape") closeAll(); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape") { closeAll(); closeDrawer(); } });
   $("btn-add").addEventListener("click", () => openForm());
   $("item-filter").addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
   $("item-filter").addEventListener("input", (e) => {
