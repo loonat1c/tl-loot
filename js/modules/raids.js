@@ -18,6 +18,7 @@ import {
   query, orderBy, where, serverTimestamp, writeBatch, runTransaction,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { freeKey } from "./loot-engine.js";
+import { refreshHomeStatsQuiet } from "./home-stats.js";
 
 const raidRef   = (id) => doc(db, "raids", id);
 const bidsCol   = (id) => collection(db, "raids", id, "bids");
@@ -136,8 +137,8 @@ export async function closeRegistration(raidId, bidUpdates = {}) {
 }
 
 // Ролл: один раз, транзакцией. Всё, что нужно для проверки и «замораживания», уходит одной записью.
-export function commitRoll(raidId, { result, locks, loot, userId }) {
-  return runTransaction(db, async (tx) => {
+export async function commitRoll(raidId, { result, locks, loot, userId }) {
+  await runTransaction(db, async (tx) => {
     const snap = await tx.get(raidRef(raidId));
     if (snap.data().phase !== "locked") throw new Error("Ролл уже проведён или регистрация не закрыта");
     const raid = snap.data();
@@ -149,6 +150,7 @@ export function commitRoll(raidId, { result, locks, loot, userId }) {
       ...h, raid_id: raidId, date: raid.date, roll_type: "main", raid_deleted: false, won_at: serverTimestamp(),
     }));
   });
+  refreshHomeStatsQuiet();   // статистика главной
 }
 
 // Откат результата: «перезапустить ролл» (toPhase = locked) или «открыть редактирование» (registration).
@@ -169,6 +171,7 @@ export async function revertRoll(raidId, toPhase, { skipLocks = false } = {}) {
   }
   batch.update(raidRef(raidId), { phase: toPhase, status: "open", closed_at: deleteField(), updated_at: serverTimestamp() });
   await batch.commit();
+  refreshHomeStatsQuiet();
 }
 
 // ── Архив и удаление ────────────────────────────────
@@ -229,6 +232,7 @@ export async function softDeleteRaid(raidId) {
   await releaseLocks(raidId);
   await updateRaid(raidId, { deleted: true, deleted_at: serverTimestamp(), locks_released: true });
   await setHistoryDeleted(raidId, true);
+  refreshHomeStatsQuiet();
 }
 
 export async function restoreRaid(raidId) {
@@ -236,6 +240,7 @@ export async function restoreRaid(raidId) {
   const skipped = snap.data()?.locks_released ? await restoreLocks(raidId) : 0;   // у рейдов, удалённых раньше, блокировки не снимались
   await updateRaid(raidId, { deleted: false, deleted_at: null, locks_released: deleteField() });
   await setHistoryDeleted(raidId, false);
+  refreshHomeStatsQuiet();
   return skipped;
 }
 
@@ -255,6 +260,7 @@ export async function hardDeleteRaid(raidId, version) {
     }
   }
   await deleteDoc(raidRef(raidId));
+  refreshHomeStatsQuiet();
 }
 
 export const getResult = async (raidId) => {
