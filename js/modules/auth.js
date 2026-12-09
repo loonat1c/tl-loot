@@ -2,7 +2,7 @@
 // auth.js — авторизация и роли
 // ====================================================
 
-import { auth, db } from "../firebase.js";
+import { auth, db, clearLocalCache } from "../firebase.js";
 
 import {
   signInWithEmailAndPassword,
@@ -424,7 +424,8 @@ export async function logout() {
   sessionStorage.clear();
 
   await signOut(auth);
-  
+  await clearLocalCache();   // постоянный кэш Firestore (страница рейдов) не должен пережить выход
+
   return { success: true };
 }
 
