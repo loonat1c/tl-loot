@@ -104,6 +104,15 @@
     .pane.fresh .it, .pane.fresh .tile.rise { animation: rise 0.5s var(--ease) both; animation-delay: calc(min(var(--i, 0), 14) * 35ms); }
     @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
 
+    /* ── Плавное появление: только при показе (новый рейд, смена вкладки, первый вывод списка), не при живых обновлениях ── */
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } }
+    @keyframes fadeIn { from { opacity: 0; } }
+    .hero.enter, #tabs-in.enter { animation: fadeUp 0.5s var(--ease) both; }
+    #tabs-in.enter { animation-delay: 0.08s; }
+    #detail > .empty { animation: fadeUp 0.45s var(--ease) both; }
+    .chips-wrap.in .chip { animation: fadeUp 0.45s var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 40ms); }
+    .pane.fresh > * { animation: fadeIn 0.35s var(--ease) both; }
+
     /* ── Предметы ── */
     /* Цвет качества (как на странице «Предметы»): --q — текст, --qr — rgb для обводки и свечения.
        Эпическое и Эпическое II — голубые и статичные. Эпическое III — фиолетовое с вращающимся кольцом. */
@@ -721,9 +730,13 @@
   }
   function paintChips() {
     const list = visibleRaids();
-    $("#chips").innerHTML = list.map((r) => {
+    const wrap = $("#chips-wrap");
+    if (list.length && S.chipsKey !== S.view) {          // плавно выводим плашки при первом показе и смене раздела
+      S.chipsKey = S.view; wrap.classList.add("in"); setTimeout(() => wrap.classList.remove("in"), 1100);
+    }
+    $("#chips").innerHTML = list.map((r, i) => {
       const [k, label] = r.deleted ? ["bad", "Удалён"] : isLegacy(r) ? ["", "Старый формат"] : r.archived ? ["", "Архив"] : PH[r.phase] || PH.registration;
-      return `<button class="chip tile ${r.deleted ? "del" : ""}" data-raid="${r.id}" aria-pressed="${S.raid?.id === r.id}"><b>${fmtShort(r.date)}</b><small><span class="pill ${k}">${label}</span>${isLegacy(r) ? "" : plural(r.drop_count || 0, "предмет", "предмета", "предметов")}</small></button>`;
+      return `<button class="chip tile ${r.deleted ? "del" : ""}" style="--i:${i}" data-raid="${r.id}" aria-pressed="${S.raid?.id === r.id}"><b>${fmtShort(r.date)}</b><small><span class="pill ${k}">${label}</span>${isLegacy(r) ? "" : plural(r.drop_count || 0, "предмет", "предмета", "предметов")}</small></button>`;
     }).join("");
     requestAnimationFrame(() => {
       const cur = $('.chip[aria-pressed="true"][data-raid]'), c = $("#chips");
@@ -781,16 +794,18 @@
     const el = $("#detail"), r = S.raid;
     if (!r) {
       S.painted = null;
-      el.innerHTML = S.view === "deleted"
+      const eh = S.view === "deleted"
         ? `<div class="empty tile">${ic("trash")}<b>Удалённых рейдов нет</b><span>Здесь появятся рейды, которые вы удалите. Их можно будет восстановить.</span></div>`
         : S.view === "archive"
         ? `<div class="empty tile">${ic("archive")}<b>Архив пуст</b><span>Сюда попадают завершённые рейды.</span></div>`
         : `<div class="empty tile">${ic("dice")}<b>Активных рейдов нет</b><span>${manage ? "Создайте сессию: выберите участников и добавьте выпавшие предметы." : "Администратор ещё не создал новый рейд."}</span>${manage ? `<button class="btn btn-primary" data-a="new">${ic("plus")} Новый рейд</button>` : ""}</div>`;
+      if (el._h !== eh) { el._h = eh; el.innerHTML = eh; }
       return;
     }
     if (S.painted !== r.id) {
       S.painted = r.id; S.paneKey = "";
-      el.innerHTML = `<section class="hero glass"><div id="hero-in"></div></section><div id="tabs-in"></div><div class="pane" id="pane"></div>`;
+      el._h = null;
+      el.innerHTML = `<section class="hero glass enter"><div id="hero-in"></div></section><div id="tabs-in" class="enter"></div><div class="pane" id="pane"></div>`;
     }
     $("#hero-in").innerHTML = heroHTML();
     if (isLegacy(r)) { $("#tabs-in").innerHTML = ""; $("#pane").innerHTML = legacyHTML(); return; }
