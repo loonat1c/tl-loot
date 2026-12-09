@@ -10,6 +10,17 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js" />
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js" />
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js" />
+  <link rel="modulepreload" href="/js/firebase.js" />
+  <link rel="modulepreload" href="/js/constants.js" />
+  <link rel="modulepreload" href="/js/modules/auth.js" />
+  <link rel="modulepreload" href="/js/modules/navbar.js" />
+  <link rel="modulepreload" href="/js/modules/fx.js" />
+  <link rel="modulepreload" href="/js/modules/cache.js" />
+  <link rel="modulepreload" href="/js/modules/items.js" />
+  <link rel="modulepreload" href="/js/modules/bosses.js" />
+  <link rel="modulepreload" href="/js/modules/loot-engine.js" />
+  <link rel="modulepreload" href="/js/modules/home-stats.js" />
+  <link rel="modulepreload" href="/js/modules/raids.js" />
   <link rel="preload" href="/assets/fonts/headerfont.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="../css/main.css" />
   <link rel="icon" type="image/png" href="/assets/img/favicon.png" />
@@ -433,7 +444,37 @@
   import { getItems, itemBossIds } from "../js/modules/items.js";
   import { SLOTS, QUALITY, WEAPONS, damageLabel } from "../js/constants.js";
   import { collection, getDocs, query, orderBy, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-  import { db } from "../js/firebase.js";
+  import { db, auth } from "../js/firebase.js";
+
+  // ═══════════════ быстрый старт ═══════════════
+  // Всё, что не зависит друг от друга, уходит в сеть сразу, пока Auth поднимает сессию:
+  // предметы, боссы и рейды читаются без входа, персонажи — как только сессия восстановлена.
+  const itemsP = getItems(), bossesP = getBosses();
+  itemsP.catch(() => {}); bossesP.catch(() => {});
+  const charsPre = (async () => {
+    try {
+      await (auth.authStateReady ? auth.authStateReady() : authReady);
+      if (!auth.currentUser) return null;
+      return await getDocs(query(collection(db, "characters"), orderBy("name")));
+    } catch { return null; }
+  })();
+  // Подписка на рейды стартует сразу, но первый снимок ждёт загрузки персонажей/предметов (bootDone),
+  // иначе страница отрисовалась бы без имён и с неверной вкладкой по умолчанию.
+  let bootDone = false, pendingSnap = null, raidsError = null;
+  // includeMetadataChanges нужен, чтобы получить событие «кэш → сервер», даже если данные не изменились;
+  // события, где поменялись только метаданные (без правок документов), дальше не пускаем — перерисовок не прибавится.
+  let seenSnap = false, wasCache = false;
+  const unsubRaids = onSnapshot(query(collection(db, "raids"), orderBy("date", "desc")), { includeMetadataChanges: true },
+    (snap) => {
+      const first = !seenSnap, edge = wasCache && !snap.metadata.fromCache;
+      seenSnap = true; wasCache = snap.metadata.fromCache;
+      if (!bootDone) { pendingSnap = snap; return; }
+      if (first || edge || snap.docChanges().length) onRaidsSnapshot(snap);
+    },
+    (e) => { raidsError = e; if (bootDone) showRaidsError(e); });
+  function showRaidsError(e) {
+    console.error(e); $("#detail").innerHTML = `<div class="empty tile"><b>Не удалось загрузить рейды</b><span>${esc(e.message)}</span></div>`;
+  }
 
   initNavbar();
   await initAuth();
@@ -498,7 +539,7 @@
     raids: [], chars: [], items: new Map(), bosses: [],
     view: "active", open: new Set(), nopOpen: false,
     raid: null, bids: {}, drafts: {}, result: null, legacy: null,
-    tab: "", editChar: null, justRolled: false, saving: "", busy: false, ready: false, painted: null, paneKey: "", lastPhase: {}, flash: "",
+    tab: "", editChar: null, justRolled: false, saving: "", busy: false, ready: false, painted: null, paneKey: "", lastPhase: {}, synced: false, flash: "",
   };
   let unsubs = [];
 
@@ -513,8 +554,8 @@
   const dropMap = () => new Map(dropsOf().map((d) => [d.id, d]));
   const itemImg = (itemId) => S.items.get(itemId)?.image || "";
 
-  async function loadChars() {
-    const snap = await getDocs(query(collection(db, "characters"), orderBy("name")));
+  async function loadChars(pre) {
+    const snap = pre || await getDocs(query(collection(db, "characters"), orderBy("name")));
     S.chars = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     S.charsAt = Date.now();
   }
@@ -591,11 +632,20 @@
     if (S.raid && isLegacy(S.raid)) loadLegacy(S.raid);
     else if (S.raid) {
       const rid_ = S.raid.id;
-      unsubs.push(onSnapshot(resultRef(rid_), (snap) => { S.result = snap.exists() ? snap.data() : null; paintAll(); }));
+      // Снимки «только из кэша» пропускаем: итог и заявки всегда берём с сервера, как и раньше
+      // (includeMetadataChanges — чтобы после кэша пришло и серверное подтверждение, даже если данные те же)
+      const META = { includeMetadataChanges: true };
+      const stale = (snap) => snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
+      unsubs.push(onSnapshot(resultRef(rid_), META, (snap) => { if (stale(snap)) return; S.result = snap.exists() ? snap.data() : null; paintAll(); }));
       // Админ видит все заявки, игрок — только свои (чужие приоритеты скрыты до итогов)
-      if (manage) unsubs.push(onSnapshot(bidsCol(rid_), (snap) => { let ch = false; snap.docChanges().forEach((c) => { ch = applyBid(c.doc.id, c.type === "removed" ? null : c.doc.data()) || ch; }); if (ch) paintAll(); }));
+      let primed = false;   // первый серверный снимок разбираем целиком: docChanges считается относительно пропущенного кэша
+      if (manage) unsubs.push(onSnapshot(bidsCol(rid_), META, (snap) => {
+        if (stale(snap)) return;
+        const changes = primed ? snap.docChanges() : snap.docs.map((d) => ({ type: "added", doc: d })); primed = true;
+        let ch = false; changes.forEach((c) => { ch = applyBid(c.doc.id, c.type === "removed" ? null : c.doc.data()) || ch; }); if (ch) paintAll();
+      }));
       else (S.raid.participant_ids || []).filter((cid) => charById(cid)?.user_id === currentUser.uid).forEach((cid) =>
-        unsubs.push(onSnapshot(doc(bidsCol(rid_), cid), (snap) => { if (applyBid(cid, snap.exists() ? snap.data() : null)) paintAll(); })));
+        unsubs.push(onSnapshot(doc(bidsCol(rid_), cid), META, (snap) => { if (stale(snap)) return; if (applyBid(cid, snap.exists() ? snap.data() : null)) paintAll(); })));
       S.tab = defaultTab();
     }
     paintAll();
@@ -603,13 +653,17 @@
   const pickDefault = () => selectRaid(visibleRaids()[0]?.id);
 
   async function onRaidsSnapshot(snap) {
+    const fromCache = snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
     S.raids = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    if (!S.ready) { S.ready = true; pickDefault(); return; }
+    if (!S.ready) { S.ready = true; S.synced = !fromCache; pickDefault(); return; }
     if (S.raid) {
       const cur = S.raids.find((r) => r.id === S.raid.id);
-      if (!cur || !visibleRaids().some((r) => r.id === cur.id)) { pickDefault(); return; }   // рейд ушёл в архив/удалён
-      const prev = S.lastPhase[cur.id]; S.lastPhase[cur.id] = cur.phase;
+      if (!cur || !visibleRaids().some((r) => r.id === cur.id)) { if (!fromCache) S.synced = true; pickDefault(); return; }   // рейд ушёл в архив/удалён
+      // Первый серверный снимок после показа из кэша — это сверка, а не «ролл только что прошёл»: анимацию не запускаем
+      const resync = !S.synced && !fromCache;
+      const prev = resync ? undefined : S.lastPhase[cur.id], was = S.lastPhase[cur.id]; S.lastPhase[cur.id] = cur.phase;
       S.raid = cur;
+      if (resync && was !== cur.phase) { if (cur.phase !== "done") stopReveal(); await loadChars(); S.tab = defaultTab(); }
       if (prev && prev !== cur.phase) {
         if (cur.phase !== "done") stopReveal();               // админ перезапустил ролл
         await loadChars();                                    // won_items могли измениться
@@ -618,6 +672,7 @@
       }
       if (!S.tab) S.tab = defaultTab();
     }
+    if (!fromCache) S.synced = true;
     paintAll();
   }
 
@@ -1482,17 +1537,19 @@
   // ═══════════════ старт ═══════════════
   (async function init() {
     try {
-      const [items, bosses] = await Promise.all([getItems(), getBosses(), loadChars()]);
+      const [items, bosses] = await Promise.all([itemsP, bossesP, charsPre.then(loadChars)]);
       S.items = new Map(items.map((i) => [i.id, i])); S.bosses = bosses;
     } catch (e) { console.error(e); toast("Не удалось загрузить данные", "error"); }
 
     if (!manage && !S.chars.some((c) => c.user_id === currentUser.uid && isApproved(c))) {
       $("main").innerHTML = `<div class="empty tile" style="margin-top:3rem">${ic("lock")}<b style="font-size:1.1rem">Доступ закрыт</b><span>Страница доступна только участникам гильдии.<br>Дождитесь подтверждения вашего персонажа администратором.</span><a href="/pages/profile.html" class="btn btn-primary btn-sm">Мой профиль</a></div>`;
+      unsubRaids();
       return;
     }
-    onSnapshot(query(collection(db, "raids"), orderBy("date", "desc")), onRaidsSnapshot, (e) => {
-      console.error(e); $("#detail").innerHTML = `<div class="empty tile"><b>Не удалось загрузить рейды</b><span>${esc(e.message)}</span></div>`;
-    });
+    // Доступ есть — разбираем снимок рейдов, который уже пришёл, пока грузились персонажи
+    bootDone = true;
+    if (raidsError) showRaidsError(raidsError);
+    else if (pendingSnap) { const snap = pendingSnap; pendingSnap = null; onRaidsSnapshot(snap); }
   })();
 </script>
 </body>
