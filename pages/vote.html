@@ -339,6 +339,18 @@
     .ar-in { display: grid; gap: 0.7rem; padding: 0 1.1rem 1rem; font-size: 0.84rem; color: var(--text-muted); } .ar-in b { color: var(--text); }
     .arc-note { margin-top: 1rem; font-size: 0.84rem; color: var(--text-muted); }
     .arc-empty { padding: 2rem 1rem; text-align: center; color: var(--text-muted); }
+    .rv-short { display: grid; gap: 0.7rem; margin-bottom: 1.5rem; padding: 1.1rem 1.25rem; border-radius: 20px; background: var(--success-bg); border: 1px solid color-mix(in srgb, var(--success) 35%, transparent); }
+    .rv-short h4, .rv-full > h4 { font-size: 1.05rem; }
+    .rv-chk { display: grid; gap: 0.5rem; }
+    .rv-chk div { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.93rem; line-height: 1.45; }
+    .rv-chk svg { flex: none; width: 17px; height: 17px; margin-top: 2px; color: var(--success); stroke-width: 3; }
+    .rv-full { display: grid; gap: 1.2rem; }
+    .rv-sec { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.3rem 0.9rem; padding-top: 1.1rem; border-top: 1px solid var(--border-soft); }
+    .rv-sec .ru-n { grid-row: span 2; }
+    .rv-sec h5 { font-size: 1rem; align-self: center; }
+    .rv-sec > div { grid-column: 2; display: grid; gap: 0.5rem; font-size: 0.9rem; line-height: 1.55; color: var(--text-muted); }
+    .rv-sec b { color: var(--text); } .rv-sec ul { display: grid; gap: 0.35rem; padding-left: 1.1rem; } .rv-sec li::marker { color: var(--success); }
+    .rv-sec code { padding: 0.05rem 0.4rem; border-radius: 8px; font-size: 0.86em; color: var(--text); background: var(--bg-card2); border: 1px solid var(--border-soft); }
     .pk { flex-wrap: wrap; }
     .pk-b { display: none; flex: 1 0 100%; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.15rem 0.2rem 0.15rem 0.6rem; border-radius: 12px; font-size: 0.74rem; font-weight: 700; color: var(--success); background: var(--success-bg); border: 1px solid color-mix(in srgb, var(--success) 38%, transparent); }
     .pk.on .pk-b { display: flex; }
@@ -501,6 +513,7 @@
   <section class="grid" id="grid"><div class="sk-card skeleton"></div><div class="sk-card skeleton"></div><div class="sk-card skeleton"></div><div class="sk-card skeleton"></div><div class="sk-card skeleton"></div><div class="sk-card skeleton"></div></section>
   <section id="board" hidden></section>
   <section id="archive" hidden></section>
+  <section id="rulesview" hidden></section>
 </main>
 
 <div class="vbar" id="vbar" role="region" aria-label="Ваш выбор">
@@ -610,7 +623,7 @@
     const el = $("hero"), p = S.poll, st = S.state;
     el.classList.toggle("done", st !== "open");
     if (st === "none") {
-      el.innerHTML = `<div class="hero-main"><div class="hero-info"><span class="st none">Не запущено</span><h2>Сейчас голосования нет</h2><div class="hero-sub">Когда администратор откроет голосование за боссов, оно появится здесь.${S.admin ? " Настройте его в панели выше." : ""}</div><div class="hero-act"><button class="btn btn-ghost res-btn" id="h-arc" type="button" aria-pressed="false"><span class="ic">${IC.archive}</span><span class="tx">Архив</span></button></div></div></div>`;
+      el.innerHTML = `<div class="hero-main"><div class="hero-info"><span class="st none">Не запущено</span><h2>Сейчас голосования нет</h2><div class="hero-sub">Когда администратор откроет голосование за боссов, оно появится здесь.${S.admin ? " Настройте его в панели выше." : ""}</div><div class="hero-act"><button class="btn btn-ghost res-btn" id="h-arc" type="button" aria-pressed="false"><span class="ic">${IC.archive}</span><span class="tx">Архив</span></button><button class="btn btn-ghost res-btn" id="h-rul" type="button" aria-pressed="false"><span class="ic">${IC.scale}</span><span class="tx">Правила</span></button></div></div></div>`;
       paintView();
       return;
     }
@@ -629,7 +642,7 @@
             <span>${IC.vote}${p.max_votes} ${plural(p.max_votes, "голос", "голоса", "голосов")} у каждого</span>
             <span>${IC.users}<b id="h-voters">0</b>&nbsp;<span id="h-voters-l">проголосовали</span></span>
           </div>
-          <div class="hero-act"><button class="btn btn-primary res-btn" id="h-res" type="button" aria-pressed="false"><span class="ic">${IC.chart}</span><span class="tx">Результаты</span></button><button class="btn btn-ghost res-btn" id="h-arc" type="button" aria-pressed="false"><span class="ic">${IC.archive}</span><span class="tx">Архив</span></button></div>
+          <div class="hero-act"><button class="btn btn-primary res-btn" id="h-res" type="button" aria-pressed="false"><span class="ic">${IC.chart}</span><span class="tx">Результаты</span></button><button class="btn btn-ghost res-btn" id="h-arc" type="button" aria-pressed="false"><span class="ic">${IC.archive}</span><span class="tx">Архив</span></button><button class="btn btn-ghost res-btn" id="h-rul" type="button" aria-pressed="false"><span class="ic">${IC.scale}</span><span class="tx">Правила</span></button></div>
         </div>
         ${cd}
       </div>
@@ -972,6 +985,40 @@
       </div></details>`;
   }
 
+  // ════════════════════════ ВКЛАДКА «ПРАВИЛА» ════════════════════════
+  function renderRulesView() {
+    const el = $("rulesview"), p = S.poll, R = V.RULES, n = p?.slots || R.SLOTS, mv = p?.max_votes || 1;
+    const idle = `${R.IDLE} ${plural(R.IDLE, "голосование", "голосования", "голосований")}`;
+    const cnt = [7, 4, 3, 2, 2, 1], ids = cnt.map((_, i) => "x" + i), L = "ABCDEF";
+    const ballots = ids.flatMap((id, i) => Array.from({ length: cnt[i] }, () => ({ boss_ids: [id] })));
+    const t1 = V.tally({ boss_ids: ids, slots: n, bonus: {} }, ballots), t2 = V.tally({ boss_ids: ids, slots: n, bonus: { x5: R.STEP } }, ballots);
+    const ex = `<div class="tbl"><table><thead><tr><th>Босс</th><th>Голоса</th><th>1-е: траев</th><th>2-е: бонус</th><th>2-е: вес</th><th>2-е: траев</th></tr></thead><tbody>${ids.map((id, i) => {
+      const a = t1.rows.get(id), b = t2.rows.get(id);
+      return `<tr><td>Босс ${L[i]}</td><td>${cnt[i]}</td><td><b>${a.slots}</b></td><td class="${b.bonus ? "pl" : ""}">${b.bonus ? "+" + b.bonus : "–"}</td><td>${b.weight}</td><td><b>${b.slots}</b></td></tr>`;
+    }).join("")}</tbody></table></div>`;
+    const ok = (txt) => `<div>${IC.check}<span>${txt}</span></div>`;
+    const sec = (k, title, body, cls = "") => `<div class="rv-sec"><span class="ru-n">${k}</span><h5>${title}</h5><div>${body}</div></div>`;
+    el.innerHTML = `<div class="glass board">
+      <div class="board-h"><div><h3>Правила голосования</h3><p>Как делятся траи и откуда берутся бонусы. Всё считается автоматически и одинаково для всех</p></div><span class="pill">${IC.scale}${n} ${trWord(n)} на рейд</span></div>
+      <div class="rv-short"><h4>Коротко</h4><div class="rv-chk">
+        ${ok(`Один рейд — <b>${n} ${trWord(n)}</b>. Мы делим их между боссами пропорционально голосам, а не отправляем всех на победителя.`)}
+        ${ok(`У каждого участника <b>${mv} ${plural(mv, "голос", "голоса", "голосов")}</b>, его можно менять до конца голосования. Кто как голосовал, не видно никому, кроме администратора.`)}
+        ${ok(`Босс, за которого голосовали, но трая не дали, получает в следующий раз <b>бонус +${R.STEP}</b> к голосам (максимум +${R.CAP}).`)}
+        ${ok(`Получил трай — бонус обнуляется. Если за босса ${idle} подряд никто не голосует — бонус сгорает.`)}
+        ${ok(`Бонусы, расчёт и итоги открыты всем: на карточках, во вкладках «Результаты» и «Архив».`)}
+      </div></div>
+      <div class="rv-full"><h4>Полностью</h4>
+        ${sec(1, "Кто голосует", `<ul><li>Голосуют участники гильдии с <b>одобренным персонажем</b>. Смотреть результаты и дроп можно без входа.</li><li>У каждого <b>${mv} ${plural(mv, "голос", "голоса", "голосов")}</b>${mv === 1 ? ": выбор одного босса" : ": можно выбрать до " + mv + " разных боссов"}. Голос можно изменить или отозвать, пока голосование идёт.</li><li>После завершения голоса не принимаются.</li></ul>`)}
+        ${sec(2, "Анонимность и прозрачность", `<ul><li>Администратор видит имена проголосовавших. Остальные видят только <b>число голосов за каждого босса</b>.</li><li>Открыты для всех: голоса, бонусы, вес каждого босса, точная доля и итоговое число траев.</li></ul>`)}
+        ${sec(3, "Вес босса", `<p>Вес = <b>голоса + бонус</b>. Один голос даёт один балл. Бонус прибавляется только к боссу, за которого проголосовал <b>хотя бы один человек</b>: без голосов бонус не работает, и босс в рейд не попадает.</p>`)}
+        ${sec(4, "Как делятся траи", `<ul><li>Точная доля босса: <code>траи × вес ÷ сумма весов всех боссов</code>.</li><li>Целая часть доли достаётся боссу сразу.</li><li>Оставшиеся траи отдаются боссам с <b>наибольшим остатком</b> (дробной частью).</li><li>При равных остатках побеждает босс с большим бонусом, затем с большим числом голосов. Если и это равно, решает порядок в списке голосования, без жребия.</li><li>Один босс может получить несколько траев подряд.</li></ul>`)}
+        ${sec(5, "Бонус за пропуск", `<ul><li>Если за босса голосовали, но трая он не получил, в следующем голосовании у него <b>+${R.STEP}</b> к голосам.</li><li>Каждый следующий подряд пропуск добавляет ещё +${R.STEP}, но не больше <b>+${R.CAP}</b>.</li><li>Босс получил хотя бы один трай, бонус <b>обнуляется</b>.</li><li>Бонус виден заранее: на карточке босса, в шапке голосования и во вкладке результатов.</li></ul>`)}
+        ${sec(6, "Когда бонус сгорает", `<ul><li>Если за босса <b>никто не голосовал</b> в голосовании (или его не было в списке), бонус не растёт, но и не сбрасывается: он «замораживается».</li><li>После <b>${idle} подряд</b> без единого голоса за босса бонус сгорает. Если за него проголосовали раньше, отсчёт начинается заново.</li></ul>`)}
+        ${sec(7, "Когда всё пересчитывается", `<ul><li>Итоги и бонусы фиксируются, когда администратор запускает <b>следующее голосование</b>: прошлое уходит в архив, а бонусы боссов обновляются.</li><li>Отменённое досрочно голосование в архив и в расчёт бонусов не попадает.</li><li>Администратор может вручную поправить бонус босса перед запуском (например, при ошибке или переходе на новые правила). Такой бонус виден всем так же, как обычный.</li></ul>`)}
+        ${sec(8, "Пример", `<p>${n} ${trWord(n)}, шесть боссов. В первом голосовании у босса F один голос, и трая ему не хватает. Во втором голосовании за всех те же голоса, но у F появляется бонус +${R.STEP}, и вес вырастает до 2.</p>${ex}<p>Босс F во втором голосовании попадает в рейд, а лидер A отдаёт ему один трай.</p>`)}
+      </div></div>`;
+  }
+
   // ════════════════════════ АРХИВ ════════════════════════
   function loadState(force) {
     if (S.statePromise && !force) return S.statePromise;
@@ -1069,6 +1116,7 @@
 
   function renderAll() {
     renderHero(); renderGate(); renderRules(); renderGrid(); renderBoard(); renderBar();
+    if (S.view === "rules") renderRulesView();
     if (!S.loaded) { S.loaded = true; }
   }
 
@@ -1206,6 +1254,7 @@
     if (e.target.id === "m-revoke") revoke();
     if (e.target.closest("#h-res")) flipView(S.view === "results" ? "bosses" : "results");
     if (e.target.closest("#h-arc")) flipView(S.view === "archive" ? "bosses" : "archive");
+    if (e.target.closest("#h-rul")) flipView(S.view === "rules" ? "bosses" : "rules");
   });
   $("vb-save").addEventListener("click", saveVote);
   $("vb-reset").addEventListener("click", () => { S.sel = new Set(mySet()); S.touched = false; paintSel(); renderBar(); });
@@ -1268,12 +1317,14 @@
   }, true);
 
   // ════════════════════════ ВИД: БОССЫ ⇄ РЕЗУЛЬТАТЫ ⇄ АРХИВ ════════════════════════
-  const panels = () => ({ bosses: $("grid"), results: $("board"), archive: $("archive") });
-  const ORDER = { bosses: 0, results: 1, archive: 2 };
+  const panels = () => ({ bosses: $("grid"), results: $("board"), archive: $("archive"), rules: $("rulesview") });
+  const ORDER = { bosses: 0, results: 1, archive: 2, rules: 3 };
 
   function paintBtns() {
     const r = $("h-res"), a = $("h-arc");
     if (r) { const on = S.view === "results"; r.setAttribute("aria-pressed", on); r.querySelector(".ic").innerHTML = on ? IC.back : IC.chart; r.querySelector(".tx").textContent = on ? "К боссам" : "Результаты"; }
+    const u = $("h-rul");
+    if (u) { const on = S.view === "rules"; u.setAttribute("aria-pressed", on); u.querySelector(".ic").innerHTML = on ? IC.back : IC.scale; u.querySelector(".tx").textContent = on ? "К боссам" : "Правила"; }
     if (a) { const on = S.view === "archive"; a.setAttribute("aria-pressed", on); a.querySelector(".ic").innerHTML = on ? IC.back : IC.archive; a.querySelector(".tx").textContent = on ? "К боссам" : "Архив"; }
   }
 
@@ -1292,6 +1343,7 @@
     S.view = target;
     if (target === "results") renderBoard(true);
     if (target === "archive") renderArchive();
+    if (target === "rules") renderRulesView();
     paintBtns();
     if (reduce) { paintView(); S.flipping = false; return; }
     const PS = "perspective(1500px)", bars = (on) => to.querySelectorAll(".bar[data-v]").forEach((b) => {
