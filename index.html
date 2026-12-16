@@ -199,11 +199,16 @@
 
     .skel { display: inline-block; border-radius: 8px; background: linear-gradient(100deg, var(--bg-card2) 30%, var(--bg-hover) 50%, var(--bg-card2) 70%); background-size: 220% 100%; animation: shimmer 1.4s linear infinite; }
 
+
+    /* Плитка КП */
+    .t-cp { grid-column: span 12; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; color: var(--text); text-decoration: none; }
+    .cp-num { font-family: var(--font-head); font-weight: 800; font-size: clamp(2.4rem, 5vw, 3.4rem); line-height: 1; font-variant-numeric: tabular-nums; background: linear-gradient(100deg, var(--title-a), var(--title-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
     /* ── Адаптивность ── */
     @media (max-width: 1100px) {
       .hero { grid-template-columns: 1fr; min-height: 0; }
       .orbit { width: min(100%, 360px); }
-      .t-chart, .t-last, .t-board { grid-column: span 12; grid-row: auto; }
+      .t-chart, .t-last, .t-board, .t-cp { grid-column: span 12; grid-row: auto; }
       .t-nav { grid-column: span 6; }
     }
     @media (max-width: 640px) {
@@ -324,6 +329,14 @@
         <div class="lucky"><div class="board" id="board-items"></div></div>
       </article>
 
+      <a class="tile card t-cp reveal" href="pages/cp.html">
+        <div>
+          <div class="stat-label"><span class="ic"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8"/></svg></span>Констант-пати</div>
+          <div class="tile-hint" id="cp-hint" style="margin-top:.5rem">Загружаем…</div>
+        </div>
+        <div class="cp-num" id="cp-count">—</div>
+      </a>
+
       <a class="tile card t-nav reveal" href="pages/raids.html" style="--d:.0s"><span class="ic"><svg viewBox="0 0 24 24"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M14.5 6.5L18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="M7 17l-3 3"/><path d="M3 19l2 2"/></svg></span><span>Рейды<small>Лут-логи и ролы</small></span></a>
       <a class="tile card t-nav reveal" href="pages/items.html" style="--d:.06s"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 13L2 9z"/><path d="M11 3L8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></svg></span><span>Предметы<small>Каталог и качество</small></span></a>
       <a class="tile card t-nav reveal" href="pages/bosses.html" style="--d:.12s"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="M16 20a2 2 0 001.56-3.25 8 8 0 10-11.12 0A2 2 0 008 20"/></svg></span><span>Боссы<small>Дроп-таблицы</small></span></a>
@@ -339,10 +352,12 @@
     import { db } from "./js/firebase.js";
     import { countUp } from "./js/modules/fx.js";
     import { readHomeStats, computeHomeStats } from "./js/modules/home-stats.js";
+    import { initHomeCp } from "./js/modules/home-cp.js";
     import { collection, getDocs, getDoc, doc, query, orderBy, where, setDoc, serverTimestamp }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     initNavbar();
+    initHomeCp({ authReady, getUser });   // плитки КП не ждут загрузки статистики
     // приветственный попап про гайд; кнопка «?» — для тех, кто не вошёл в аккаунт
     initGuide({ guest: authReady.then(() => !getUser()) });
 
