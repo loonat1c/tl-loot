@@ -55,8 +55,10 @@
     .pill b { font-family: var(--font-head); font-size: 1.25rem; color: var(--text); }
 
     .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-    .chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.28rem 0.75rem; border-radius: 999px; font-size: 0.76rem; font-weight: 650; color: var(--text-muted); background: color-mix(in srgb, var(--solid) 45%, transparent); border: 1px solid var(--border-soft); }
-    .chip .i { width: 14px; height: 14px; }
+    .chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.28rem 0.75rem; border-radius: 999px; font-size: 0.76rem; font-weight: 650; white-space: nowrap; max-width: 100%; min-width: 0; color: var(--text-muted); background: color-mix(in srgb, var(--solid) 45%, transparent); border: 1px solid var(--border-soft); }
+    .chip .i { width: 14px; height: 14px; flex: none; }
+    .chip .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .chips.one { flex-wrap: nowrap; }
     .chip.a { color: var(--accent-soft); background: rgba(var(--accent-rgb), 0.14); border-color: rgba(var(--accent-rgb), 0.35); }
     .chip.w { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); border-color: color-mix(in srgb, var(--warning) 38%, transparent); }
     .chip.g { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); border-color: color-mix(in srgb, var(--success) 38%, transparent); }
@@ -69,9 +71,26 @@
     .av.empty { background: transparent; box-shadow: none; border: 2px dashed var(--border); text-shadow: none; }
     .crown { position: absolute; top: -7px; right: -6px; width: 19px; height: 19px; border-radius: 50%; display: grid; place-items: center; color: #7c4a03; background: linear-gradient(145deg, #fde68a, #f59e0b); box-shadow: 0 3px 8px -3px #f59e0b; }
     .crown .i { width: 11px; height: 11px; margin: 0; stroke-width: 2.2; }
-    .plogo { position: relative; aspect-ratio: 3 / 4; border-radius: 22px; overflow: hidden; display: grid; place-items: center; flex: none; font-family: var(--font-head); font-weight: 800; font-size: 3rem; color: #fff; background: linear-gradient(160deg, var(--c1), var(--c2)); box-shadow: 0 18px 34px -22px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.3); }
-    .plogo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .plogo::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(160deg, rgba(255,255,255,0.2), transparent 36%); }
+    /* Эмблема: прозрачный webp на живом тёмном фоне в цвет самой эмблемы (--eh определяется по картинке) */
+    @keyframes plSpin { to { --ang: 360deg; } }
+    @keyframes plDrift { 0% { transform: translate(-5%, -4%) scale(1) rotate(0deg); } 100% { transform: translate(6%, 5%) scale(1.18) rotate(10deg); } }
+    @keyframes plRise { 0% { transform: translateY(8%); opacity: 0; } 25% { opacity: 0.9; } 100% { transform: translateY(-14%); opacity: 0; } }
+    @keyframes plFloat { to { transform: translateY(-1.6%) scale(1.012); } }
+    @keyframes plPulse { 50% { opacity: 0.9; transform: scale(1.08); } }
+    .plogo { --eh: 218; position: relative; isolation: isolate; aspect-ratio: 3 / 4; border-radius: 22px; overflow: hidden; display: grid; place-items: center; flex: none; font-family: var(--font-head); font-weight: 800; font-size: 3rem; color: #fff;
+             background: radial-gradient(120% 85% at 50% 28%, hsl(var(--eh) 42% 24%), hsl(calc(var(--eh) + 18) 46% 11%) 62%, #04050b);
+             box-shadow: 0 18px 34px -22px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(255,255,255,0.16); }
+    .plogo > i { position: absolute; z-index: 0; pointer-events: none; }
+    .pl-bg { inset: -20%; background: radial-gradient(40% 34% at 30% 30%, hsl(var(--eh) 70% 52% / 0.5), transparent 70%), radial-gradient(46% 40% at 75% 72%, hsl(calc(var(--eh) + 38) 62% 48% / 0.42), transparent 70%); filter: blur(14px); will-change: transform; animation: plDrift 15s ease-in-out infinite alternate; }
+    .pl-rays { left: 50%; top: 44%; width: 150%; aspect-ratio: 1; margin: -75% 0 0 -75%; border-radius: 50%; mix-blend-mode: screen;
+               background: repeating-conic-gradient(from var(--ang, 0deg), hsl(var(--eh) 85% 72% / 0.2) 0deg 7deg, transparent 7deg 26deg);
+               -webkit-mask: radial-gradient(circle, #000 0, transparent 62%); mask: radial-gradient(circle, #000 0, transparent 62%); animation: plSpin 46s linear infinite; }
+    .pl-spark { inset: 0; opacity: 0; background-image: radial-gradient(2px 2px at 18% 82%, #fff, transparent), radial-gradient(1.6px 1.6px at 72% 66%, hsl(var(--eh) 90% 85%), transparent), radial-gradient(1.8px 1.8px at 40% 90%, #fff, transparent), radial-gradient(1.4px 1.4px at 86% 84%, hsl(var(--eh) 90% 85%), transparent), radial-gradient(1.6px 1.6px at 55% 74%, #fff, transparent); animation: plRise 7s ease-in infinite; }
+    .plogo::before { content: ""; position: absolute; z-index: 0; left: 50%; top: 42%; width: 70%; aspect-ratio: 1; margin: -35% 0 0 -35%; border-radius: 50%; background: radial-gradient(circle, hsl(var(--eh) 80% 60% / 0.45), transparent 68%); animation: plPulse 5s ease-in-out infinite; }
+    .plogo img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; display: block; filter: drop-shadow(0 8px 18px hsl(var(--eh) 80% 45% / 0.55)); animation: plFloat 6s ease-in-out infinite alternate; }
+    .pl-init { position: relative; z-index: 1; }
+    .plogo::after { content: ""; position: absolute; z-index: 2; inset: 0; pointer-events: none; background: linear-gradient(160deg, rgba(255,255,255,0.14), transparent 34%); }
+    .plogo.still *, .plogo.still::before { animation: none !important; }
 
     /* Кнопка контакта (бренд-цвет, сама ссылка не показывается) */
     .cbtn { --bc: var(--accent); display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.65rem 1.1rem; border-radius: 16px; font: inherit; font-weight: 700; font-size: 0.88rem; cursor: pointer; text-decoration: none; color: var(--text); border: 1px solid color-mix(in srgb, var(--bc) 45%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--bc) 18%, transparent), color-mix(in srgb, var(--bc) 8%, transparent)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 10px 20px -16px var(--bc); transition: transform 0.35s var(--spring), box-shadow 0.3s; }
@@ -80,7 +99,7 @@
     .cbtn svg { width: 19px; height: 19px; color: var(--bc); }
 
     /* Список КП: вертикальные карточки по три в ряд — логотип сверху, ниже информация */
-    .kp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
+    .kp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 1.5rem; align-items: stretch; }
     .kp { --c1: hsl(var(--kh) 62% 56%); --c2: hsl(calc(var(--kh) + 22) 58% 62%); --c3: hsl(calc(var(--kh) - 22) 56% 60%);
           overflow: hidden; display: flex; flex-direction: column; gap: 1rem; padding: 0.8rem 0.8rem 1.3rem; border-radius: 30px;
           border-color: color-mix(in srgb, var(--c1) 26%, var(--glass-line));
@@ -95,16 +114,17 @@
     .kp:hover::before { left: 135%; }
     .kp .plogo { width: 100%; border-radius: 22px; transition: transform 0.6s var(--ease); }
     .kp:hover .plogo { transform: scale(1.015); }
-    .kp-body { display: grid; gap: 0.9rem; padding: 0 0.5rem; }
+    .kp-body { flex: 1; display: flex; flex-direction: column; gap: 0.9rem; padding: 0 0.5rem; min-width: 0; }
     .kp h3 { font-size: 1.4rem; line-height: 1.15; overflow-wrap: anywhere; }
     .mgrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4rem; }
     .mb { display: grid; justify-items: center; gap: 0.3rem; min-width: 0; text-align: center; }
     .mb .av { width: 100%; max-width: 40px; height: auto; aspect-ratio: 1; font-size: 0.9rem; transition: transform 0.4s var(--spring); }
     .mb:hover .av { transform: translateY(-3px) scale(1.06); }
     .mb small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.68rem; color: var(--text-muted); }
-    .kp-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+    .kp-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: nowrap; margin-top: auto; padding-top: 0.2rem; }
+    .kp-foot > * { min-width: 0; } .kp-foot .cbtn, .kp-foot .btn { flex: none; } .kp-foot .chip { font-size: 0.72rem; padding: 0.28rem 0.65rem; }
     @media (max-width: 1100px) { .kp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 640px) { .kp-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .kp-grid { grid-template-columns: 1fr; grid-auto-rows: auto; } }
 
     /* Внутренняя страница: компактная шапка, вертикальный логотип выступает над ней */
     .back { align-self: flex-start; animation: cpIn 0.5s var(--ease) both; }
@@ -184,7 +204,7 @@
     .ctype svg { width: 22px; height: 22px; color: var(--bc); } .ctype:hover { transform: translateY(-2px); }
     .ctype.on { color: var(--text); border-color: var(--bc); background: color-mix(in srgb, var(--bc) 16%, transparent); box-shadow: 0 10px 22px -14px var(--bc); }
     .pickgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 0.6rem; }
-    .pickgrid .opt { aspect-ratio: 3 / 4; padding: 0; border-radius: 18px; overflow: hidden; cursor: pointer; border: 2px solid transparent; background: var(--bg-card2); display: grid; place-items: center; color: var(--text-muted); font-size: 0.72rem; transition: transform 0.3s var(--spring), border-color 0.2s; }
+    .pickgrid .opt { aspect-ratio: 3 / 4; padding: 0; border-radius: 18px; overflow: hidden; cursor: pointer; border: 2px solid transparent; background: radial-gradient(120% 85% at 50% 28%, #2a2f55, #0a0c1a); display: grid; place-items: center; color: var(--text-muted); font-size: 0.72rem; transition: transform 0.3s var(--spring), border-color 0.2s; }
     .pickgrid .opt:hover { transform: scale(1.06); } .pickgrid .opt.on { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); } .pickgrid .opt img { width: 100%; height: 100%; object-fit: cover; }
     .cand { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; padding: 0.5rem 0.7rem; border-radius: 14px; cursor: pointer; border: 1px solid transparent; transition: background-color 0.2s; }
     .cand:hover { background: var(--bg-hover); } .cand.dis { opacity: 0.45; cursor: not-allowed; } .cand.on { background: rgba(var(--accent-rgb), 0.12); border-color: rgba(var(--accent-rgb), 0.35); }
@@ -226,7 +246,7 @@
     .skeleton-row { height: 96px; border-radius: 26px; }
     @media (max-width: 900px) { .hero { grid-template-columns: auto minmax(0, 1fr); } .hero .actions { grid-column: 1 / -1; } }
     @media (max-width: 560px) { .chat { border-radius: 0; } .ctypes { grid-template-columns: repeat(2, 1fr); } }
-    @media (prefers-reduced-motion: reduce) { .cp *, .chat, .msg, .aurora i, .chat-fab, .chat-fab::after { animation: none !important; } .kp { transform: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .cp *, .plogo::before, .chat, .msg, .aurora i, .chat-fab, .chat-fab::after { animation: none !important; } .kp { transform: none !important; } }
   </style>
 </head>
 <body>
@@ -265,7 +285,32 @@
   const toInput = (ms) => ms ? new Date(ms - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : "";
   const initial = (n) => esc((n || "?").trim().charAt(0).toUpperCase());
   const hashHue = (n) => { let h = 7; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
-  const logoHtml = (cp) => { const u = safeUrl(cp.logo); return `<span class="plogo">${u ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(document.createTextNode('${initial(cp.name)}'))">` : initial(cp.name)}</span>`; };
+  // Оттенок КП берём из самой эмблемы (средний насыщенный цвет), чтобы фон и акценты подходили к ней
+  const HUE_CACHE = new Map(); try { JSON.parse(localStorage.getItem("tl_eh_v1") || "[]").forEach(([k, v]) => HUE_CACHE.set(k, v)); } catch {}
+  const rgb2h = (r, g, b) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); if (!d) return [0, 0, mx]; const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, d / mx, mx]; };
+  function probeHue(url) {
+    if (HUE_CACHE.has(url)) return Promise.resolve(HUE_CACHE.get(url));
+    return new Promise((res) => {
+      const im = new Image(); im.crossOrigin = "anonymous";
+      im.onload = () => {
+        let hue = null;
+        try {
+          const c = document.createElement("canvas"); c.width = 36; c.height = 48;
+          const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0, 36, 48);
+          const d = x.getImageData(0, 0, 36, 48).data; let sx = 0, sy = 0, w = 0;
+          for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 200) continue; const [h, sat, v] = rgb2h(d[i], d[i + 1], d[i + 2]), k = sat * sat * v, a = h * Math.PI / 180; sx += Math.cos(a) * k; sy += Math.sin(a) * k; w += k; }
+          if (w > 0.5) hue = Math.round((Math.atan2(sy, sx) * 180 / Math.PI + 360) % 360);
+        } catch {}
+        HUE_CACHE.set(url, hue); try { localStorage.setItem("tl_eh_v1", JSON.stringify([...HUE_CACHE])); } catch {}
+        res(hue);
+      };
+      im.onerror = () => res(null); im.src = url;
+    });
+  }
+  const logoHtml = (cp, still = false) => {
+    const u = safeUrl(cp.logo), eh = HUE_CACHE.get(u) ?? "";
+    return `<span class="plogo${still ? " still" : ""}" data-src="${esc(u)}" ${eh !== "" ? `style="--eh:${eh}"` : ""}><i class="pl-bg"></i><i class="pl-rays"></i><i class="pl-spark"></i>${u ? `<img src="${esc(u)}" alt="" data-i="${initial(cp.name)}" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('b'),{className:'pl-init',textContent:this.dataset.i}))">` : `<b class="pl-init">${initial(cp.name)}</b>`}</span>`;
+  };
   const linkify = (t) => esc(t).replace(/(https?:\/\/[^\s<]+)/g, (u) => { const s = safeUrl(u.replace(/&amp;/g, "&")); return s ? `<a href="${esc(s)}" target="_blank" rel="noopener noreferrer">${u}</a>` : u; });
   const TABS = [["members", "Участники"], ["activities", "Активности"], ["builds", "Билды"], ["tips", "Полезное"]];
   const WNAME = Object.fromEntries((WEAPONS || []).map((w) => [w.id, w.label || w.name || w.id]));
@@ -276,6 +321,15 @@
   const S = { cps: [], cp: null, tab: "members", posts: {}, logos: [], chat: null, myName: "" };
   const root = $("#root");
   const hueOf = (c) => HUES[Math.max(0, S.cps.findIndex((x) => x.id === c.id)) % HUES.length];
+  const cpHue = (c) => HUE_CACHE.get(safeUrl(c.logo)) ?? hueOf(c);
+  function tuneLogos() {   // после отрисовки: подгоняем фон и цвета КП под эмблему
+    root.querySelectorAll(".plogo[data-src]").forEach(async (el) => {
+      const u = el.dataset.src; if (!u || el.dataset.tuned) return; el.dataset.tuned = 1;
+      const h = await probeHue(u); if (h == null) return;
+      el.style.setProperty("--eh", h);
+      const card = el.closest(".kp"); if (card) card.style.setProperty("--kh", h); else if (el.closest(".hero")) root.style.setProperty("--h", h);
+    });
+  }
   const AURORA = `<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>`;
 
   if (!me) { root.innerHTML = `<div class="empty-box glass">Войдите в аккаунт, чтобы увидеть КП гильдии.</div>`; await new Promise(() => {}); }
@@ -337,14 +391,14 @@
   function contactBtn(c) {
     const ct = CP.contactInfo(c); if (!ct) return "";
     const inner = `${ct.icon}<span>${esc(ct.cta)}</span>`;
-    return ct.href ? `<a class="cbtn" style="--bc:${ct.color}" href="${esc(ct.href)}" target="_blank" rel="noopener noreferrer">${inner}</a>`
-                   : `<button type="button" class="cbtn" style="--bc:${ct.color}" data-copy="${esc(ct.copy)}">${inner}</button>`;
+    return ct.href ? `<a class="cbtn" title="${esc(ct.title)}" style="--bc:${ct.color}" href="${esc(ct.href)}" target="_blank" rel="noopener noreferrer">${inner}</a>`
+                   : `<button type="button" class="cbtn" title="${esc(ct.title)}" style="--bc:${ct.color}" data-copy="${esc(ct.copy)}">${inner}</button>`;
   }
-  const modChip = (c) => { const n = liaisonNames(c); return n.length ? `<span class="chip k">${IC.crown}${n.length > 1 ? "Модераторы КП" : "Модератор КП"}: ${esc(n.join(", "))}</span>` : `<span class="chip">Модератор КП не назначен</span>`; };
+  const modChip = (c) => { const n = liaisonNames(c); return n.length ? `<span class="chip k">${IC.crown}<span class="t">${n.length > 1 ? "Модераторы КП" : "Модератор КП"}: ${esc(n.join(", "))}</span></span>` : `<span class="chip"><span class="t">Модератор КП не назначен</span></span>`; };
 
   // ═════ СПИСОК ═════
   function cardHtml(c, i, mineId) {
-    const hue = hueOf(c), ms = c.members || [], mods = new Set(c.liaison_uids || []), can = canChat(c), n = ms.length, up = can ? slotNow(c) : null;
+    const hue = cpHue(c), ms = c.members || [], mods = new Set(c.liaison_uids || []), can = canChat(c), n = ms.length, up = can ? slotNow(c) : null;
     return `<article class="glass spot tilt kp ${can ? "can" : ""} ${c.id === mineId ? "mine" : ""}" data-id="${esc(c.id)}" style="--i:${i};--kh:${hue}">
       ${logoHtml(c)}
       <div class="kp-body">
@@ -356,8 +410,8 @@
             ${c.pending_roster && (ADMIN || isLiaison(c)) ? `<span class="chip w">На модерации</span>` : ""}
           </div>
         </div>
-        <div class="chips">${modChip(c)}</div>
-        ${up ? `<div class="chips"><span class="chip g">${IC.clock}${esc(up.title)} · <span class="cd" data-cd="${up.at}">${fmtCountdown(up.at - Date.now())}</span></span></div>` : ""}
+        <div class="chips one">${modChip(c)}</div>
+        ${up ? `<div class="chips one"><span class="chip g">${IC.clock}<span class="t">${esc(up.title)} · <span class="cd" data-cd="${up.at}">${fmtCountdown(up.at - Date.now())}</span></span></span></div>` : ""}
         <div class="mgrid">${Array.from({ length: MAX_MEMBERS }, (_, k) => ms[k]
           ? `<div class="mb" title="${esc(ms[k].name)}"><span class="av" style="--ah:${hashHue(ms[k].name)}">${initial(ms[k].name)}${mods.has(ms[k].uid) ? `<span class="crown">${IC.crown}</span>` : ""}</span><small>${esc(ms[k].name)}</small></div>`
           : `<div class="mb"><span class="av empty"></span><small>свободно</small></div>`).join("")}</div>
@@ -377,7 +431,7 @@
         <div>
           <span class="eyebrow">Констант-пати гильдии</span>
           <h1 class="title-fx">КП</h1>
-          <p>Команды из шести игроков, которые всегда играют вместе и вместе закрывают активности. Хотите присоединиться или договориться об игре — напишите КП по кнопке контакта.</p>
+          <p>Команды из шести игроков, которые всегда играют вместе и вместе закрывают активности.</p>
           <div class="stats"><span class="pill"><b>${S.cps.length}</b> ${plural(S.cps.length, "команда", "команды", "команд")}</span><span class="pill"><b>${players}</b> ${plural(players, "игрок", "игрока", "игроков")} в составах</span></div>
         </div>
         ${ADMIN ? `<div class="row"><button class="btn btn-ghost" id="logos">${IC.img}Логотипы</button><button class="btn btn-primary" id="new">${IC.plus}Создать КП</button></div>` : ""}
@@ -390,12 +444,13 @@
     }));
     $("#new")?.addEventListener("click", () => editCp(null));
     $("#logos")?.addEventListener("click", logosModal);
+    tuneLogos();
   }
 
   // ═════ ВНУТРЕННЯЯ СТРАНИЦА ═════
   function renderCp() {
     if (S.chat && S.chat.cp.id !== S.cp.id) cleanupChat();
-    const c = S.cp, hue = hueOf(c); document.title = `${c.name} — КП`; root.style.setProperty("--h", hue);
+    const c = S.cp, hue = cpHue(c); document.title = `${c.name} — КП`; root.style.setProperty("--h", hue);
     const n = c.member_uids?.length || 0, mgr = canManage(c);
     root.innerHTML = `${AURORA}
       <button class="btn btn-ghost btn-sm back" id="back">${IC.back}Все КП</button>
@@ -417,7 +472,7 @@
     $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) setTab(b.dataset.t); });
     CP.myDisplayName(c).then((nm) => { S.myName = nm; });
     if (canChat(c)) initChat(c);
-    renderPane(); requestAnimationFrame(moveInd);
+    renderPane(); requestAnimationFrame(moveInd); tuneLogos();
   }
   function moveInd() {
     const t = $("#tabs"), b = t?.querySelector("button.on"), ind = t?.querySelector(".ind"); if (!b || !ind) return;
@@ -589,8 +644,8 @@
     const items = [...await CP.getLogos()];
     const m = modal("Заготовленные логотипы", ""); 
     const draw = () => {
-      m.el.innerHTML = `<p class="muted" style="margin-bottom:1rem">Логотипы вертикальные, формат 3:4 (например, 864×1152): они показываются без обрезки. Залейте картинку на GitHub и вставьте ссылку. Модератор КП выбирает логотип только из этого списка.</p>
-        ${items.map((l, i) => `<div class="logorow"><span class="plogo" style="border-radius:10px"><img src="${esc(l.url)}" alt=""></span><div style="min-width:0"><b>${esc(l.label || "Без названия")}</b><div class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.url)}</div></div><button class="ibtn danger" data-rm="${i}">${IC.trash}</button></div>`).join("") || `<div class="muted" style="margin-bottom:1rem">Пока пусто</div>`}
+      m.el.innerHTML = `<p class="muted" style="margin-bottom:1rem">Эмблемы вертикальные, формат 3:4 (например, 864×1152), лучше с прозрачным фоном: фон под ними рисует сайт, анимированный и в цвет эмблемы. Залейте картинку на GitHub и вставьте ссылку. Модератор КП выбирает логотип только из этого списка.</p>
+        ${items.map((l, i) => `<div class="logorow"><span class="plogo still" style="border-radius:10px"><img src="${esc(l.url)}" alt=""></span><div style="min-width:0"><b>${esc(l.label || "Без названия")}</b><div class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.url)}</div></div><button class="ibtn danger" data-rm="${i}">${IC.trash}</button></div>`).join("") || `<div class="muted" style="margin-bottom:1rem">Пока пусто</div>`}
         <div class="form-group"><label>Ссылка на картинку</label><input id="lu" placeholder="https://raw.githubusercontent.com/…"></div>
         <div class="form-group"><label>Название</label><input id="ll" maxlength="30"></div>
         <div class="foot"><button class="btn btn-ghost" id="la">${IC.plus}Добавить</button><button class="btn btn-primary" id="ls">Сохранить</button></div>`;
@@ -682,7 +737,7 @@
     cleanupChat();
     const ch = S.chat = { cp: c, msgs: [], older: [], noMore: false, unsub: null, unsubUnread: null, open: false, unread: 0, ids: new Set() };
     const scrim = document.createElement("div"); scrim.className = "chat-scrim";
-    const panel = document.createElement("aside"); panel.className = "chat"; panel.setAttribute("aria-label", "Чат КП"); panel.style.setProperty("--h", hueOf(c));
+    const panel = document.createElement("aside"); panel.className = "chat"; panel.setAttribute("aria-label", "Чат КП"); panel.style.setProperty("--h", cpHue(c));
     panel.innerHTML = `<div class="chat-h"><div><b>Чат КП</b><span class="muted">${esc(c.name)} · только для своих</span></div><button class="ibtn" id="chx" type="button" aria-label="Закрыть чат">${IC.x}</button></div>
       <div class="chat-list" id="chl"></div>
       <div class="chat-f"><textarea id="cht" rows="1" maxlength="1000" placeholder="Сообщение…"></textarea><button class="btn" id="chs" type="button" aria-label="Отправить">${IC.send}</button></div>`;
