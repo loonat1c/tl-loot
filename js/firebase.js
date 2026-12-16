@@ -25,7 +25,7 @@ const app = initializeApp(firebaseConfig);
 // Постоянный кэш Firestore включаем только на странице рейдов: она целиком построена на живых подписках,
 // и при повторном заходе они мгновенно отвечают из кэша, а затем обновляются с сервера.
 // На остальных страницах (много getDocs с тяжёлыми картинками) кэш только добавил бы лишней работы.
-const PERSISTENT = /\/raids(\.html)?$/.test(location.pathname);
+const PERSISTENT = /\/(raids|cp)(\.html)?$/.test(location.pathname);
 
 function makeDb() {
   if (PERSISTENT) {
