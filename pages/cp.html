@@ -490,7 +490,7 @@
       if (S.tab !== t || S.cp?.id !== c.id) return;
     }
     const list = S.posts[c.id + t], mgr = canManage(c);
-    const add = mgr ? `<div class="row"><button class="btn btn-primary" id="addpost">${IC.plus}${{ activities: "Добавить активность", builds: "Добавить билд", tips: "Добавить запись" }[t]}</button></div>` : "";
+    const add = (t === "activities" ? mgr : canChat(c)) ? `<div class="row"><button class="btn btn-primary" id="addpost">${IC.plus}${{ activities: "Добавить активность", builds: "Добавить билд", tips: "Добавить запись" }[t]}</button></div>` : "";
     let items = [...list];
     if (t === "activities") {
       // сначала ближайшие по времени, затем без даты, затем уже прошедшие (свежие выше)
@@ -512,7 +512,7 @@
   }
   function postHtml(t, p, i, mgr) {
     const path = `cps/${S.cp.id}/${t}/${p.id}`;
-    const tools = mgr ? `<div class="row"><button class="ibtn" data-edit="${p.id}" aria-label="Изменить">${IC.edit}</button><button class="ibtn danger" data-del="${p.id}" aria-label="Удалить">${IC.trash}</button></div>` : "";
+    const tools = (mgr || (t !== "activities" && p.author_uid === CP.myUid())) ? `<div class="row"><button class="ibtn" data-edit="${p.id}" aria-label="Изменить">${IC.edit}</button><button class="ibtn danger" data-del="${p.id}" aria-label="Удалить">${IC.trash}</button></div>` : "";
     const by = `<div class="by">${esc(p.author_name || "")} · ${fmtDT(p.ts)}</div>`;
     if (t === "activities") {
       const live = p.starts_at && p.starts_at > Date.now() - 36e5;
