@@ -10,6 +10,7 @@
 import { db } from "../firebase.js";
 import { currentUser, isAdmin } from "./auth.js";
 import { getCps } from "./cp.js";
+import { cached } from "./cache.js";
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, query, orderBy, where, limit }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -29,7 +30,7 @@ const ICONS = {
 };
 const TONE = { vote: "a", raid_done: "g", cp_activity: "a", timer: "w", mod_ok: "g", mod_no: "r", moderation: "w", info: "a" };
 
-let uid = null, st = null, cps = [], timer = 0, lastSync = 0, open = false, booted = false, filter = "all";
+let uid = null, st = null, cps = [], pendChars = [], timer = 0, lastSync = 0, open = false, booted = false, filter = "all";
 const KEY = () => `tl_ntf_v1:${uid}`;
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY())) || null; } catch { return null; } };
 const save = () => { try { localStorage.setItem(KEY(), JSON.stringify(st)); } catch {} };
@@ -56,6 +57,8 @@ async function sync() {
     } catch {}
   }
   try { cps = await getCps(); } catch { cps = []; }
+  // Заявки персонажей на модерацию — только админу (одно небольшое кэшированное чтение)
+  try { pendChars = isAdmin() ? await cached("ntf_pend_chars", async () => (await getDocs(query(collection(db, "characters"), where("status", "==", "pending")))).docs.map((d) => ({ id: d.id, name: d.data().name || "—" })), { ttl: 60_000 }) : []; } catch { pendChars = []; }
   const mine = cps.filter((c) => (c.member_uids || []).includes(uid)).map((c) => c.id);
   const jobs = [
     ["b", fetchSince(collection(db, "broadcasts"), st.since.b)],
@@ -79,12 +82,19 @@ async function sync() {
   if (added.length && !first) ring();
 }
 
-// Вычисляемые элементы: заявки на модерацию (только админу)
+// Вычисляемые элементы для админа: всё, что ждёт модерации. Время появления запоминаем, чтобы «прочитано» не сбрасывалось.
+const firstSeen = (id) => ((st.dseen ||= {})[id] ||= Date.now());
 function derived() {
+  if (!isAdmin()) return [];
   const out = [];
   cps.forEach((c) => {
-    if (isAdmin() && c.pending_roster) out.push({ id: `pend:${c.id}:${c.pending_roster.at}`, type: "moderation", src: "d", ts: c.pending_roster.at, title: `Состав «${c.name}» ждёт проверки`, text: `Предложил ${c.pending_roster.by_name || "Связной"}`, link: `/pages/cp.html?id=${c.id}#members` });
+    const p = c.pending_roster; if (!p) return;
+    out.push({ id: `pend:${c.id}:${p.at}`, type: "moderation", src: "d", ts: p.at, title: `Состав «${c.name}» ждёт модерации`, text: `Предложил ${p.by_name || "Модератор КП"}`, link: `/pages/cp.html?id=${c.id}#members` });
   });
+  if (pendChars.length) {
+    const id = `pc:${pendChars.length}:${[...pendChars].map((x) => x.id).sort()[0]}`;
+    out.push({ id, type: "moderation", src: "d", ts: firstSeen(id), title: `Заявки на модерацию: ${pendChars.length}`, text: pendChars.slice(0, 3).map((x) => x.name).join(", ") + (pendChars.length > 3 ? " и др." : ""), link: "/pages/admin.html" });
+  }
   return out;
 }
 const all = () => [...derived(), ...st.items].sort((a, b) => b.ts - a.ts);
