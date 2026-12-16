@@ -2,6 +2,7 @@
 // cp.js — КП (констант-пати): данные, права, действия
 //
 // cps/{id}                   — ПУБЛИЧНО для вошедших (список КП): name, logo, contact{type,value}, liaison_uids[], members[], member_uids[]
+// cps/{id}/offers/{jid}      — совместные активности: одинаковая копия лежит в обеих КП (from_cp, to_cp, status pending|accepted|declined|cancelled)
 // cps/{id}/meta/state        — ЗАКРЫТО (участники и админ): pending_roster{members,member_uids,by_uid,by_name,at}|null, upcoming[{id,title,at}]
 // cps/{id}/activities|builds|tips/{id} — контент вкладок (reactions: { like: { uid: имя }, ... })
 // cps/{id}/messages/{id}     — чат (только участники и админ)
@@ -14,7 +15,7 @@ import { currentUser, isAdmin, isModerator, getUserData } from "./auth.js";
 import { cached, invalidate } from "./cache.js";
 import { notifyCp, notifyUser } from "./notify.js";
 import {
-  collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy, limit,
+  collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy, limit, writeBatch,
   deleteField, where, startAfter,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -64,6 +65,12 @@ export const getCps = (force = false) => {
     const list = (await getDocs(collection(db, "cps"))).docs.map((d) => ({ id: d.id, ...d.data() })).sort(sortCps);
     await Promise.all(list.filter(isParticipantOf).map(async (c) => {
       try { const m = await getDoc(doc(db, "cps", c.id, "meta", "state")); if (m.exists()) { c.pending_roster = m.data().pending_roster ?? null; c.upcoming = m.data().upcoming || []; } } catch {}
+      // принятые совместные активности тоже попадают в «ближайшие» (запрос по одному полю — без составного индекса)
+      try {
+        const o = await getDocs(query(collection(db, "cps", c.id, "offers"), where("starts_at", ">", Date.now() - 36e5)));
+        const joint = o.docs.map((d) => d.data()).filter((x) => x.status === "accepted").map((x) => ({ id: x.id, title: x.title, at: x.starts_at, joint: true }));
+        if (joint.length) c.upcoming = [...(c.upcoming || []), ...joint].sort((a, b) => a.at - b.at);
+      } catch {}
     }));
     return list;
   }, { ttl: 45_000, persist: true, swr: true });
@@ -218,6 +225,45 @@ export const announceActivity = (cp, a, by) => notifyCp(cp.id, {
   text: a.starts_at ? `Старт ${new Date(a.starts_at).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}` : (a.text || "Новая активность"),
   link: `/pages/cp.html?id=${cp.id}#activities`,
 }, by);
+
+// ── Совместные активности между КП ───────────────────
+// Предложение лежит копией в обеих КП. Принять или отклонить может Модератор КП получателя и админ; после принятия
+// активность показывается в обеих КП, а уведомления уходят участникам обеих КП (если это было выбрано).
+const fmtWhen = (ms) => ms ? new Date(ms).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "";
+const jointLink = (id) => `/pages/cp.html?id=${id}#activities`;
+export async function getOffers(cpId, n = 60) {
+  return (await getDocs(query(col(cpId, "offers"), orderBy("ts", "desc"), limit(n)))).docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+export async function createOffer(from, to, data, byName) {
+  const id = rid(), rec = { id, from_cp: from.id, from_name: from.name, to_cp: to.id, to_name: to.name, title: data.title, text: data.text || "",
+    starts_at: data.starts_at, need: data.need || 12, notify: !!data.notify, status: "pending", by_uid: myUid(), by_name: byName, ts: now(), reactions: {} };
+  const b = writeBatch(db);
+  [from.id, to.id].forEach((cid) => b.set(doc(db, "cps", cid, "offers", id), rec));
+  await b.commit();
+  await notifyCp(to.id, { type: "cp_offer", title: `Предложение от «${from.name}»`, text: `${rec.title} · ${fmtWhen(rec.starts_at)}`, link: jointLink(to.id), audience: "mods", joint_id: id }, myUid());
+  return rec;
+}
+export async function decideOffer(o, accept, byName) {
+  const patch = { status: accept ? "accepted" : "declined", decided_by: myUid(), decided_by_name: byName || "", decided_at: now() };
+  const b = writeBatch(db);
+  [o.from_cp, o.to_cp].forEach((cid) => b.update(doc(db, "cps", cid, "offers", o.id), patch));
+  await b.commit();
+  await notifyCp(o.from_cp, { type: accept ? "mod_ok" : "mod_no", title: `КП «${o.to_name}» ${accept ? "приняла" : "отклонила"} предложение`, text: o.title, link: jointLink(o.from_cp), audience: "mods", joint_id: o.id }, myUid());
+  if (accept && o.notify) {
+    await Promise.all([o.from_cp, o.to_cp].map((cid) => notifyCp(cid, { type: "cp_activity", title: `Совместная активность: ${o.title}`, text: `«${o.from_name}» + «${o.to_name}» · старт ${fmtWhen(o.starts_at)}`, link: jointLink(cid), joint_id: o.id }, myUid())));
+  }
+  await refreshCps();
+}
+export async function cancelOffer(o) {
+  const b = writeBatch(db);
+  [o.from_cp, o.to_cp].forEach((cid) => b.update(doc(db, "cps", cid, "offers", o.id), { status: "cancelled", decided_by: myUid(), decided_by_name: "", decided_at: now() }));
+  await b.commit();
+}
+export async function deleteOffer(o) {   // только админ
+  const b = writeBatch(db);
+  [o.from_cp, o.to_cp].forEach((cid) => b.delete(doc(db, "cps", cid, "offers", o.id)));
+  await b.commit(); await refreshCps();
+}
 
 // ── Реакции ──────────────────────────────────────────
 // Реакция хранится как { like: { uid: имя } } — так видно, кто поставил
