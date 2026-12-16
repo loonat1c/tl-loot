@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#e8eefb" />
+  <title>КП — DVScorp</title>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js" />
+  <link rel="modulepreload" href="../js/modules/cp.js" />
+  <link rel="preload" href="/assets/fonts/headerfont.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../css/main.css" />
+  <style>
+    /* ══════════════════════════════════════════════════
+       КП · список команд и внутренняя страница с чатом
+       Цвета — через токены темы, без эмодзи, линейные иконки.
+    ══════════════════════════════════════════════════ */
+    .cp { --title-a: #1e3a8a; --title-b: #38bdf8; display: grid; gap: 1.3rem; }
+    [data-theme="tl"] .cp { --title-a: var(--text); --title-b: var(--accent-soft); }
+    .cp .i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .glass { border: 1px solid var(--glass-line); background: var(--glass-fill), color-mix(in srgb, var(--solid) 62%, transparent); box-shadow: var(--glass-edge), var(--shadow-sm); -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%); border-radius: 26px; }
+    .cp-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .cp-top h1 { font-size: clamp(2rem, 4.5vw, 3rem); background: linear-gradient(100deg, var(--title-a), var(--title-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .cp-top p { color: var(--text-muted); margin-top: 0.3rem; max-width: 60ch; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+    .btn .i { margin-right: 0.35rem; }
+
+    /* Список КП */
+    .cp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 1rem; }
+    .cp-card { position: relative; display: grid; gap: 1rem; padding: 1.2rem; text-align: left; color: inherit; font: inherit; cursor: pointer; animation: cpIn 0.6s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); transition: transform 0.4s var(--spring), box-shadow 0.3s, border-color 0.3s; }
+    .cp-card:hover { transform: translateY(-4px); border-color: rgba(var(--accent-rgb), 0.45); box-shadow: var(--glass-edge), var(--shadow-md); }
+    .cp-card.mine { border-color: rgba(var(--accent-rgb), 0.55); }
+    .cp-card-h { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 1rem; align-items: center; }
+    .logo { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; overflow: hidden; font-family: var(--font-head); font-weight: 800; font-size: 1.6rem; color: var(--accent-text); background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 65%, #fff), var(--accent)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), var(--shadow-sm); }
+    .logo img { width: 100%; height: 100%; object-fit: cover; }
+    .logo.xl { width: 104px; height: 104px; border-radius: 30px; font-size: 2.6rem; }
+    .cp-card h3 { font-size: 1.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .muted { color: var(--text-muted); font-size: 0.85rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.7rem; border-radius: 999px; font-size: 0.76rem; font-weight: 650; color: var(--text-muted); background: var(--bg-card2); border: 1px solid var(--border-soft); }
+    .chip.a { color: var(--accent-soft); background: rgba(var(--accent-rgb), 0.14); border-color: rgba(var(--accent-rgb), 0.35); }
+    .chip.w { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); border-color: color-mix(in srgb, var(--warning) 35%, transparent); }
+    .chip.g { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); border-color: color-mix(in srgb, var(--success) 35%, transparent); }
+    .avs { display: flex; }
+    .av { width: 30px; height: 30px; margin-left: -8px; border-radius: 50%; display: grid; place-items: center; font-size: 0.72rem; font-weight: 800; color: var(--accent-text); background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 60%, #fff), var(--accent)); border: 2px solid var(--solid); }
+    .av:first-child { margin-left: 0; } .av.empty { background: var(--bg-card2); color: var(--text-faint); border-style: dashed; border-color: var(--border); }
+    .cd { font-variant-numeric: tabular-nums; font-weight: 700; }
+    .empty-box { padding: 2.5rem 1rem; text-align: center; color: var(--text-muted); border: 1px dashed var(--border); border-radius: 22px; }
+
+    /* Внутренняя страница */
+    .hero { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.4rem; align-items: center; padding: 1.5rem; animation: cpIn 0.6s var(--ease) both; }
+    .hero h1 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); }
+    .hero .meta { display: flex; gap: 0.5rem 1.2rem; flex-wrap: wrap; margin-top: 0.7rem; align-items: center; }
+    .back { align-self: flex-start; }
+    .tabs { display: inline-flex; gap: 4px; padding: 5px; border-radius: 18px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .tabs button { border: 0; background: transparent; font: inherit; font-size: 0.88rem; font-weight: 650; color: var(--text-muted); padding: 0.55rem 1.1rem; border-radius: 13px; cursor: pointer; white-space: nowrap; transition: background-color 0.25s, color 0.25s, box-shadow 0.25s; }
+    .tabs button:hover { color: var(--text); }
+    .tabs button.on { background: var(--accent); color: var(--accent-text); box-shadow: 0 8px 20px -10px var(--accent); }
+    .pane { display: grid; gap: 0.9rem; animation: cpIn 0.5s var(--ease) both; }
+    .post { display: grid; gap: 0.7rem; padding: 1.1rem 1.2rem; border-radius: 22px; animation: cpIn 0.5s var(--ease) both; animation-delay: calc(var(--i, 0) * 50ms); }
+    .post.past { opacity: 0.6; }
+    .post-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+    .post-h h3 { font-size: 1.05rem; }
+    .post p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+    .post .by { font-size: 0.78rem; color: var(--text-faint); }
+    .bigcd { font-family: var(--font-head); font-weight: 800; font-size: clamp(1.6rem, 3.5vw, 2.2rem); font-variant-numeric: tabular-nums; background: linear-gradient(100deg, var(--title-a), var(--title-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .ibtn { width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border-soft); background: var(--bg-card2); color: var(--text-muted); border-radius: 11px; cursor: pointer; transition: color 0.2s, background-color 0.2s, transform 0.3s var(--spring); }
+    .ibtn:hover { color: var(--text); background: var(--bg-hover); transform: translateY(-1px); }
+    .ibtn.danger:hover { color: var(--danger); }
+    .link { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.9rem; border-radius: 14px; color: var(--accent-soft); background: rgba(var(--accent-rgb), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.3); text-decoration: none; font-weight: 650; font-size: 0.88rem; width: fit-content; max-width: 100%; transition: transform 0.3s var(--spring), background-color 0.2s; }
+    .link:hover { transform: translateY(-2px); background: rgba(var(--accent-rgb), 0.2); }
+
+    /* Реакции */
+    .rx { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+    .rx button { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.22rem 0.6rem; font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); background: var(--bg-card2); border: 1px solid var(--border-soft); border-radius: 999px; cursor: pointer; transition: transform 0.3s var(--spring), background-color 0.2s, color 0.2s, border-color 0.2s; }
+    .rx button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .rx button:hover { transform: translateY(-2px) scale(1.06); color: var(--text); }
+    .rx button.me { color: var(--accent-soft); background: rgba(var(--accent-rgb), 0.16); border-color: rgba(var(--accent-rgb), 0.5); }
+    .rx button.pop { animation: rxPop 0.45s var(--spring); }
+    .rx .add { padding: 0.22rem 0.5rem; opacity: 0.65; } .rx .add:hover { opacity: 1; }
+    .rx .pick { display: none; gap: 0.3rem; }
+    .rx.open .pick { display: inline-flex; animation: cpIn 0.3s var(--ease) both; }
+    .rx.open .add { display: none; }
+    @keyframes rxPop { 40% { transform: scale(1.3); } }
+
+    /* Участники */
+    .mem { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 0.9rem; align-items: center; padding: 0.8rem 1rem; border-radius: 20px; animation: cpIn 0.5s var(--ease) both; animation-delay: calc(var(--i, 0) * 50ms); }
+    .mem .av { width: 44px; height: 44px; margin: 0; font-size: 1rem; border: 0; }
+    .mem b { display: block; }
+    .banner { padding: 1rem 1.2rem; border-radius: 20px; border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); background: color-mix(in srgb, var(--warning) 11%, transparent); display: grid; gap: 0.7rem; }
+    .diff { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .diff .add { color: var(--success); } .diff .del { color: var(--danger); text-decoration: line-through; }
+
+    /* Модальные формы */
+    .cpm .mbody { display: grid; }
+    .cpm .foot { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.6rem; }
+    .cpm textarea { min-height: 96px; resize: vertical; }
+    .pickgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 0.6rem; }
+    .pickgrid .opt { aspect-ratio: 1; padding: 0; border-radius: 18px; overflow: hidden; cursor: pointer; border: 2px solid transparent; background: var(--bg-card2); display: grid; place-items: center; color: var(--text-muted); font-size: 0.72rem; transition: transform 0.3s var(--spring), border-color 0.2s; }
+    .pickgrid .opt:hover { transform: scale(1.06); }
+    .pickgrid .opt.on { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); }
+    .pickgrid .opt img { width: 100%; height: 100%; object-fit: cover; }
+    .cand { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; padding: 0.5rem 0.7rem; border-radius: 14px; cursor: pointer; border: 1px solid transparent; transition: background-color 0.2s; }
+    .cand:hover { background: var(--bg-hover); } .cand.dis { opacity: 0.45; cursor: not-allowed; } .cand.on { background: rgba(var(--accent-rgb), 0.12); border-color: rgba(var(--accent-rgb), 0.35); }
+    .cand input { width: 18px; height: 18px; padding: 0; accent-color: var(--accent); }
+    .candlist { max-height: 300px; overflow-y: auto; display: grid; gap: 2px; margin-top: 0.5rem; }
+    .logorow { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; margin-bottom: 0.5rem; }
+    .logorow .logo { width: 48px; height: 48px; border-radius: 14px; }
+
+    /* Чат справа */
+    .chat-fab { position: fixed; right: 18px; bottom: 18px; z-index: 900; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.85rem 1.2rem; border-radius: 999px; font: inherit; font-weight: 700; color: var(--accent-text); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent)); border: 0; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 14px 30px -12px var(--accent); transition: transform 0.35s var(--spring); }
+    .chat-fab:hover { transform: translateY(-3px); }
+    .chat-fab .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 3px var(--solid); display: none; }
+    .chat-fab.unread .dot { display: block; animation: ntfPulse2 1.8s infinite; }
+    @keyframes ntfPulse2 { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--danger) 25%, transparent); } }
+    .chat { position: fixed; z-index: 960; top: 0; right: 0; bottom: 0; width: min(430px, 100vw); display: flex; flex-direction: column; border-radius: 30px 0 0 30px; transform: translateX(105%); transition: transform 0.55s var(--spring); background: var(--glass-fill), color-mix(in srgb, var(--solid) 84%, transparent); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); border: 1px solid var(--glass-line); box-shadow: var(--shadow-md); }
+    .chat.on { transform: none; }
+    .chat-scrim { position: fixed; inset: 0; z-index: 955; background: var(--scrim); opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; }
+    .chat-scrim.on { opacity: 1; visibility: visible; }
+    .chat-h { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.2rem; border-bottom: 1px solid var(--border-soft); }
+    .chat-h b { font-family: var(--font-head); font-size: 1.1rem; display: block; }
+    .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.7rem; padding: 1rem; overscroll-behavior: contain; }
+    .msg { max-width: 86%; display: grid; gap: 0.3rem; align-self: flex-start; animation: msgIn 0.4s var(--spring) both; }
+    .msg.me { align-self: flex-end; }
+    .bub { padding: 0.6rem 0.85rem; border-radius: 18px 18px 18px 6px; background: var(--bg-card2); border: 1px solid var(--border-soft); overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.45; font-size: 0.92rem; }
+    .msg.me .bub { border-radius: 18px 18px 6px 18px; color: var(--accent-text); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); border-color: transparent; }
+    .msg.me .bub a { color: inherit; }
+    .msg .who { font-size: 0.74rem; color: var(--text-faint); display: flex; gap: 0.5rem; align-items: center; }
+    .msg.me .who { justify-content: flex-end; }
+    .msg .who .x { border: 0; background: none; color: inherit; cursor: pointer; padding: 0; opacity: 0; transition: opacity 0.2s; display: inline-flex; }
+    .msg:hover .who .x { opacity: 1; }
+    .msg.me .rx { justify-content: flex-end; }
+    .chat-f { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem; padding: 0.9rem 1rem 1.1rem; border-top: 1px solid var(--border-soft); align-items: end; }
+    .chat-f textarea { min-height: 44px; max-height: 130px; resize: none; border-radius: 16px; }
+    .chat-f .btn { height: 44px; padding: 0 1rem; }
+    @keyframes msgIn { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
+    @keyframes cpIn { from { opacity: 0; transform: translateY(14px); } }
+    .skeleton-row { height: 84px; border-radius: 22px; }
+    @media (max-width: 760px) {
+      .hero { grid-template-columns: auto minmax(0, 1fr); } .hero .actions { grid-column: 1 / -1; }
+      .chat { border-radius: 0; } .logo.xl { width: 76px; height: 76px; font-size: 1.9rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { .cp *, .chat, .msg { animation: none !important; } }
+  </style>
+</head>
+<body>
+<nav class="navbar" id="main-nav"></nav>
+<script src="/js/boot.js"></script>
+
+<main class="container cp" id="root"></main>
+
+<script type="module">
+  import { initNavbar } from "../js/modules/navbar.js";
+  import { getUser, isAdmin } from "../js/modules/auth.js";
+  import { db } from "../js/firebase.js";
+  import { WEAPONS } from "../js/constants.js";
+  import * as CP from "../js/modules/cp.js";
+  import { fmtCountdown } from "../js/modules/cp-ui.js";
+  import { query, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const { MAX_MEMBERS, REACTIONS, safeUrl, hostOf, canManage, canChat, isMember, isLiaison, liaisonNames } = CP;
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ico = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    back: ico('<path d="M19 12H5M11 6l-6 6 6 6"/>'), chat: ico('<path d="M21 12a8 8 0 01-11.5 7.2L3 21l1.8-6.2A8 8 0 1121 12z"/>'),
+    edit: ico('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>'), trash: ico('<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>'),
+    plus: ico('<path d="M12 5v14M5 12h14"/>'), link: ico('<path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1"/><path d="M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/>'),
+    copy: ico('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/>'), users: ico('<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8"/>'),
+    check: ico('<path d="M20 6L9 17l-5-5"/>'), x: ico('<path d="M18 6L6 18M6 6l12 12"/>'), send: ico('<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>'),
+    img: ico('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>'), clock: ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    plusS: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
+  };
+  const toast = (msg, type = "success") => { const t = document.createElement("div"); t.className = `toast ${type}`; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); };
+  const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : (m >= 2 && m <= 4 && (h < 12 || h > 14)) ? b : c; };
+  const fmtDT = (ms) => new Date(ms).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  const timeOf = (ms) => new Date(ms).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+  const toInput = (ms) => ms ? new Date(ms - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : "";
+  const initial = (n) => esc((n || "?").trim().charAt(0).toUpperCase());
+  const logoHtml = (cp, cls = "") => { const u = safeUrl(cp.logo); return `<span class="logo ${cls}">${u ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(document.createTextNode('${initial(cp.name)}'))">` : initial(cp.name)}</span>`; };
+  const linkify = (t) => esc(t).replace(/(https?:\/\/[^\s<]+)/g, (u) => { const s = safeUrl(u.replace(/&amp;/g, "&")); return s ? `<a href="${esc(s)}" target="_blank" rel="noopener noreferrer">${u}</a>` : u; });
+  const TABS = [["members", "Участники"], ["activities", "Активности"], ["builds", "Билды"], ["tips", "Полезное"]];
+  const WNAME = Object.fromEntries((WEAPONS || []).map((w) => [w.id, w.label || w.name || w.id]));
+
+  await initNavbar();
+  const me = getUser(), ADMIN = isAdmin();
+  const S = { cps: [], cp: null, tab: "members", posts: {}, logos: [], chat: null };
+  const root = $("#root");
+
+  if (!me) { root.innerHTML = `<div class="empty-box glass">Войдите в аккаунт, чтобы увидеть КП гильдии.</div>`; await new Promise(() => {}); }
+
+  // ── Тик таймеров (один интервал на всю страницу) ──
+  setInterval(() => document.querySelectorAll("[data-cd]").forEach((el) => {
+    const left = +el.dataset.cd - Date.now();
+    el.textContent = left > 0 ? fmtCountdown(left) : (left > -36e5 ? "Идёт сейчас" : "Завершено");
+  }), 1000);
+
+  // ── Модальные окна ──
+  function modal(title, html) {
+    const ov = document.createElement("div"); ov.className = "modal-overlay";
+    ov.innerHTML = `<div class="modal cpm" role="dialog" aria-modal="true"><div class="modal-header"><h3>${esc(title)}</h3><button class="btn-close" type="button" aria-label="Закрыть">${IC.x}</button></div><div class="mbody">${html}</div></div>`;
+    document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add("open"));
+    const close = () => { ov.classList.remove("open"); setTimeout(() => ov.remove(), 350); };
+    ov.addEventListener("mousedown", (e) => { if (e.target === ov) close(); });
+    ov.querySelector(".btn-close").onclick = close;
+    return { el: ov.querySelector(".mbody"), close };
+  }
+  const ask = (title, text, okLabel = "Удалить") => new Promise((res) => {
+    const m = modal(title, `<p class="muted" style="margin-bottom:1rem">${esc(text)}</p><div class="foot"><button class="btn btn-ghost" data-no>Отмена</button><button class="btn btn-danger" data-ok>${esc(okLabel)}</button></div>`);
+    m.el.querySelector("[data-no]").onclick = () => { m.close(); res(false); }; m.el.querySelector("[data-ok]").onclick = () => { m.close(); res(true); };
+  });
+  const busy = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (e) { console.error(e); toast("Ошибка: " + (e.code === "permission-denied" ? "нет прав" : e.message), "error"); } finally { btn.disabled = false; } };
+
+  // ── Данные ──
+  async function reload(force = true) {
+    S.cps = await CP.getCps(force);
+    if (S.cp) S.cp = S.cps.find((c) => c.id === S.cp.id) || null;
+    return S.cps;
+  }
+  const slotNow = (c) => (c.upcoming || []).find((a) => a.at > Date.now() - 36e5);
+
+  // ═════ СПИСОК ═════
+  function renderList() {
+    cleanupChat(); S.cp = null; document.title = "КП — DVScorp";
+    const mine = S.cps.find(isMember);
+    const pending = S.cps.filter((c) => c.pending_roster).length;
+    root.innerHTML = `
+      <div class="cp-top">
+        <div><h1>КП</h1><p>Констант-пати — команды из шести игроков, которые всегда играют вместе и вместе закрывают активности. Внутри видны только участникам и администратору.</p></div>
+        ${ADMIN ? `<div class="row"><button class="btn btn-ghost" id="logos">${IC.img}Логотипы</button><button class="btn btn-primary" id="new">${IC.plus}Создать КП</button></div>` : ""}
+      </div>
+      ${ADMIN && pending ? `<div class="banner"><b>Заявок на модерацию состава: ${pending}</b><span class="muted">Откройте КП с отметкой «На модерации», чтобы принять или отклонить изменения.</span></div>` : ""}
+      <div class="cp-grid">${S.cps.length ? S.cps.map((c, i) => {
+        const up = slotNow(c), n = c.member_uids?.length || 0, ms = c.members || [];
+        return `<button class="glass cp-card ${c.id === mine?.id ? "mine" : ""}" data-id="${esc(c.id)}" style="--i:${i}">
+          <div class="cp-card-h">${logoHtml(c)}<div style="min-width:0"><h3>${esc(c.name)}</h3><div class="muted">${liaisonNames(c).length ? `${liaisonNames(c).length > 1 ? "Связные" : "Связной"}: ${esc(liaisonNames(c).join(", "))}` : "Связной не назначен"}</div></div></div>
+          <div class="avs">${Array.from({ length: MAX_MEMBERS }, (_, k) => ms[k] ? `<span class="av" title="${esc(ms[k].name)}">${initial(ms[k].name)}</span>` : `<span class="av empty"></span>`).join("")}</div>
+          <div class="chips">
+            <span class="chip">${n}/${MAX_MEMBERS} ${plural(n, "участник", "участника", "участников")}</span>
+            ${c.id === mine?.id ? `<span class="chip a">Ваша КП</span>` : ""}
+            ${c.pending_roster && (ADMIN || isLiaison(c)) ? `<span class="chip w">На модерации</span>` : ""}
+            ${up ? `<span class="chip g">${ico('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/>')}<span class="cd" data-cd="${up.at}">${fmtCountdown(up.at - Date.now())}</span></span>` : ""}
+          </div></button>`;
+      }).join("") : `<div class="empty-box" style="grid-column:1/-1">${ADMIN ? "КП пока не созданы — нажмите «Создать КП»." : "Вы пока не состоите ни в одной КП. КП закрыты для посторонних: состав назначает администратор."}</div>`}</div>`;
+    root.querySelectorAll(".cp-card").forEach((b) => b.addEventListener("click", () => go(b.dataset.id)));
+    $("#new")?.addEventListener("click", () => editCp(null));
+    $("#logos")?.addEventListener("click", logosModal);
+  }
+
+  // ═════ ВНУТРЕННЯЯ СТРАНИЦА ═════
+  function renderCp() {
+    const c = S.cp; document.title = `${c.name} — КП`;
+    const n = c.member_uids?.length || 0, mgr = canManage(c);
+    root.innerHTML = `
+      <button class="btn btn-ghost btn-sm back" id="back">${IC.back}Все КП</button>
+      <section class="glass hero">
+        ${logoHtml(c, "xl")}
+        <div style="min-width:0">
+          <h1>${esc(c.name)}</h1>
+          <div class="meta">
+            <span class="chip">${n}/${MAX_MEMBERS} ${plural(n, "участник", "участника", "участников")}</span>
+            ${liaisonNames(c).length ? `<span class="chip a">${liaisonNames(c).length > 1 ? "Связные" : "Связной"}: ${esc(liaisonNames(c).join(", "))}</span>` : `<span class="chip">Связной не назначен</span>`}
+            ${c.contact ? `<button class="chip" id="copyc" title="Скопировать" style="cursor:pointer">${IC.copy}${esc(c.contact)}</button>` : ""}
+          </div>
+        </div>
+        <div class="actions row">${mgr ? `<button class="btn btn-ghost" id="editcp">${IC.edit}Изменить</button>` : ""}${ADMIN ? `<button class="btn btn-ghost" id="delcp" style="color:var(--danger)">${IC.trash}</button>` : ""}</div>
+      </section>
+      <nav class="glass tabs" id="tabs">${TABS.map(([k, l]) => `<button data-t="${k}" class="${S.tab === k ? "on" : ""}">${l}</button>`).join("")}</nav>
+      <section id="pane"></section>
+      ${canChat(c) ? `<button class="chat-fab" id="chatfab">${IC.chat}Чат<span class="dot"></span></button>` : ""}`;
+    $("#back").onclick = () => go(null);
+    $("#copyc")?.addEventListener("click", () => navigator.clipboard?.writeText(c.contact).then(() => toast("Контакт скопирован")));
+    $("#editcp")?.addEventListener("click", () => editCp(c));
+    $("#delcp")?.addEventListener("click", async () => { if (await ask(`Удалить «${c.name}»?`, "КП исчезнет из списка. Контент внутри останется в базе, но будет недоступен.")) { await CP.deleteCp(c.id); toast("КП удалена"); go(null); } });
+    $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) setTab(b.dataset.t); });
+    if (canChat(c)) initChat(c);
+    renderPane();
+  }
+  function setTab(t) { S.tab = t; history.replaceState(null, "", `?id=${S.cp.id}#${t}`); document.querySelectorAll("#tabs [data-t]").forEach((b) => b.classList.toggle("on", b.dataset.t === t)); renderPane(); }
+
+  async function renderPane() {
+    const pane = $("#pane"), c = S.cp, t = S.tab; if (!pane) return;
+    if (t === "members") return paneMembers(pane, c);
+    if (!S.posts[c.id + t]) {
+      pane.innerHTML = `<div class="pane"><div class="skeleton skeleton-row"></div><div class="skeleton skeleton-row"></div></div>`;
+      try { S.posts[c.id + t] = await CP.getPosts(c.id, t); } catch (e) { pane.innerHTML = `<div class="empty-box">Не удалось загрузить: ${esc(e.message)}</div>`; return; }
+      if (S.tab !== t || S.cp?.id !== c.id) return;
+    }
+    const list = S.posts[c.id + t], mgr = canManage(c);
+    const add = mgr ? `<div class="row"><button class="btn btn-primary" id="addpost">${IC.plus}${{ activities: "Добавить активность", builds: "Добавить билд", tips: "Добавить запись" }[t]}</button></div>` : "";
+    let items = [...list];
+    if (t === "activities") items.sort((a, b) => { const fa = a.starts_at && a.starts_at > Date.now() - 36e5, fb = b.starts_at && b.starts_at > Date.now() - 36e5; return (fb - fa) || (fa ? a.starts_at - b.starts_at : b.ts - a.ts); });
+    pane.innerHTML = `<div class="pane">${add}${items.length ? items.map((p, i) => postHtml(t, p, i, mgr)).join("") : `<div class="empty-box">${{ activities: "Активностей пока нет", builds: "Билдов пока нет", tips: "Записей пока нет" }[t]}</div>`}</div>`;
+    $("#addpost")?.addEventListener("click", () => postForm(t, null));
+  }
+
+  function rxHtml(path, p) {
+    const uid = CP.myUid(), r = p.reactions || {};
+    const used = REACTIONS.filter((x) => (r[x.id] || []).length);
+    return `<div class="rx" data-path="${esc(path)}">${used.map((x) => `<button type="button" data-r="${x.id}" class="${r[x.id].includes(uid) ? "me" : ""}" title="${x.label}">${x.svg}${r[x.id].length}</button>`).join("")}
+      <button type="button" class="add" aria-label="Добавить реакцию">${IC.plusS.replace("<svg", '<svg style="width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round"')}</button>
+      <span class="pick">${REACTIONS.filter((x) => !used.includes(x)).map((x) => `<button type="button" data-r="${x.id}" title="${x.label}">${x.svg}</button>`).join("")}</span></div>`;
+  }
+  function postHtml(t, p, i, mgr) {
+    const path = `cps/${S.cp.id}/${t}/${p.id}`;
+    const tools = mgr ? `<div class="row"><button class="ibtn" data-edit="${p.id}" aria-label="Изменить">${IC.edit}</button><button class="ibtn danger" data-del="${p.id}" aria-label="Удалить">${IC.trash}</button></div>` : "";
+    const by = `<div class="by">${esc(p.author_name || "")} · ${fmtDT(p.ts)}</div>`;
+    if (t === "activities") {
+      const live = p.starts_at && p.starts_at > Date.now() - 36e5;
+      return `<article class="glass post ${p.starts_at && !live ? "past" : ""}" style="--i:${i}" data-id="${p.id}"><div class="post-h"><div><h3>${esc(p.title)}</h3>${p.starts_at ? `<div class="muted">${IC.clock.replace('class="i"', 'class="i" style="width:14px;height:14px;vertical-align:-2px"')} ${fmtDT(p.starts_at)}</div>` : ""}</div>${tools}</div>
+        ${p.starts_at ? `<div class="bigcd cd" data-cd="${p.starts_at}">${fmtCountdown(p.starts_at - Date.now())}</div>` : ""}
+        ${p.text ? `<p>${linkify(p.text)}</p>` : ""}${by}${rxHtml(path, p)}</article>`;
+    }
+    if (t === "builds") {
+      const u = safeUrl(p.url);
+      return `<article class="glass post" style="--i:${i}" data-id="${p.id}"><div class="post-h"><div><h3>${esc(p.title)}</h3><div class="chips" style="margin-top:0.4rem">${(p.weapons || []).filter(Boolean).map((w) => `<span class="chip a">${esc(WNAME[w] || w)}</span>`).join("")}</div></div>${tools}</div>
+        ${p.note ? `<p>${linkify(p.note)}</p>` : ""}${u ? `<a class="link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${IC.link}Открыть на ${esc(hostOf(u))}</a>` : ""}${by}${rxHtml(path, p)}</article>`;
+    }
+    const u = safeUrl(p.url);
+    return `<article class="glass post" style="--i:${i}" data-id="${p.id}"><div class="post-h"><p>${linkify(p.text)}</p>${tools}</div>${u ? `<a class="link" href="${esc(u)}" ${u.startsWith("/") ? "" : 'target="_blank" rel="noopener noreferrer"'}>${IC.link}${esc(p.url_label || hostOf(u) || "Открыть")}</a>` : ""}${by}${rxHtml(path, p)}</article>`;
+  }
+
+  // Делегирование: реакции и кнопки карточек
+  root.addEventListener("click", async (e) => {
+    const rx = e.target.closest(".rx");
+    if (rx) {
+      if (e.target.closest(".add")) { rx.classList.add("open"); return; }
+      const b = e.target.closest("[data-r]"); if (!b) return;
+      const path = rx.dataset.path.split("/"), rid = b.dataset.r;
+      const holder = path[2] === "messages" ? null : (S.posts[path[1] + path[2]] || []).find((p) => p.id === path[3]);
+      const target = holder || (S.chat?.msgs || []).find((p) => p.id === path[3]); if (!target) return;
+      target.reactions = target.reactions || {}; const arr = (target.reactions[rid] ||= []), uid = CP.myUid(), had = arr.includes(uid);
+      if (had) arr.splice(arr.indexOf(uid), 1); else arr.push(uid);   // оптимистично
+      if (holder) { rx.outerHTML = rxHtml(rx.dataset.path, target); } else paintChat();
+      document.querySelector(`.rx[data-path="${path.join("/")}"] [data-r="${rid}"]`)?.classList.add("pop");
+      try { await CP.toggleReaction(path, target.reactions, rid); } catch (er) { toast("Не удалось поставить реакцию", "error"); if (had) arr.push(uid); else arr.splice(arr.indexOf(uid), 1); }
+      return;
+    }
+    const post = e.target.closest(".post"); if (!post) return;
+    const t = S.tab, p = (S.posts[S.cp.id + t] || []).find((x) => x.id === post.dataset.id); if (!p) return;
+    if (e.target.closest("[data-edit]")) postForm(t, p);
+    if (e.target.closest("[data-del]") && await ask("Удалить запись?", "Это действие нельзя отменить.")) {
+      await CP.deletePost(S.cp.id, t, p.id); S.posts[S.cp.id + t] = S.posts[S.cp.id + t].filter((x) => x.id !== p.id);
+      if (t === "activities") await afterActivities();
+      toast("Удалено"); renderPane();
+    }
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".rx")) document.querySelectorAll(".rx.open").forEach((r) => r.classList.remove("open")); });
+
+  const afterActivities = async () => { await CP.syncUpcoming(S.cp, S.posts[S.cp.id + "activities"] || []); await reload(false); };
+
+  // ═════ Участники и модерация состава ═════
+  function paneMembers(pane, c) {
+    const mgr = canManage(c), p = c.pending_roster, cur = new Set(c.member_uids || []);
+    let banner = "";
+    if (p && (ADMIN || isLiaison(c))) {
+      const add = p.members.filter((m) => !cur.has(m.uid)), del = (c.members || []).filter((m) => !p.member_uids.includes(m.uid));
+      banner = `<div class="banner"><b>Изменение состава на модерации</b><span class="muted">Предложил: ${esc(p.by_name || "Связной")} · ${fmtDT(p.at)}</span>
+        <div class="diff">${add.map((m) => `<span class="chip g">+ ${esc(m.name)}</span>`).join("")}${del.map((m) => `<span class="chip w del">${esc(m.name)}</span>`).join("")}${!add.length && !del.length ? `<span class="muted">Состав тот же</span>` : ""}</div>
+        ${ADMIN ? `<input id="mcomment" placeholder="Комментарий для Связного (необязательно)" maxlength="140"><div class="row"><button class="btn btn-success" id="mok">${IC.check}Одобрить</button><button class="btn btn-danger" id="mno">${IC.x}Отклонить</button></div>` : `<div class="row"><button class="btn btn-ghost btn-sm" id="mwd">Отозвать заявку</button></div>`}</div>`;
+    }
+    pane.innerHTML = `<div class="pane">${banner}
+      ${mgr ? `<div class="row"><button class="btn btn-primary" id="roster">${IC.users}Изменить состав</button>${!ADMIN ? `<span class="muted">Изменения отправятся администратору на проверку</span>` : ""}</div>` : ""}
+      ${(c.members || []).length ? c.members.map((m, i) => `<div class="glass mem" style="--i:${i}"><span class="av">${initial(m.name)}</span><div><b>${esc(m.name)}</b><span class="muted">${(c.liaison_uids || []).includes(m.uid) ? "Связной" : "Участник"}${m.uid === CP.myUid() ? " · это вы" : ""}</span></div>${(c.liaison_uids || []).includes(m.uid) ? `<span class="chip a">Связной</span>` : ""}</div>`).join("") : `<div class="empty-box">В КП пока нет участников</div>`}</div>`;
+    $("#roster")?.addEventListener("click", () => rosterModal(c));
+    $("#mok")?.addEventListener("click", (e) => busy(e.currentTarget, async () => { await CP.decideRoster(c, true, $("#mcomment").value.trim()); await reload(); toast("Состав одобрен"); renderCp(); }));
+    $("#mno")?.addEventListener("click", (e) => busy(e.currentTarget, async () => { await CP.decideRoster(c, false, $("#mcomment").value.trim()); await reload(); toast("Заявка отклонена", "error"); renderCp(); }));
+    $("#mwd")?.addEventListener("click", (e) => busy(e.currentTarget, async () => { await CP.withdrawRoster(c); await reload(); renderCp(); }));
+  }
+
+  async function rosterModal(c) {
+    const m = modal("Состав КП", `<div class="skeleton skeleton-row"></div>`);
+    let cands; try { cands = await CP.getCandidates(); } catch (e) { m.el.innerHTML = `<div class="empty-box">${esc(e.message)}</div>`; return; }
+    const taken = new Set(S.cps.filter((x) => x.id !== c.id).flatMap((x) => x.member_uids || []));
+    const sel = new Map((c.pending_roster && !ADMIN ? c.pending_roster.members : c.members || []).map((x) => [x.uid, x]));
+    const liaisons = new Set(c.liaison_uids || []); let q = "";
+    const draw = () => {
+      const list = cands.filter((x) => x.name.toLowerCase().includes(q));
+      m.el.innerHTML = `<div class="form-group"><label>Выбрано ${sel.size} из ${MAX_MEMBERS}</label><input id="rq" placeholder="Поиск по нику" value="${esc(q)}"></div>
+        <div class="candlist">${list.map((x) => { const on = sel.get(x.uid)?.char_id === x.char_id, other = sel.has(x.uid) && !on, dis = taken.has(x.uid) || other || (!on && sel.size >= MAX_MEMBERS); return `<label class="cand ${on ? "on" : ""} ${dis ? "dis" : ""}"><input type="checkbox" data-c="${x.char_id}" ${on ? "checked" : ""} ${dis && !on ? "disabled" : ""}><span>${esc(x.name)}</span><span class="muted">${taken.has(x.uid) ? "в другой КП" : other ? "уже выбран другой персонаж" : ""}</span></label>`; }).join("") || `<div class="muted" style="padding:1rem">Никого не найдено</div>`}</div>
+        ${ADMIN && sel.size ? `<div class="form-group" style="margin-top:1rem"><label>Связной (обычно один, можно отметить нескольких)</label>${[...sel.values()].map((x) => `<label class="cand ${liaisons.has(x.uid) ? "on" : ""}"><input type="checkbox" data-l="${esc(x.uid)}" ${liaisons.has(x.uid) ? "checked" : ""}><span>${esc(x.name)}</span><span></span></label>`).join("")}</div>` : ""}
+        <div class="foot"><button class="btn btn-ghost" id="cn">Отмена</button><button class="btn btn-primary" id="sv">${ADMIN ? "Сохранить" : "Отправить на модерацию"}</button></div>`;
+      const rq = $("#rq", m.el); rq.oninput = () => { q = rq.value.toLowerCase(); const pos = rq.selectionStart; draw(); const n = $("#rq", m.el); n.focus(); n.setSelectionRange(pos, pos); };
+      m.el.querySelectorAll("[data-c]").forEach((cb) => cb.onchange = () => { const x = cands.find((y) => y.char_id === cb.dataset.c); if (cb.checked) sel.set(x.uid, x); else { sel.delete(x.uid); liaisons.delete(x.uid); } draw(); });
+      m.el.querySelectorAll("[data-l]").forEach((cb) => cb.onchange = () => { cb.checked ? liaisons.add(cb.dataset.l) : liaisons.delete(cb.dataset.l); cb.closest(".cand").classList.toggle("on", cb.checked); });
+      $("#cn", m.el).onclick = m.close;
+      $("#sv", m.el).onclick = (e) => busy(e.currentTarget, async () => {
+        const by = await CP.myDisplayName(c), res = await CP.proposeRoster(c, [...sel.values()], by);
+        if (ADMIN) await CP.setLiaisons({ ...c, member_uids: [...sel.keys()] }, [...liaisons]);
+        await reload(); m.close(); toast(res === "applied" ? "Состав сохранён" : "Отправлено на модерацию"); renderCp();
+      });
+    };
+    draw();
+  }
+
+  // ═════ Формы КП / логотипы ═════
+  async function logoPicker(host, current, onPick) {
+    S.logos = await CP.getLogos();
+    host.innerHTML = `<div class="pickgrid"><button type="button" class="opt ${!current ? "on" : ""}" data-u="">Без лого</button>${S.logos.map((l) => `<button type="button" class="opt ${l.url === current ? "on" : ""}" data-u="${esc(l.url)}" title="${esc(l.label || "")}"><img src="${esc(l.url)}" alt="${esc(l.label || "")}" loading="lazy"></button>`).join("")}</div>`;
+    host.onclick = (e) => { const b = e.target.closest(".opt"); if (!b) return; host.querySelectorAll(".opt").forEach((x) => x.classList.toggle("on", x === b)); onPick(b.dataset.u); };
+  }
+  function editCp(c) {
+    const m = modal(c ? "Настройки КП" : "Новая КП", `
+      ${ADMIN ? `<div class="form-group"><label>Название</label><input id="fn" maxlength="40" value="${esc(c?.name || "")}"></div>` : ""}
+      <div class="form-group"><label>Контакт для связи</label><input id="fc" maxlength="80" placeholder="Discord, Telegram…" value="${esc(c?.contact || "")}"></div>
+      <div class="form-group"><label>Логотип</label><div id="fl"></div></div>
+      <div class="foot"><button class="btn btn-ghost" id="cn">Отмена</button><button class="btn btn-primary" id="sv">Сохранить</button></div>`);
+    let logo = c?.logo || ""; logoPicker($("#fl", m.el), logo, (u) => { logo = u; });
+    $("#cn", m.el).onclick = m.close;
+    $("#sv", m.el).onclick = (e) => busy(e.currentTarget, async () => {
+      const name = ADMIN ? $("#fn", m.el).value.trim() : c.name; if (!name) return toast("Укажите название", "error");
+      const contact = $("#fc", m.el).value.trim();
+      if (!c) { const id = await CP.createCp({ name, logo, contact }); await reload(); m.close(); toast("КП создана"); go(id); return; }
+      await CP.updateCp(c.id, ADMIN ? { name, logo, contact } : { logo, contact }); await reload(); m.close(); toast("Сохранено"); renderCp();
+    });
+  }
+  async function logosModal() {
+    const items = [...await CP.getLogos()];
+    const m = modal("Заготовленные логотипы", ""); 
+    const draw = () => {
+      m.el.innerHTML = `<p class="muted" style="margin-bottom:1rem">Залейте картинку на GitHub и вставьте ссылку. Связной выбирает логотип только из этого списка.</p>
+        ${items.map((l, i) => `<div class="logorow"><span class="logo"><img src="${esc(l.url)}" alt=""></span><div style="min-width:0"><b>${esc(l.label || "Без названия")}</b><div class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.url)}</div></div><button class="ibtn danger" data-rm="${i}">${IC.trash}</button></div>`).join("") || `<div class="muted" style="margin-bottom:1rem">Пока пусто</div>`}
+        <div class="form-group"><label>Ссылка на картинку</label><input id="lu" placeholder="https://raw.githubusercontent.com/…"></div>
+        <div class="form-group"><label>Название</label><input id="ll" maxlength="30"></div>
+        <div class="foot"><button class="btn btn-ghost" id="la">${IC.plus}Добавить</button><button class="btn btn-primary" id="ls">Сохранить</button></div>`;
+      m.el.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => { items.splice(+b.dataset.rm, 1); draw(); });
+      $("#la", m.el).onclick = () => { const u = safeUrl($("#lu", m.el).value); if (!u) return toast("Нужна ссылка http(s) или путь вида /assets/…", "error"); items.push({ id: CP.rid(), url: u, label: $("#ll", m.el).value.trim() }); draw(); };
+      $("#ls", m.el).onclick = (e) => busy(e.currentTarget, async () => { await CP.saveLogos(items); m.close(); toast("Логотипы сохранены"); });
+    };
+    draw();
+  }
+
+  // ═════ Формы контента ═════
+  function postForm(t, p) {
+    const c = S.cp, wopts = (sel) => `<option value="">— не выбрано —</option>${(WEAPONS || []).map((w) => `<option value="${esc(w.id)}" ${w.id === sel ? "selected" : ""}>${esc(w.label || w.name || w.id)}</option>`).join("")}`;
+    const forms = {
+      activities: `<div class="form-group"><label>Название</label><input id="f1" maxlength="80" value="${esc(p?.title || "")}" placeholder="Слив очков бездны"></div>
+        <div class="form-group"><label>Описание</label><textarea id="f2" maxlength="600">${esc(p?.text || "")}</textarea></div>
+        <div class="form-group"><label>Дата и время (таймер, необязательно)</label><input id="f3" type="datetime-local" value="${toInput(p?.starts_at)}"></div>
+        <label class="row" style="gap:.6rem"><input id="f4" type="checkbox" style="width:18px;height:18px" ${p ? "" : "checked"}>Уведомить участников КП</label>`,
+      builds: `<div class="form-group"><label>Название билда</label><input id="f1" maxlength="80" value="${esc(p?.title || "")}"></div>
+        <div class="form-group"><label>Оружие</label><div class="row"><select id="w1" style="flex:1">${wopts(p?.weapons?.[0])}</select><select id="w2" style="flex:1">${wopts(p?.weapons?.[1])}</select></div></div>
+        <div class="form-group"><label>Ссылка (questlog и подобные)</label><input id="f3" value="${esc(p?.url || "")}" placeholder="https://questlog.gg/…"></div>
+        <div class="form-group"><label>Заметка</label><textarea id="f2" maxlength="600">${esc(p?.note || "")}</textarea></div>`,
+      tips: `<div class="form-group"><label>Сообщение</label><textarea id="f2" maxlength="800" placeholder="Гайд на босса, полезная механика…">${esc(p?.text || "")}</textarea></div>
+        <div class="form-group"><label>Ссылка (внешняя или внутренняя, например /pages/bosses.html)</label><input id="f3" value="${esc(p?.url || "")}"></div>
+        <div class="form-group"><label>Подпись ссылки</label><input id="f1" maxlength="40" value="${esc(p?.url_label || "")}"></div>`,
+    };
+    const m = modal(p ? "Изменить" : "Добавить", `${forms[t]}<div class="foot"><button class="btn btn-ghost" id="cn">Отмена</button><button class="btn btn-primary" id="sv">Сохранить</button></div>`);
+    $("#cn", m.el).onclick = m.close;
+    $("#sv", m.el).onclick = (e) => busy(e.currentTarget, async () => {
+      const v = (id) => $(id, m.el)?.value.trim() || "";
+      let data, announce = false;
+      if (t === "activities") {
+        if (!v("#f1")) return toast("Укажите название", "error");
+        const at = v("#f3") ? new Date(v("#f3")).getTime() : null;
+        data = { title: v("#f1"), text: v("#f2"), starts_at: at }; announce = $("#f4", m.el).checked;
+      } else if (t === "builds") {
+        const u = safeUrl(v("#f3")); if (!v("#f1")) return toast("Укажите название", "error"); if (!u) return toast("Нужна ссылка на билд", "error");
+        data = { title: v("#f1"), weapons: [v("#w1"), v("#w2")].filter(Boolean), url: u, note: v("#f2") };
+      } else {
+        if (!v("#f2")) return toast("Напишите сообщение", "error");
+        const raw = v("#f3"), u = safeUrl(raw); if (raw && !u) return toast("Ссылка должна начинаться с https:// или /", "error");
+        data = { text: v("#f2"), url: u, url_label: v("#f1") };
+      }
+      if (!p) { data.author_uid = CP.myUid(); data.author_name = await CP.myDisplayName(c); }
+      const id = await CP.savePost(c.id, t, data, p?.id);
+      const key = c.id + t, rec = { ...(p || { ts: Date.now(), reactions: {} }), ...data, id };
+      S.posts[key] = p ? S.posts[key].map((x) => x.id === id ? rec : x) : [rec, ...(S.posts[key] || [])];
+      if (t === "activities") { await afterActivities(); if (announce) await CP.announceActivity(S.cp, rec, CP.myUid()); }
+      m.close(); toast("Сохранено"); renderPane();
+    });
+  }
+
+  // ═════ Чат ═════
+  const seenKey = (id) => `tl_cpseen:${id}`;
+  function cleanupChat() { S.chat?.unsub?.(); S.chat = null; }
+  async function initChat(c) {
+    cleanupChat();
+    S.chat = { cp: c, msgs: [], unsub: null, open: false };
+    const scrim = document.createElement("div"); scrim.className = "chat-scrim";
+    const panel = document.createElement("aside"); panel.className = "chat"; panel.setAttribute("aria-label", "Чат КП");
+    panel.innerHTML = `<div class="chat-h"><div><b>Чат КП</b><span class="muted">${esc(c.name)} · только участники и администратор</span></div><button class="ibtn" id="chx" aria-label="Закрыть">${IC.x}</button></div>
+      <div class="chat-list" id="chl"></div>
+      <div class="chat-f"><textarea id="cht" rows="1" maxlength="1000" placeholder="Сообщение…"></textarea><button class="btn btn-primary" id="chs" aria-label="Отправить">${IC.send}</button></div>`;
+    document.body.append(scrim, panel);
+    S.chat.els = { scrim, panel };
+    const fab = $("#chatfab");
+    const toggle = (on) => {
+      S.chat.open = on; panel.classList.toggle("on", on); scrim.classList.toggle("on", on);
+      if (on) {
+        if (!S.chat.unsub) S.chat.unsub = onSnapshot(query(CP.msgCol(c.id), orderBy("ts", "desc"), limit(60)), (snap) => {
+          S.chat.msgs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).reverse(); paintChat();
+        }, (e) => { $("#chl").innerHTML = `<div class="empty-box">Нет доступа к чату</div>`; console.warn(e); });
+        localStorage.setItem(seenKey(c.id), Date.now()); fab?.classList.remove("unread"); setTimeout(() => $("#cht")?.focus(), 450);
+      }
+    };
+    S.chat.toggle = toggle;
+    fab?.addEventListener("click", () => toggle(true)); scrim.onclick = () => toggle(false); $("#chx").onclick = () => toggle(false);
+    const send = async () => {
+      const ta = $("#cht"), text = ta.value.trim(); if (!text) return; ta.value = ""; ta.style.height = "";
+      try { await CP.sendMessage(c.id, text, await CP.myDisplayName(S.cp)); localStorage.setItem(seenKey(c.id), Date.now()); } catch (e) { ta.value = text; toast("Не отправлено", "error"); }
+    };
+    $("#chs").onclick = send;
+    $("#cht").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+    $("#cht").addEventListener("input", (e) => { e.target.style.height = "auto"; e.target.style.height = Math.min(130, e.target.scrollHeight) + "px"; });
+    $("#chl").addEventListener("click", async (e) => { const x = e.target.closest("[data-mdel]"); if (x && await ask("Удалить сообщение?", "Оно исчезнет у всех.")) CP.deleteMessage(c.id, x.dataset.mdel).catch(() => toast("Нет прав", "error")); });
+    document.addEventListener("keydown", S.chat.esc = (e) => { if (e.key === "Escape" && S.chat?.open) toggle(false); });
+    // Непрочитанное — одним лёгким запросом, без подписки
+    try { const last = await CP.lastMessage(c.id); if (last && last.author_uid !== CP.myUid() && last.ts > +(localStorage.getItem(seenKey(c.id)) || 0)) fab?.classList.add("unread"); } catch {}
+    if (location.hash === "#chat") toggle(true);
+  }
+  function paintChat() {
+    const list = $("#chl"); if (!list || !S.chat) return;
+    const near = list.scrollHeight - list.scrollTop - list.clientHeight < 80, uid = CP.myUid(), c = S.chat.cp;
+    const mgr = canManage(S.cp);
+    list.innerHTML = S.chat.msgs.length ? S.chat.msgs.map((m) => {
+      const mine = m.author_uid === uid;
+      return `<div class="msg ${mine ? "me" : ""}"><div class="bub">${linkify(m.text)}</div>
+        <div class="who">${mine ? "" : `<b>${esc(m.author_name)}</b>`}<span>${timeOf(m.ts)}</span>${mine || mgr ? `<button class="x" data-mdel="${m.id}" aria-label="Удалить">${IC.trash}</button>` : ""}</div>
+        ${rxHtml(`cps/${c.id}/messages/${m.id}`, m)}</div>`;
+    }).join("") : `<div class="empty-box" style="margin:auto">Напишите первое сообщение</div>`;
+    if (near || !list.dataset.init) { list.scrollTop = list.scrollHeight; list.dataset.init = 1; }
+    if (S.chat.open) localStorage.setItem(seenKey(c.id), Date.now());
+  }
+
+  // ═════ Навигация ═════
+  function go(id, push = true) {
+    if (id) { S.cp = S.cps.find((c) => c.id === id); if (!S.cp) { toast("КП не найдена", "error"); return go(null, push); } }
+    if (push) history.pushState(null, "", id ? `?id=${id}#${S.tab}` : "cp.html");
+    id ? renderCp() : renderList(); window.scrollTo({ top: 0 });
+  }
+  function fromUrl() {
+    const id = new URLSearchParams(location.search).get("id"), h = location.hash.slice(1);
+    if (TABS.some(([k]) => k === h)) S.tab = h; else if (h !== "chat") S.tab = "members";
+    cleanupChat(); document.querySelectorAll(".chat, .chat-scrim").forEach((n) => n.remove());
+    id && S.cps.some((c) => c.id === id) ? go(id, false) : renderList();
+  }
+  addEventListener("popstate", fromUrl);
+
+  // Сначала быстро из кэша, затем свежие данные в фоне
+  try { S.cps = await CP.getCps(); } catch (e) { root.innerHTML = `<div class="empty-box glass">Не удалось загрузить КП: ${esc(e.message)}</div>`; await new Promise(() => {}); }
+  fromUrl();
+  CP.getCps(true).then((fresh) => { if (JSON.stringify(fresh) !== JSON.stringify(S.cps)) { S.cps = fresh; if (!document.querySelector(".modal-overlay") && !S.chat?.open) { S.cp ? (S.cp = fresh.find((c) => c.id === S.cp.id), S.cp ? renderCp() : renderList()) : renderList(); } } }).catch(() => {});
+</script>
+</body>
+</html>
