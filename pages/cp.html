@@ -17,152 +17,221 @@
   </script>
   <style>
     /* ══════════════════════════════════════════════════
-       КП · список команд и внутренняя страница с чатом
-       Цвета — через токены темы, без эмодзи, линейные иконки.
+       КП · Liquid Glass: цвет и свет у каждой КП свои
+       Оттенок --h задаётся на странице/карточке, остальные цвета выводятся из него.
     ══════════════════════════════════════════════════ */
-    .cp { --title-a: #1e3a8a; --title-b: #38bdf8; display: grid; gap: 1.3rem; }
+    @property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+    .cp { --h: 218; --title-a: #1e3a8a; --title-b: #38bdf8; position: relative; isolation: isolate; display: grid; gap: 1.6rem; padding-bottom: 5rem;
+          --c1: hsl(var(--h) 90% 60%); --c2: hsl(calc(var(--h) + 45) 92% 64%); --c3: hsl(calc(var(--h) - 45) 90% 62%); }
     [data-theme="tl"] .cp { --title-a: var(--text); --title-b: var(--accent-soft); }
     .i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-    .glass { border: 1px solid var(--glass-line); background: var(--glass-fill), color-mix(in srgb, var(--solid) 62%, transparent); box-shadow: var(--glass-edge), var(--shadow-sm); -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%); border-radius: 26px; }
-    .cp-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-    .cp-top h1 { font-size: clamp(2rem, 4.5vw, 3rem); background: linear-gradient(100deg, var(--title-a), var(--title-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .cp-top p { color: var(--text-muted); margin-top: 0.3rem; max-width: 60ch; }
-    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
     .btn .i { margin-right: 0.35rem; }
-
-    /* Список КП */
-    .cp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 1rem; }
-    .cp-card { position: relative; display: grid; gap: 1rem; padding: 1.2rem; text-align: left; color: inherit; font: inherit; cursor: pointer; animation: cpIn 0.6s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); transition: transform 0.4s var(--spring), box-shadow 0.3s, border-color 0.3s; }
-    .cp-card:hover { transform: translateY(-4px); border-color: rgba(var(--accent-rgb), 0.45); box-shadow: var(--glass-edge), var(--shadow-md); }
-    .cp-card.mine { border-color: rgba(var(--accent-rgb), 0.55); }
-    .cp-card-h { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 1rem; align-items: center; }
-    .logo { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; overflow: hidden; font-family: var(--font-head); font-weight: 800; font-size: 1.6rem; color: var(--accent-text); background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 65%, #fff), var(--accent)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), var(--shadow-sm); }
-    .logo img { width: 100%; height: 100%; object-fit: cover; }
-    .logo.xl { width: 104px; height: 104px; border-radius: 30px; font-size: 2.6rem; }
-    .cp-card h3 { font-size: 1.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
     .muted { color: var(--text-muted); font-size: 0.85rem; }
-    .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-    .chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.7rem; border-radius: 999px; font-size: 0.76rem; font-weight: 650; color: var(--text-muted); background: var(--bg-card2); border: 1px solid var(--border-soft); }
+
+    /* Живой фон из цветных пятен, сквозь которые «преломляется» стекло */
+    .aurora { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+    .aurora i { position: absolute; border-radius: 50%; filter: blur(72px); opacity: 0.34; will-change: transform; }
+    [data-theme="tl"] .aurora i { opacity: 0.44; }
+    .aurora i:nth-child(1) { width: 54vmax; height: 54vmax; left: -16vmax; top: -20vmax; background: radial-gradient(circle, var(--c1), transparent 66%); animation: drift1 26s ease-in-out infinite alternate; }
+    .aurora i:nth-child(2) { width: 48vmax; height: 48vmax; right: -14vmax; top: 4vmax; background: radial-gradient(circle, var(--c2), transparent 66%); animation: drift2 32s ease-in-out infinite alternate; }
+    .aurora i:nth-child(3) { width: 42vmax; height: 42vmax; left: 22vw; bottom: -20vmax; background: radial-gradient(circle, var(--c3), transparent 66%); animation: drift3 38s ease-in-out infinite alternate; }
+    @keyframes drift1 { to { transform: translate(16vmax, 12vmax) scale(1.18); } }
+    @keyframes drift2 { to { transform: translate(-14vmax, 16vmax) scale(0.88); } }
+    @keyframes drift3 { to { transform: translate(-12vmax, -10vmax) scale(1.2); } }
+
+    .glass { position: relative; border: 1px solid var(--glass-line); background: var(--glass-fill), color-mix(in srgb, var(--solid) 56%, transparent); box-shadow: var(--glass-edge), inset 0 1px 0 rgba(255,255,255,0.5), var(--shadow-sm); -webkit-backdrop-filter: blur(20px) saturate(175%); backdrop-filter: blur(20px) saturate(175%); border-radius: 28px; }
+    /* блик, следующий за курсором */
+    .spot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.35s; background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), rgba(255,255,255,0.3), transparent 46%); }
+    .spot:hover::after { opacity: 1; }
+
+    .eyebrow { display: inline-block; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--c1); }
+    .title-fx { background: linear-gradient(100deg, var(--title-a), var(--c1), var(--c2), var(--title-b), var(--title-a)); background-size: 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 10s linear infinite; }
+    @keyframes shine { to { background-position: 260% 0; } }
+    .cp-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; animation: cpIn 0.7s var(--ease) both; }
+    .cp-top h1 { font-size: clamp(3rem, 8vw, 5.4rem); line-height: 0.95; margin: 0.2rem 0 0.7rem; }
+    .cp-top p { color: var(--text-muted); max-width: 58ch; font-size: 1.05rem; }
+    .stats { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.1rem; }
+    .pill { display: inline-flex; align-items: baseline; gap: 0.45rem; padding: 0.5rem 1rem; border-radius: 999px; font-size: 0.85rem; color: var(--text-muted); border: 1px solid var(--glass-line); background: var(--glass-fill), color-mix(in srgb, var(--solid) 50%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.5); }
+    .pill b { font-family: var(--font-head); font-size: 1.25rem; color: var(--text); }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.28rem 0.75rem; border-radius: 999px; font-size: 0.76rem; font-weight: 650; color: var(--text-muted); background: color-mix(in srgb, var(--solid) 45%, transparent); border: 1px solid var(--border-soft); }
+    .chip .i { width: 14px; height: 14px; }
     .chip.a { color: var(--accent-soft); background: rgba(var(--accent-rgb), 0.14); border-color: rgba(var(--accent-rgb), 0.35); }
-    .chip.w { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); border-color: color-mix(in srgb, var(--warning) 35%, transparent); }
-    .chip.g { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); border-color: color-mix(in srgb, var(--success) 35%, transparent); }
-    .avs { display: flex; }
-    .av { width: 30px; height: 30px; margin-left: -8px; border-radius: 50%; display: grid; place-items: center; font-size: 0.72rem; font-weight: 800; color: var(--accent-text); background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 60%, #fff), var(--accent)); border: 2px solid var(--solid); }
-    .av:first-child { margin-left: 0; } .av.empty { background: var(--bg-card2); color: var(--text-faint); border-style: dashed; border-color: var(--border); }
+    .chip.w { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); border-color: color-mix(in srgb, var(--warning) 38%, transparent); }
+    .chip.g { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); border-color: color-mix(in srgb, var(--success) 38%, transparent); }
+    .chip.k { color: #b45309; background: color-mix(in srgb, #f59e0b 18%, transparent); border-color: color-mix(in srgb, #f59e0b 45%, transparent); }
     .cd { font-variant-numeric: tabular-nums; font-weight: 700; }
-    .empty-box { padding: 2.5rem 1rem; text-align: center; color: var(--text-muted); border: 1px dashed var(--border); border-radius: 22px; }
+    .empty-box { padding: 3rem 1rem; text-align: center; color: var(--text-muted); border: 1px dashed var(--border); border-radius: 26px; }
+
+    /* Аватары и логотипы */
+    .av { position: relative; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.25); background: linear-gradient(145deg, hsl(var(--ah, 210) 85% 62%), hsl(calc(var(--ah, 210) + 40) 85% 50%)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 8px 18px -8px hsl(var(--ah, 210) 85% 55%); }
+    .av.empty { background: transparent; box-shadow: none; border: 2px dashed var(--border); text-shadow: none; }
+    .crown { position: absolute; top: -8px; right: -7px; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; color: #7c4a03; background: linear-gradient(145deg, #fde68a, #f59e0b); box-shadow: 0 4px 10px -3px #f59e0b; }
+    .crown .i { width: 12px; height: 12px; margin: 0; stroke-width: 2.2; }
+    .ring { flex: none; width: 96px; height: 96px; padding: 3px; border-radius: 30px; background: conic-gradient(from var(--ang), var(--c1), var(--c2), var(--c3), var(--c1)); animation: spin 7s linear infinite; box-shadow: 0 16px 36px -14px var(--c1); }
+    .ring.xl { width: 136px; height: 136px; border-radius: 40px; padding: 4px; }
+    @keyframes spin { to { --ang: 360deg; } }
+    .logo { width: 100%; height: 100%; border-radius: 27px; display: grid; place-items: center; overflow: hidden; font-family: var(--font-head); font-weight: 800; font-size: 2.2rem; color: #fff; background: linear-gradient(145deg, var(--c1), var(--c2)); }
+    .ring.xl .logo { border-radius: 36px; font-size: 3.4rem; }
+    .logo img { width: 100%; height: 100%; object-fit: cover; }
+    .logo.sm { width: 48px; height: 48px; border-radius: 14px; font-size: 1.1rem; }
+
+    /* Кнопка контакта (бренд-цвет, сама ссылка не показывается) */
+    .cbtn { --bc: var(--accent); display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.65rem 1.1rem; border-radius: 16px; font: inherit; font-weight: 700; font-size: 0.88rem; cursor: pointer; text-decoration: none; color: var(--text); border: 1px solid color-mix(in srgb, var(--bc) 55%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--bc) 28%, transparent), color-mix(in srgb, var(--bc) 11%, transparent)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 12px 24px -16px var(--bc); transition: transform 0.35s var(--spring), box-shadow 0.3s; }
+    .cbtn:hover { transform: translateY(-3px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 18px 30px -12px var(--bc); }
+    .cbtn:active { transform: scale(0.97); }
+    .cbtn svg { width: 19px; height: 19px; color: var(--bc); }
+
+    /* Список КП: крупные карточки со своим цветом */
+    .kp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 470px), 1fr)); gap: 1.5rem; }
+    .kp { --c1: hsl(var(--kh) 90% 60%); --c2: hsl(calc(var(--kh) + 45) 92% 64%); --c3: hsl(calc(var(--kh) - 45) 90% 62%);
+          overflow: hidden; display: grid; gap: 1.5rem; align-content: space-between; min-height: 360px; padding: 1.8rem; border-radius: 34px;
+          border-color: color-mix(in srgb, var(--c1) 40%, var(--glass-line));
+          background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c1) 26%, transparent), transparent 58%), radial-gradient(100% 90% at 100% 100%, color-mix(in srgb, var(--c2) 24%, transparent), transparent 60%), var(--glass-fill), color-mix(in srgb, var(--solid) 54%, transparent);
+          transform: perspective(1100px) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg));
+          transition: transform 0.5s var(--ease), border-color 0.3s, box-shadow 0.45s;
+          animation: cpIn 0.8s var(--ease) both; animation-delay: calc(var(--i, 0) * 110ms); }
+    .kp.can { cursor: pointer; }
+    .kp:hover { border-color: color-mix(in srgb, var(--c1) 70%, transparent); box-shadow: 0 36px 70px -32px var(--c1), var(--glass-edge), inset 0 1px 0 rgba(255,255,255,0.6); }
+    .kp.mine { box-shadow: 0 0 0 2px color-mix(in srgb, var(--c1) 70%, transparent), 0 30px 60px -34px var(--c1); }
+    .kp::before { content: ""; position: absolute; top: -50%; bottom: -50%; left: -70%; width: 42%; pointer-events: none; transform: skewX(-18deg); background: linear-gradient(100deg, transparent, rgba(255,255,255,0.38), transparent); transition: left 1s var(--ease); }
+    .kp:hover::before { left: 135%; }
+    .orb { position: absolute; border-radius: 50%; pointer-events: none; filter: blur(34px); }
+    .kp .orb { width: 280px; height: 280px; right: -90px; top: -100px; background: radial-gradient(circle, var(--c2), transparent 68%); opacity: 0.55; animation: orb 9s ease-in-out infinite alternate; }
+    @keyframes orb { to { transform: translate(-30px, 26px) scale(1.2); opacity: 0.8; } }
+    .kp-top { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.4rem; align-items: center; }
+    .kp h3 { font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1.1; margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+    .mgrid { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.7rem; }
+    .mb { display: grid; justify-items: center; gap: 0.4rem; min-width: 0; text-align: center; }
+    .mb .av { width: 48px; height: 48px; transition: transform 0.4s var(--spring); }
+    .mb:hover .av { transform: translateY(-4px) scale(1.08); }
+    .mb small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.72rem; color: var(--text-muted); }
+    .kp-foot { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
 
     /* Внутренняя страница */
-    .hero { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.4rem; align-items: center; padding: 1.5rem; animation: cpIn 0.6s var(--ease) both; }
-    .hero h1 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); }
-    .hero .meta { display: flex; gap: 0.5rem 1.2rem; flex-wrap: wrap; margin-top: 0.7rem; align-items: center; }
-    .back { align-self: flex-start; }
-    .tabs { display: inline-flex; gap: 4px; padding: 5px; border-radius: 18px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-    .tabs button { border: 0; background: transparent; font: inherit; font-size: 0.88rem; font-weight: 650; color: var(--text-muted); padding: 0.55rem 1.1rem; border-radius: 13px; cursor: pointer; white-space: nowrap; transition: background-color 0.25s, color 0.25s, box-shadow 0.25s; }
-    .tabs button:hover { color: var(--text); }
-    .tabs button.on { background: var(--accent); color: var(--accent-text); box-shadow: 0 8px 20px -10px var(--accent); }
-    .pane { display: grid; gap: 0.9rem; animation: cpIn 0.5s var(--ease) both; }
-    .post { display: grid; gap: 0.7rem; padding: 1.1rem 1.2rem; border-radius: 22px; animation: cpIn 0.5s var(--ease) both; animation-delay: calc(var(--i, 0) * 50ms); }
-    .post.past { opacity: 0.6; }
+    .back { align-self: flex-start; animation: cpIn 0.5s var(--ease) both; }
+    .hero { --c1: hsl(var(--h) 90% 60%); overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2rem; align-items: center; padding: 2.2rem; border-radius: 38px; animation: cpIn 0.7s var(--ease) both;
+            border-color: color-mix(in srgb, var(--c1) 40%, var(--glass-line));
+            background: radial-gradient(90% 140% at 0% 0%, color-mix(in srgb, var(--c1) 30%, transparent), transparent 60%), radial-gradient(80% 120% at 100% 100%, color-mix(in srgb, var(--c2) 28%, transparent), transparent 62%), radial-gradient(60% 90% at 60% 0%, color-mix(in srgb, var(--c3) 16%, transparent), transparent 70%), var(--glass-fill), color-mix(in srgb, var(--solid) 52%, transparent); }
+    .hero .orb.o1 { width: 340px; height: 340px; left: -90px; bottom: -150px; background: radial-gradient(circle, var(--c1), transparent 68%); opacity: 0.5; animation: orb 11s ease-in-out infinite alternate; }
+    .hero .orb.o2 { width: 300px; height: 300px; right: 10%; top: -140px; background: radial-gradient(circle, var(--c2), transparent 68%); opacity: 0.5; animation: orb 13s ease-in-out infinite alternate-reverse; }
+    .hero > * { position: relative; }
+    .hero h1 { font-size: clamp(2.2rem, 5.5vw, 4rem); line-height: 1.02; margin: 0.25rem 0 0.9rem; overflow-wrap: anywhere; }
+    .hero .chips { margin-bottom: 1.1rem; }
+    .tabs { position: relative; display: inline-flex; gap: 2px; padding: 6px; border-radius: 22px; max-width: 100%; overflow-x: auto; scrollbar-width: none; animation: cpIn 0.6s var(--ease) 0.1s both; }
+    .tabs .ind { position: absolute; top: 6px; bottom: 6px; left: 0; width: var(--w, 0px); transform: translateX(var(--x, 0px)); border-radius: 16px; background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: 0 12px 26px -10px var(--c1), inset 0 1px 0 rgba(255,255,255,0.55); transition: transform 0.55s var(--spring), width 0.55s var(--spring); }
+    .tabs button { position: relative; z-index: 1; border: 0; background: transparent; font: inherit; font-size: 0.92rem; font-weight: 700; color: var(--text-muted); padding: 0.7rem 1.4rem; border-radius: 16px; cursor: pointer; white-space: nowrap; transition: color 0.3s; }
+    .tabs button:hover { color: var(--text); } .tabs button.on { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.25); }
+    .pane { display: grid; gap: 1rem; animation: cpIn 0.55s var(--ease) both; }
+    .post { overflow: hidden; display: grid; gap: 0.8rem; padding: 1.4rem 1.5rem 1.3rem 1.8rem; border-radius: 26px; animation: cpIn 0.55s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms);
+            background: radial-gradient(90% 130% at 0% 0%, color-mix(in srgb, var(--c1) 14%, transparent), transparent 62%), radial-gradient(70% 100% at 100% 100%, color-mix(in srgb, var(--c2) 10%, transparent), transparent 64%), var(--glass-fill), color-mix(in srgb, var(--solid) 55%, transparent);
+            transition: transform 0.4s var(--spring), box-shadow 0.35s, border-color 0.3s; }
+    .post::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 4px; border-radius: 0 4px 4px 0; background: linear-gradient(180deg, var(--c1), var(--c2)); box-shadow: 0 0 18px var(--c1); }
+    .post:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--c1) 45%, var(--glass-line)); box-shadow: 0 22px 44px -26px var(--c1), var(--glass-edge); }
+    .post.past { opacity: 0.62; }
     .post-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
-    .post-h h3 { font-size: 1.05rem; }
-    .post p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+    .post-h h3 { font-size: 1.2rem; }
+    .post p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
     .post .by { font-size: 0.78rem; color: var(--text-faint); }
-    .bigcd { font-family: var(--font-head); font-weight: 800; font-size: clamp(1.6rem, 3.5vw, 2.2rem); font-variant-numeric: tabular-nums; background: linear-gradient(100deg, var(--title-a), var(--title-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .ibtn { width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border-soft); background: var(--bg-card2); color: var(--text-muted); border-radius: 11px; cursor: pointer; transition: color 0.2s, background-color 0.2s, transform 0.3s var(--spring); }
-    .ibtn:hover { color: var(--text); background: var(--bg-hover); transform: translateY(-1px); }
-    .ibtn.danger:hover { color: var(--danger); }
-    .link { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.9rem; border-radius: 14px; color: var(--accent-soft); background: rgba(var(--accent-rgb), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.3); text-decoration: none; font-weight: 650; font-size: 0.88rem; width: fit-content; max-width: 100%; transition: transform 0.3s var(--spring), background-color 0.2s; }
-    .link:hover { transform: translateY(-2px); background: rgba(var(--accent-rgb), 0.2); }
+    .cdtiles { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .cdt { min-width: 74px; padding: 0.6rem 0.8rem; text-align: center; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--c1) 38%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--c1) 22%, transparent), color-mix(in srgb, var(--c2) 8%, transparent)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 12px 22px -16px var(--c1); }
+    .cdt b { display: block; font-family: var(--font-head); font-size: 1.8rem; line-height: 1.1; font-variant-numeric: tabular-nums; background: linear-gradient(135deg, var(--c1), var(--c2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .cdt small { font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+    .ibtn { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border-soft); background: color-mix(in srgb, var(--solid) 45%, transparent); color: var(--text-muted); border-radius: 12px; cursor: pointer; transition: color 0.2s, background-color 0.2s, transform 0.3s var(--spring); }
+    .ibtn:hover { color: var(--text); background: var(--bg-hover); transform: translateY(-2px); } .ibtn.danger:hover { color: var(--danger); }
+    .link { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1rem; border-radius: 14px; color: var(--c1); background: color-mix(in srgb, var(--c1) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c1) 35%, transparent); text-decoration: none; font-weight: 700; font-size: 0.88rem; width: fit-content; max-width: 100%; transition: transform 0.3s var(--spring), background-color 0.2s; }
+    .link:hover { transform: translateY(-2px); background: color-mix(in srgb, var(--c1) 22%, transparent); }
+    .wchip { display: inline-flex; padding: 0.28rem 0.8rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; color: hsl(var(--wh) 70% 38%); background: hsl(var(--wh) 90% 60% / 0.16); border: 1px solid hsl(var(--wh) 85% 55% / 0.4); }
+    [data-theme="tl"] .wchip { color: hsl(var(--wh) 90% 76%); }
+
+    /* Участники внутри КП */
+    .mem-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1rem; }
+    .mem { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 1rem; align-items: center; padding: 1.1rem 1.2rem; border-radius: 26px; animation: cpIn 0.55s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); transition: transform 0.4s var(--spring), box-shadow 0.35s;
+           background: radial-gradient(100% 140% at 0% 0%, hsl(var(--ah) 85% 60% / 0.16), transparent 62%), var(--glass-fill), color-mix(in srgb, var(--solid) 55%, transparent); }
+    .mem:hover { transform: translateY(-4px); box-shadow: 0 22px 40px -24px hsl(var(--ah) 85% 55%), var(--glass-edge); }
+    .mem .av { width: 62px; height: 62px; font-size: 1.4rem; }
+    .mem b { display: block; font-size: 1.05rem; }
+    .mem.mod { border-color: rgba(245,158,11,0.55); box-shadow: 0 20px 44px -26px #f59e0b, var(--glass-edge); }
+    .banner { display: grid; gap: 0.7rem; padding: 1.1rem 1.3rem; border-radius: 22px; border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); background: color-mix(in srgb, var(--warning) 11%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+    .diff { display: flex; flex-wrap: wrap; gap: 0.35rem; } .diff .del { text-decoration: line-through; }
 
     /* Реакции: у каждой свой цвет; при наведении видно, кто поставил */
     .rx { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
-    .rx button { --rc: var(--accent); position: relative; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.22rem 0.6rem; font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); background: color-mix(in srgb, var(--rc) 8%, var(--bg-card2)); border: 1px solid color-mix(in srgb, var(--rc) 28%, transparent); border-radius: 999px; cursor: pointer; transition: transform 0.3s var(--spring), background-color 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s; }
+    .rx button { --rc: var(--accent); position: relative; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.24rem 0.65rem; font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); background: color-mix(in srgb, var(--rc) 9%, color-mix(in srgb, var(--solid) 45%, transparent)); border: 1px solid color-mix(in srgb, var(--rc) 30%, transparent); border-radius: 999px; cursor: pointer; transition: transform 0.3s var(--spring), background-color 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s; }
     .rx button svg { width: 15px; height: 15px; fill: none; stroke: var(--rc); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-    .rx button:hover { transform: translateY(-2px) scale(1.06); color: var(--text); border-color: var(--rc); }
-    .rx button.me { color: var(--text); background: color-mix(in srgb, var(--rc) 22%, transparent); border-color: var(--rc); box-shadow: 0 6px 16px -8px var(--rc); }
+    .rx button:hover { transform: translateY(-2px) scale(1.07); color: var(--text); border-color: var(--rc); }
+    .rx button.me { color: var(--text); background: color-mix(in srgb, var(--rc) 24%, transparent); border-color: var(--rc); box-shadow: 0 6px 16px -8px var(--rc); }
     .rx button.pop { animation: rxPop 0.45s var(--spring); }
-    .rx .add { --rc: var(--text-faint); padding: 0.22rem 0.5rem; opacity: 0.7; } .rx .add:hover { opacity: 1; }
-    .rx .pick { display: none; gap: 0.3rem; }
-    .rx.open .pick { display: inline-flex; animation: cpIn 0.3s var(--ease) both; }
-    .rx.open .add { display: none; }
-    .rx button[data-who]:hover::after { content: attr(data-who); position: absolute; z-index: 30; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 220px; padding: 0.4rem 0.7rem; border-radius: 12px; font-size: 0.74rem; font-weight: 600; line-height: 1.35; white-space: normal; text-align: left; color: var(--text); background: color-mix(in srgb, var(--solid) 90%, transparent); border: 1px solid color-mix(in srgb, var(--rc) 45%, var(--glass-line)); box-shadow: var(--shadow-md); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); pointer-events: none; }
+    .rx .add { --rc: var(--text-faint); padding: 0.24rem 0.5rem; opacity: 0.7; } .rx .add:hover { opacity: 1; }
+    .rx .pick { display: none; flex-wrap: wrap; gap: 0.3rem; } .rx.open .pick { display: inline-flex; animation: cpIn 0.3s var(--ease) both; } .rx.open .add { display: none; }
+    .rx button[data-who]:hover::after { content: attr(data-who); position: absolute; z-index: 30; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 220px; padding: 0.4rem 0.7rem; border-radius: 12px; font-size: 0.74rem; font-weight: 600; line-height: 1.35; white-space: normal; text-align: left; color: var(--text); background: color-mix(in srgb, var(--solid) 92%, transparent); border: 1px solid color-mix(in srgb, var(--rc) 45%, var(--glass-line)); box-shadow: var(--shadow-md); pointer-events: none; }
     .msg.me .rx button[data-who]:hover::after { left: auto; right: 0; transform: none; }
     .rxwho { display: none; flex-basis: 100%; flex-wrap: wrap; gap: 0.2rem 0.8rem; font-size: 0.74rem; color: var(--text-muted); }
     .rxwho span { display: inline-flex; align-items: center; gap: 0.35rem; } .rxwho i { width: 8px; height: 8px; border-radius: 50%; background: var(--rc); }
     @media (hover: none) { .rxwho { display: flex; } .rx button[data-who]:hover::after { display: none; } }
     @keyframes rxPop { 40% { transform: scale(1.3); } }
 
-    /* Круглые чекбоксы с точкой */
-    input.rnd { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; padding: 0; flex: none; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--border); background: var(--bg-card2); cursor: pointer; transition: border-color 0.25s, box-shadow 0.25s, background-color 0.25s; }
+    /* Формы, круглые чекбоксы */
+    input.rnd { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; padding: 0; flex: none; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--border); background: var(--bg-card2); cursor: pointer; transition: border-color 0.25s, box-shadow 0.25s; }
     input.rnd::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 50%, #fff), var(--accent)); box-shadow: 0 0 10px var(--accent); transform: scale(0); transition: transform 0.4s var(--spring); }
     input.rnd:hover:not(:disabled) { border-color: var(--accent-soft); }
-    input.rnd:checked { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); }
-    input.rnd:checked::after { transform: scale(1); }
+    input.rnd:checked { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); } input.rnd:checked::after { transform: scale(1); }
     input.rnd:disabled { opacity: 0.4; cursor: not-allowed; }
+    .cpm .mbody { display: grid; } .cpm .foot { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.6rem; } .cpm textarea { min-height: 96px; resize: vertical; }
     .secthead { margin: 1.1rem 0 0.5rem; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); }
     .picked { display: flex; flex-wrap: wrap; gap: 0.4rem; }
     .pk { padding-right: 0.3rem; } .pk button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(var(--accent-rgb), 0.2); color: inherit; cursor: pointer; transition: background-color 0.2s, transform 0.3s var(--spring); }
-    .pk button:hover { background: var(--danger); color: #fff; transform: scale(1.12); } .pk .i { width: 12px; height: 12px; }
-
-    /* Участники */
-    .mem { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 0.9rem; align-items: center; padding: 0.8rem 1rem; border-radius: 20px; animation: cpIn 0.5s var(--ease) both; animation-delay: calc(var(--i, 0) * 50ms); }
-    .mem .av { width: 44px; height: 44px; margin: 0; font-size: 1rem; border: 0; }
-    .mem b { display: block; }
-    .banner { padding: 1rem 1.2rem; border-radius: 20px; border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); background: color-mix(in srgb, var(--warning) 11%, transparent); display: grid; gap: 0.7rem; }
-    .diff { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-    .diff .add { color: var(--success); } .diff .del { color: var(--danger); text-decoration: line-through; }
-
-    /* Модальные формы */
-    .cpm .mbody { display: grid; }
-    .cpm .foot { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.6rem; }
-    .cpm textarea { min-height: 96px; resize: vertical; }
+    .pk button:hover { background: var(--danger); color: #fff; transform: scale(1.12); } .pk .i { width: 12px; height: 12px; margin: 0; }
+    .ctypes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 0.6rem; }
+    .ctype { --bc: var(--accent); display: grid; justify-items: center; gap: 0.35rem; padding: 0.7rem 0.3rem; font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); border-radius: 16px; cursor: pointer; border: 1px solid var(--border-soft); background: var(--bg-card2); transition: transform 0.3s var(--spring), border-color 0.25s, background-color 0.25s, color 0.25s; }
+    .ctype svg { width: 22px; height: 22px; color: var(--bc); } .ctype:hover { transform: translateY(-2px); }
+    .ctype.on { color: var(--text); border-color: var(--bc); background: color-mix(in srgb, var(--bc) 16%, transparent); box-shadow: 0 10px 22px -14px var(--bc); }
     .pickgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 0.6rem; }
     .pickgrid .opt { aspect-ratio: 1; padding: 0; border-radius: 18px; overflow: hidden; cursor: pointer; border: 2px solid transparent; background: var(--bg-card2); display: grid; place-items: center; color: var(--text-muted); font-size: 0.72rem; transition: transform 0.3s var(--spring), border-color 0.2s; }
-    .pickgrid .opt:hover { transform: scale(1.06); }
-    .pickgrid .opt.on { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); }
-    .pickgrid .opt img { width: 100%; height: 100%; object-fit: cover; }
+    .pickgrid .opt:hover { transform: scale(1.06); } .pickgrid .opt.on { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); } .pickgrid .opt img { width: 100%; height: 100%; object-fit: cover; }
     .cand { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; padding: 0.5rem 0.7rem; border-radius: 14px; cursor: pointer; border: 1px solid transparent; transition: background-color 0.2s; }
     .cand:hover { background: var(--bg-hover); } .cand.dis { opacity: 0.45; cursor: not-allowed; } .cand.on { background: rgba(var(--accent-rgb), 0.12); border-color: rgba(var(--accent-rgb), 0.35); }
-    
     .candlist { max-height: 300px; overflow-y: auto; display: grid; gap: 2px; margin-top: 0.5rem; }
     .logorow { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; margin-bottom: 0.5rem; }
-    .logorow .logo { width: 48px; height: 48px; border-radius: 14px; }
 
     /* Чат справа */
-    .chat-fab { position: fixed; right: 18px; bottom: 18px; z-index: 900; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.85rem 1.2rem; border-radius: 999px; font: inherit; font-weight: 700; color: var(--accent-text); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent)); border: 0; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 14px 30px -12px var(--accent); transition: transform 0.35s var(--spring); }
-    .chat-fab:hover { transform: translateY(-3px); }
-    .chat-fab .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 3px var(--solid); display: none; }
-    .chat-fab.unread .dot { display: block; animation: ntfPulse2 1.8s infinite; }
-    @keyframes ntfPulse2 { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--danger) 25%, transparent); } }
-    .chat { position: fixed; z-index: 960; top: 0; right: 0; bottom: 0; width: min(430px, 100vw); display: flex; flex-direction: column; border-radius: 30px 0 0 30px; transform: translateX(105%); transition: transform 0.55s var(--spring); background: var(--glass-fill), color-mix(in srgb, var(--solid) 84%, transparent); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); border: 1px solid var(--glass-line); box-shadow: var(--shadow-md); }
+    .chat { --h: 218; --c1: hsl(var(--h) 90% 60%); --c2: hsl(calc(var(--h) + 45) 92% 64%); }
+    .chat-fab { position: fixed; right: 20px; bottom: 20px; z-index: 900; display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.95rem 1.4rem; border-radius: 999px; overflow: hidden; font: inherit; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.25); background: linear-gradient(135deg, var(--c1), var(--c2)); border: 1px solid rgba(255,255,255,0.45); cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 18px 36px -14px var(--c1); transition: transform 0.4s var(--spring); animation: cpIn 0.7s var(--ease) 0.3s both; }
+    .chat-fab::after { content: ""; position: absolute; top: -50%; bottom: -50%; left: -60%; width: 40%; transform: skewX(-18deg); background: linear-gradient(100deg, transparent, rgba(255,255,255,0.5), transparent); animation: sheen 4.5s ease-in-out infinite; }
+    @keyframes sheen { 0%, 55% { left: -60%; } 100% { left: 140%; } }
+    .chat-fab:hover { transform: translateY(-4px) scale(1.04); }
+    .chat-fab .cnt { display: none; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; place-items: center; font-size: 0.78rem; font-weight: 800; color: #fff; text-shadow: none; background: linear-gradient(180deg, #ff6b78, var(--danger)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c1) 70%, #fff), 0 6px 14px -4px var(--danger); }
+    .chat-fab.has .cnt { display: grid; animation: cntPop 0.5s var(--spring); }
+    @keyframes cntPop { 0% { transform: scale(0.4); } 60% { transform: scale(1.25); } }
+    .chat { position: fixed; z-index: 960; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); display: flex; flex-direction: column; border-radius: 34px 0 0 34px; overflow: hidden; transform: translateX(105%); transition: transform 0.6s var(--spring);
+            background: radial-gradient(120% 40% at 100% 0%, color-mix(in srgb, var(--c1) 28%, transparent), transparent 70%), radial-gradient(90% 40% at 0% 100%, color-mix(in srgb, var(--c2) 22%, transparent), transparent 70%), var(--glass-fill), color-mix(in srgb, var(--solid) 84%, transparent);
+            -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); border: 1px solid var(--glass-line); box-shadow: var(--shadow-md); }
     .chat.on { transform: none; }
-    .chat-scrim { position: fixed; inset: 0; z-index: 955; background: var(--scrim); opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; }
-    .chat-scrim.on { opacity: 1; visibility: visible; }
-    .chat-h { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.2rem; border-bottom: 1px solid var(--border-soft); }
-    .chat-h b { font-family: var(--font-head); font-size: 1.1rem; display: block; }
-    .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.7rem; padding: 1rem; overscroll-behavior: contain; }
-    .msg { max-width: 86%; display: grid; gap: 0.3rem; align-self: flex-start; animation: msgIn 0.4s var(--spring) both; }
-    .msg.me { align-self: flex-end; }
-    .bub { padding: 0.6rem 0.85rem; border-radius: 18px 18px 18px 6px; background: var(--bg-card2); border: 1px solid var(--border-soft); overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.45; font-size: 0.92rem; }
-    .msg.me .bub { border-radius: 18px 18px 6px 18px; color: var(--accent-text); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); border-color: transparent; }
+    .chat-scrim { position: fixed; inset: 0; z-index: 955; background: var(--scrim); opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; } .chat-scrim.on { opacity: 1; visibility: visible; }
+    .chat-h { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.2rem 1.3rem; border-bottom: 1px solid var(--border-soft); }
+    .chat-h b { font-family: var(--font-head); font-size: 1.2rem; display: block; background: linear-gradient(100deg, var(--c1), var(--c2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; overscroll-behavior: contain; }
+    .daysep { align-self: center; padding: 0.2rem 0.8rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); background: color-mix(in srgb, var(--solid) 55%, transparent); border: 1px solid var(--border-soft); }
+    .more { align-self: center; flex: none; }
+    .msg { max-width: 86%; display: grid; gap: 0.3rem; align-self: flex-start; } .msg.fresh { animation: msgIn 0.45s var(--spring) both; } .msg.me { align-self: flex-end; }
+    .bub { padding: 0.65rem 0.9rem; border-radius: 20px 20px 20px 6px; background: color-mix(in srgb, var(--solid) 60%, transparent); border: 1px solid var(--glass-line); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4); overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.45; font-size: 0.92rem; }
+    .msg.me .bub { border-radius: 20px 20px 6px 20px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.2); background: linear-gradient(135deg, var(--c1), var(--c2)); border-color: rgba(255,255,255,0.35); box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 12px 22px -14px var(--c1); }
     .msg.me .bub a { color: inherit; }
-    .msg .who { font-size: 0.74rem; color: var(--text-faint); display: flex; gap: 0.5rem; align-items: center; }
-    .msg.me .who { justify-content: flex-end; }
-    .msg .who .x { border: 0; background: none; color: inherit; cursor: pointer; padding: 0; opacity: 0; transition: opacity 0.2s; display: inline-flex; }
-    .msg:hover .who .x { opacity: 1; }
-    .msg.me .rx { justify-content: flex-end; }
+    .msg .who { font-size: 0.74rem; color: var(--text-faint); display: flex; gap: 0.5rem; align-items: center; } .msg.me .who { justify-content: flex-end; }
+    .msg .who .x { border: 0; background: none; color: inherit; cursor: pointer; padding: 0; opacity: 0; transition: opacity 0.2s; display: inline-flex; } .msg:hover .who .x { opacity: 1; }
+    .msg .who .i { width: 14px; height: 14px; margin: 0; } .msg.me .rx { justify-content: flex-end; }
     .chat-f { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem; padding: 0.9rem 1rem 1.1rem; border-top: 1px solid var(--border-soft); align-items: end; }
-    .chat-f textarea { min-height: 44px; max-height: 130px; resize: none; border-radius: 16px; }
-    .chat-f .btn { height: 44px; padding: 0 1rem; }
+    .chat-f textarea { min-height: 46px; max-height: 130px; resize: none; border-radius: 18px; }
+    .chat-f .btn { height: 46px; padding: 0 1.1rem; border-radius: 16px; background: linear-gradient(135deg, var(--c1), var(--c2)); border: 0; color: #fff; box-shadow: 0 12px 22px -12px var(--c1); }
+    .chat-f .btn .i { margin: 0; }
     @keyframes msgIn { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
-    @keyframes cpIn { from { opacity: 0; transform: translateY(14px); } }
-    .skeleton-row { height: 84px; border-radius: 22px; }
-    @media (max-width: 760px) {
-      .hero { grid-template-columns: auto minmax(0, 1fr); } .hero .actions { grid-column: 1 / -1; }
-      .chat { border-radius: 0; } .logo.xl { width: 76px; height: 76px; font-size: 1.9rem; }
-    }
-    @media (prefers-reduced-motion: reduce) { .cp *, .chat, .msg { animation: none !important; } }
+    @keyframes cpIn { from { opacity: 0; transform: translateY(18px); } }
+    .skeleton-row { height: 96px; border-radius: 26px; }
+    @media (max-width: 900px) { .mgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hero { grid-template-columns: auto minmax(0, 1fr); } .hero .actions { grid-column: 1 / -1; } }
+    @media (max-width: 560px) { .kp { padding: 1.3rem; min-height: 0; } .kp-top { grid-template-columns: 1fr; justify-items: start; } .ring.xl { width: 92px; height: 92px; border-radius: 28px; } .ring.xl .logo { border-radius: 25px; font-size: 2.2rem; } .hero { padding: 1.4rem; gap: 1.2rem; } .hero .ring.xl { grid-row: auto; } .chat { border-radius: 0; } .ctypes { grid-template-columns: repeat(2, 1fr); } }
+    @media (prefers-reduced-motion: reduce) { .cp *, .chat, .msg, .aurora i, .ring, .chat-fab, .chat-fab::after { animation: none !important; } .kp { transform: none !important; } }
   </style>
 </head>
 <body>
@@ -178,19 +247,20 @@
   import { WEAPONS } from "../js/constants.js";
   import * as CP from "../js/modules/cp.js";
   import { fmtCountdown } from "../js/modules/cp-ui.js";
-  import { query, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { query, orderBy, limit, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
   const { MAX_MEMBERS, REACTIONS, safeUrl, hostOf, canManage, canChat, isMember, isLiaison, liaisonNames } = CP;
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ico = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const IC = {
-    back: ico('<path d="M19 12H5M11 6l-6 6 6 6"/>'), chat: ico('<path d="M21 12a8 8 0 01-11.5 7.2L3 21l1.8-6.2A8 8 0 1121 12z"/>'),
+    back: ico('<path d="M19 12H5M11 6l-6 6 6 6"/>'), arrow: ico('<path d="M5 12h14M13 6l6 6-6 6"/>'), chat: ico('<path d="M21 12a8 8 0 01-11.5 7.2L3 21l1.8-6.2A8 8 0 1121 12z"/>'),
     edit: ico('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>'), trash: ico('<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>'),
     plus: ico('<path d="M12 5v14M5 12h14"/>'), link: ico('<path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1"/><path d="M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/>'),
-    copy: ico('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/>'), users: ico('<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8"/>'),
+    users: ico('<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8"/>'),
     check: ico('<path d="M20 6L9 17l-5-5"/>'), x: ico('<path d="M18 6L6 18M6 6l12 12"/>'), send: ico('<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>'),
     img: ico('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>'), clock: ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    lock: ico('<rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V8a4 4 0 018 0v3"/>'), crown: ico('<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>'),
     plusS: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
   };
   const toast = (msg, type = "success") => { const t = document.createElement("div"); t.className = `toast ${type}`; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); };
@@ -199,23 +269,51 @@
   const timeOf = (ms) => new Date(ms).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
   const toInput = (ms) => ms ? new Date(ms - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : "";
   const initial = (n) => esc((n || "?").trim().charAt(0).toUpperCase());
-  const logoHtml = (cp, cls = "") => { const u = safeUrl(cp.logo); return `<span class="logo ${cls}">${u ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(document.createTextNode('${initial(cp.name)}'))">` : initial(cp.name)}</span>`; };
+  const hashHue = (n) => { let h = 7; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+  const logoHtml = (cp) => { const u = safeUrl(cp.logo); return `<span class="logo">${u ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(document.createTextNode('${initial(cp.name)}'))">` : initial(cp.name)}</span>`; };
   const linkify = (t) => esc(t).replace(/(https?:\/\/[^\s<]+)/g, (u) => { const s = safeUrl(u.replace(/&amp;/g, "&")); return s ? `<a href="${esc(s)}" target="_blank" rel="noopener noreferrer">${u}</a>` : u; });
   const TABS = [["members", "Участники"], ["activities", "Активности"], ["builds", "Билды"], ["tips", "Полезное"]];
   const WNAME = Object.fromEntries((WEAPONS || []).map((w) => [w.id, w.label || w.name || w.id]));
+  const HUES = [212, 268, 330, 168, 28, 196];   // палитра: каждой КП достаётся свой цвет
 
   await initNavbar();
   const me = getUser(), ADMIN = isAdmin();
-  const S = { cps: [], cp: null, tab: "members", posts: {}, logos: [], chat: null };
+  const S = { cps: [], cp: null, tab: "members", posts: {}, logos: [], chat: null, myName: "" };
   const root = $("#root");
+  const hueOf = (c) => HUES[Math.max(0, S.cps.findIndex((x) => x.id === c.id)) % HUES.length];
+  const AURORA = `<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>`;
 
   if (!me) { root.innerHTML = `<div class="empty-box glass">Войдите в аккаунт, чтобы увидеть КП гильдии.</div>`; await new Promise(() => {}); }
+  if (!(await CP.hasApprovedCharacter())) { root.innerHTML = `<div class="empty-box glass">Список КП доступен игрокам с подтверждённым персонажем. Подайте заявку на персонажа в профиле.</div>`; await new Promise(() => {}); }
 
   // ── Тик таймеров (один интервал на всю страницу) ──
-  setInterval(() => document.querySelectorAll("[data-cd]").forEach((el) => {
-    const left = +el.dataset.cd - Date.now();
-    el.textContent = left > 0 ? fmtCountdown(left) : (left > -36e5 ? "Идёт сейчас" : "Завершено");
-  }), 1000);
+  const tiles = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return [[Math.floor(s / 86400), "дн"], [Math.floor(s % 86400 / 3600), "ч"], [Math.floor(s % 3600 / 60), "мин"], [s % 60, "сек"]].map(([v, l]) => `<span class="cdt"><b>${String(v).padStart(2, "0")}</b><small>${l}</small></span>`).join(""); };
+  setInterval(() => {
+    document.querySelectorAll("[data-cd]").forEach((el) => { const left = +el.dataset.cd - Date.now(); el.textContent = left > 0 ? fmtCountdown(left) : (left > -36e5 ? "Идёт сейчас" : "Завершено"); });
+    document.querySelectorAll("[data-cdt]").forEach((el) => {
+      const left = +el.dataset.cdt - Date.now();
+      if (left > 0) { const v = el.querySelectorAll("b"), s = Math.floor(left / 1000); [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60), s % 60].forEach((n, i) => { const t = String(n).padStart(2, "0"); if (v[i] && v[i].textContent !== t) v[i].textContent = t; }); }
+      else if (!el.dataset.done) { el.dataset.done = 1; el.innerHTML = left > -36e5 ? `<span class="chip g">Идёт сейчас</span>` : `<span class="chip">Завершено</span>`; }
+    });
+  }, 1000);
+
+  // ── Свет: блик за курсором и лёгкий наклон карточек ──
+  let raf = 0;
+  document.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") return;
+    const el = e.target.closest?.(".spot"); if (!el) return;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      el.style.setProperty("--mx", x + "px"); el.style.setProperty("--my", y + "px");
+      if (el.classList.contains("tilt")) { el.style.setProperty("--rx", ((x / r.width - 0.5) * 5).toFixed(2) + "deg"); el.style.setProperty("--ry", ((0.5 - y / r.height) * 5).toFixed(2) + "deg"); }
+    });
+  }, { passive: true });
+  document.addEventListener("pointerout", (e) => { const el = e.target.closest?.(".tilt"); if (el && !el.contains(e.relatedTarget)) { el.style.removeProperty("--rx"); el.style.removeProperty("--ry"); } });
+  document.addEventListener("click", (e) => {   // контакт-кнопка Discord и т.п.: копируем ник
+    const b = e.target.closest("[data-copy]"); if (!b) return;
+    e.stopPropagation(); navigator.clipboard?.writeText(b.dataset.copy).then(() => toast("Скопировано: " + b.dataset.copy));
+  });
 
   // ── Модальные окна ──
   function modal(title, html) {
@@ -240,66 +338,101 @@
     return S.cps;
   }
   const slotNow = (c) => (c.upcoming || []).find((a) => a.at > Date.now() - 36e5);
+  // Кнопка контакта: ссылка спрятана за кнопкой, Discord копирует ник
+  function contactBtn(c) {
+    const ct = CP.contactInfo(c); if (!ct) return "";
+    const inner = `${ct.icon}<span>${esc(ct.cta)}</span>`;
+    return ct.href ? `<a class="cbtn" style="--bc:${ct.color}" href="${esc(ct.href)}" target="_blank" rel="noopener noreferrer">${inner}</a>`
+                   : `<button type="button" class="cbtn" style="--bc:${ct.color}" data-copy="${esc(ct.copy)}">${inner}</button>`;
+  }
+  const modChip = (c) => { const n = liaisonNames(c); return n.length ? `<span class="chip k">${IC.crown}${n.length > 1 ? "Модераторы КП" : "Модератор КП"}: ${esc(n.join(", "))}</span>` : `<span class="chip">Модератор КП не назначен</span>`; };
 
   // ═════ СПИСОК ═════
-  function renderList() {
-    cleanupChat(); S.cp = null; document.title = "КП — DVScorp";
-    const mine = S.cps.find(isMember);
-    const pending = S.cps.filter((c) => c.pending_roster).length;
-    root.innerHTML = `
-      <div class="cp-top">
-        <div><h1>КП</h1><p>Констант-пати — команды из шести игроков, которые всегда играют вместе и вместе закрывают активности. Только для своих.</p></div>
-        ${ADMIN ? `<div class="row"><button class="btn btn-ghost" id="logos">${IC.img}Логотипы</button><button class="btn btn-primary" id="new">${IC.plus}Создать КП</button></div>` : ""}
-      </div>
-      ${ADMIN && pending ? `<div class="banner"><b>Заявок на модерацию состава: ${pending}</b><span class="muted">Откройте КП с отметкой «На модерации», чтобы принять или отклонить изменения.</span></div>` : ""}
-      <div class="cp-grid">${S.cps.length ? S.cps.map((c, i) => {
-        const up = slotNow(c), n = c.member_uids?.length || 0, ms = c.members || [];
-        return `<button class="glass cp-card ${c.id === mine?.id ? "mine" : ""}" data-id="${esc(c.id)}" style="--i:${i}">
-          <div class="cp-card-h">${logoHtml(c)}<div style="min-width:0"><h3>${esc(c.name)}</h3><div class="muted">${liaisonNames(c).length ? `${liaisonNames(c).length > 1 ? "Модераторы КП" : "Модератор КП"}: ${esc(liaisonNames(c).join(", "))}` : "Модератор КП не назначен"}</div></div></div>
-          <div class="avs">${Array.from({ length: MAX_MEMBERS }, (_, k) => ms[k] ? `<span class="av" title="${esc(ms[k].name)}">${initial(ms[k].name)}</span>` : `<span class="av empty"></span>`).join("")}</div>
+  function cardHtml(c, i, mineId) {
+    const hue = hueOf(c), ms = c.members || [], mods = new Set(c.liaison_uids || []), can = canChat(c), n = ms.length, up = can ? slotNow(c) : null;
+    return `<article class="glass spot tilt kp ${can ? "can" : ""} ${c.id === mineId ? "mine" : ""}" data-id="${esc(c.id)}" style="--i:${i};--kh:${hue}">
+      <i class="orb"></i>
+      <div class="kp-top">
+        <div class="ring">${logoHtml(c)}</div>
+        <div style="min-width:0">
+          <h3>${esc(c.name)}</h3>
           <div class="chips">
             <span class="chip">${n}/${MAX_MEMBERS} ${plural(n, "участник", "участника", "участников")}</span>
-            ${c.id === mine?.id ? `<span class="chip a">Ваша КП</span>` : ""}
+            ${c.id === mineId ? `<span class="chip a">Ваша КП</span>` : ""}
             ${c.pending_roster && (ADMIN || isLiaison(c)) ? `<span class="chip w">На модерации</span>` : ""}
-            ${up ? `<span class="chip g">${ico('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/>')}<span class="cd" data-cd="${up.at}">${fmtCountdown(up.at - Date.now())}</span></span>` : ""}
-          </div></button>`;
-      }).join("") : `<div class="empty-box" style="grid-column:1/-1">${ADMIN ? "КП пока не созданы — нажмите «Создать КП»." : "Вы пока не состоите ни в одной КП. Состав назначает администратор."}</div>`}</div>`;
-    root.querySelectorAll(".cp-card").forEach((b) => b.addEventListener("click", () => go(b.dataset.id)));
+            ${up ? `<span class="chip g">${IC.clock}${esc(up.title)} · <span class="cd" data-cd="${up.at}">${fmtCountdown(up.at - Date.now())}</span></span>` : ""}
+          </div>
+          <div class="chips" style="margin-top:.5rem">${modChip(c)}</div>
+        </div>
+      </div>
+      <div class="mgrid">${Array.from({ length: MAX_MEMBERS }, (_, k) => ms[k]
+        ? `<div class="mb" title="${esc(ms[k].name)}"><span class="av" style="--ah:${hashHue(ms[k].name)}">${initial(ms[k].name)}${mods.has(ms[k].uid) ? `<span class="crown">${IC.crown}</span>` : ""}</span><small>${esc(ms[k].name)}</small></div>`
+        : `<div class="mb"><span class="av empty"></span><small>свободно</small></div>`).join("")}</div>
+      <div class="kp-foot">
+        ${contactBtn(c) || `<span class="muted">Контакт не указан</span>`}
+        ${can ? `<button type="button" class="btn btn-primary open">Открыть${IC.arrow.replace('class="i"', 'class="i" style="margin:0 0 0 .4rem"')}</button>` : `<span class="chip">${IC.lock}Страница только для участников</span>`}
+      </div>
+    </article>`;
+  }
+  function renderList() {
+    cleanupChat(); S.cp = null; document.title = "КП — DVScorp"; root.style.setProperty("--h", 218);
+    const mine = S.cps.find(isMember), pending = ADMIN ? S.cps.filter((c) => c.pending_roster).length : 0;
+    const players = S.cps.reduce((n, c) => n + (c.member_uids?.length || 0), 0);
+    root.innerHTML = `${AURORA}
+      <header class="cp-top">
+        <div>
+          <span class="eyebrow">Констант-пати гильдии</span>
+          <h1 class="title-fx">КП</h1>
+          <p>Команды из шести игроков, которые всегда играют вместе и вместе закрывают активности. Хотите присоединиться или договориться об игре — напишите КП по кнопке контакта.</p>
+          <div class="stats"><span class="pill"><b>${S.cps.length}</b> ${plural(S.cps.length, "команда", "команды", "команд")}</span><span class="pill"><b>${players}</b> ${plural(players, "игрок", "игрока", "игроков")} в составах</span></div>
+        </div>
+        ${ADMIN ? `<div class="row"><button class="btn btn-ghost" id="logos">${IC.img}Логотипы</button><button class="btn btn-primary" id="new">${IC.plus}Создать КП</button></div>` : ""}
+      </header>
+      ${ADMIN && pending ? `<div class="banner"><b>Заявок на модерацию состава: ${pending}</b><span class="muted">Откройте КП с отметкой «На модерации», чтобы принять или отклонить изменения.</span></div>` : ""}
+      <div class="kp-grid">${S.cps.length ? S.cps.map((c, i) => cardHtml(c, i, mine)).join("") : `<div class="empty-box" style="grid-column:1/-1">${ADMIN ? "КП пока не созданы — нажмите «Создать КП»." : "КП пока не созданы."}</div>`}</div>`;
+    root.querySelectorAll(".kp").forEach((el) => el.addEventListener("click", (e) => {
+      if (e.target.closest("a, [data-copy]")) return;
+      if (el.classList.contains("can")) go(el.dataset.id);
+    }));
     $("#new")?.addEventListener("click", () => editCp(null));
     $("#logos")?.addEventListener("click", logosModal);
   }
 
   // ═════ ВНУТРЕННЯЯ СТРАНИЦА ═════
   function renderCp() {
-    const c = S.cp; document.title = `${c.name} — КП`;
+    if (S.chat && S.chat.cp.id !== S.cp.id) cleanupChat();
+    const c = S.cp, hue = hueOf(c); document.title = `${c.name} — КП`; root.style.setProperty("--h", hue);
     const n = c.member_uids?.length || 0, mgr = canManage(c);
-    root.innerHTML = `
+    root.innerHTML = `${AURORA}
       <button class="btn btn-ghost btn-sm back" id="back">${IC.back}Все КП</button>
-      <section class="glass hero">
-        ${logoHtml(c, "xl")}
+      <section class="glass spot hero">
+        <i class="orb o1"></i><i class="orb o2"></i>
+        <div class="ring xl">${logoHtml(c)}</div>
         <div style="min-width:0">
-          <h1>${esc(c.name)}</h1>
-          <div class="meta">
-            <span class="chip">${n}/${MAX_MEMBERS} ${plural(n, "участник", "участника", "участников")}</span>
-            ${liaisonNames(c).length ? `<span class="chip a">${liaisonNames(c).length > 1 ? "Модераторы КП" : "Модератор КП"}: ${esc(liaisonNames(c).join(", "))}</span>` : `<span class="chip">Модератор КП не назначен</span>`}
-            ${c.contact ? `<button class="chip" id="copyc" title="Скопировать" style="cursor:pointer">${IC.copy}${esc(c.contact)}</button>` : ""}
-          </div>
+          <span class="eyebrow">Констант-пати</span>
+          <h1 class="title-fx">${esc(c.name)}</h1>
+          <div class="chips"><span class="chip">${n}/${MAX_MEMBERS} ${plural(n, "участник", "участника", "участников")}</span>${modChip(c)}</div>
+          ${contactBtn(c)}
         </div>
         <div class="actions row">${mgr ? `<button class="btn btn-ghost" id="editcp">${IC.edit}Изменить</button>` : ""}${ADMIN ? `<button class="btn btn-ghost" id="delcp" style="color:var(--danger)">${IC.trash}</button>` : ""}</div>
       </section>
-      <nav class="glass tabs" id="tabs">${TABS.map(([k, l]) => `<button data-t="${k}" class="${S.tab === k ? "on" : ""}">${l}</button>`).join("")}</nav>
+      <nav class="glass tabs" id="tabs"><i class="ind"></i>${TABS.map(([k, l]) => `<button data-t="${k}" class="${S.tab === k ? "on" : ""}">${l}</button>`).join("")}</nav>
       <section id="pane"></section>
-      ${canChat(c) ? `<button class="chat-fab" id="chatfab">${IC.chat}Чат<span class="dot"></span></button>` : ""}`;
+      ${canChat(c) ? `<button class="chat-fab" id="chatfab">${IC.chat}Чат<span class="cnt"></span></button>` : ""}`;
     $("#back").onclick = () => go(null);
-    $("#copyc")?.addEventListener("click", () => navigator.clipboard?.writeText(c.contact).then(() => toast("Контакт скопирован")));
     $("#editcp")?.addEventListener("click", () => editCp(c));
-    $("#delcp")?.addEventListener("click", async () => { if (await ask(`Удалить «${c.name}»?`, "КП исчезнет из списка. Контент внутри останется в базе, но будет недоступен.")) { await CP.deleteCp(c.id); toast("КП удалена"); go(null); } });
+    $("#delcp")?.addEventListener("click", async () => { if (await ask(`Удалить «${c.name}»?`, "КП исчезнет из списка. Контент внутри останется в базе, но будет недоступен.")) { await CP.deleteCp(c.id); toast("КП удалена"); await reload(); go(null); } });
     $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) setTab(b.dataset.t); });
-    CP.myDisplayName(c).then((n) => { S.myName = n; });
+    CP.myDisplayName(c).then((nm) => { S.myName = nm; });
     if (canChat(c)) initChat(c);
-    renderPane();
+    renderPane(); requestAnimationFrame(moveInd);
   }
-  function setTab(t) { S.tab = t; history.replaceState(null, "", `?id=${S.cp.id}#${t}`); document.querySelectorAll("#tabs [data-t]").forEach((b) => b.classList.toggle("on", b.dataset.t === t)); renderPane(); }
+  function moveInd() {
+    const t = $("#tabs"), b = t?.querySelector("button.on"), ind = t?.querySelector(".ind"); if (!b || !ind) return;
+    ind.style.setProperty("--x", b.offsetLeft + "px"); ind.style.setProperty("--w", b.offsetWidth + "px");
+  }
+  addEventListener("resize", moveInd);
+  function setTab(t) { S.tab = t; history.replaceState(null, "", `?id=${S.cp.id}#${t}`); document.querySelectorAll("#tabs [data-t]").forEach((b) => b.classList.toggle("on", b.dataset.t === t)); moveInd(); renderPane(); }
 
   async function renderPane() {
     const pane = $("#pane"), c = S.cp, t = S.tab; if (!pane) return;
@@ -337,12 +470,12 @@
     if (t === "activities") {
       const live = p.starts_at && p.starts_at > Date.now() - 36e5;
       return `<article class="glass post ${p.starts_at && !live ? "past" : ""}" style="--i:${i}" data-id="${p.id}"><div class="post-h"><div><h3>${esc(p.title)}</h3>${p.starts_at ? `<div class="muted">${IC.clock.replace('class="i"', 'class="i" style="width:14px;height:14px;vertical-align:-2px"')} ${fmtDT(p.starts_at)}</div>` : ""}</div>${tools}</div>
-        ${p.starts_at ? `<div class="bigcd cd" data-cd="${p.starts_at}">${fmtCountdown(p.starts_at - Date.now())}</div>` : ""}
+        ${p.starts_at ? `<div class="cdtiles" data-cdt="${p.starts_at}"${p.starts_at <= Date.now() ? ' data-done="1"' : ""}>${p.starts_at > Date.now() ? tiles(p.starts_at - Date.now()) : (p.starts_at > Date.now() - 36e5 ? '<span class="chip g">Идёт сейчас</span>' : '<span class="chip">Завершено</span>')}</div>` : ""}
         ${p.text ? `<p>${linkify(p.text)}</p>` : ""}${by}${rxHtml(path, p)}</article>`;
     }
     if (t === "builds") {
       const u = safeUrl(p.url);
-      return `<article class="glass post" style="--i:${i}" data-id="${p.id}"><div class="post-h"><div><h3>${esc(p.title)}</h3><div class="chips" style="margin-top:0.4rem">${(p.weapons || []).filter(Boolean).map((w) => `<span class="chip a">${esc(WNAME[w] || w)}</span>`).join("")}</div></div>${tools}</div>
+      return `<article class="glass post" style="--i:${i}" data-id="${p.id}"><div class="post-h"><div><h3>${esc(p.title)}</h3><div class="chips" style="margin-top:0.4rem">${(p.weapons || []).filter(Boolean).map((w) => `<span class="wchip" style="--wh:${hashHue(w)}">${esc(WNAME[w] || w)}</span>`).join("")}</div></div>${tools}</div>
         ${p.note ? `<p>${linkify(p.note)}</p>` : ""}${u ? `<a class="link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${IC.link}Открыть на ${esc(hostOf(u))}</a>` : ""}${by}${rxHtml(path, p)}</article>`;
     }
     const u = safeUrl(p.url);
@@ -357,7 +490,7 @@
       const b = e.target.closest("[data-r]"); if (!b) return;
       const path = rx.dataset.path.split("/"), rid = b.dataset.r;
       const holder = path[2] === "messages" ? null : (S.posts[path[1] + path[2]] || []).find((p) => p.id === path[3]);
-      const target = holder || (S.chat?.msgs || []).find((p) => p.id === path[3]); if (!target) return;
+      const target = holder || allMsgs().find((p) => p.id === path[3]); if (!target) return;
       target.reactions = target.reactions || {};
       const cur = target.reactions[rid], map = Array.isArray(cur) ? Object.fromEntries(cur.map((u) => [u, ""])) : (cur || {});
       target.reactions[rid] = map;
@@ -384,7 +517,7 @@
 
   // ═════ Участники и модерация состава ═════
   function paneMembers(pane, c) {
-    const mgr = canManage(c), p = c.pending_roster, cur = new Set(c.member_uids || []);
+    const mgr = canManage(c), p = c.pending_roster, cur = new Set(c.member_uids || []), mods = new Set(c.liaison_uids || []);
     let banner = "";
     if (p && (ADMIN || isLiaison(c))) {
       const add = p.members.filter((m) => !cur.has(m.uid)), del = (c.members || []).filter((m) => !p.member_uids.includes(m.uid));
@@ -392,9 +525,10 @@
         <div class="diff">${add.map((m) => `<span class="chip g">+ ${esc(m.name)}</span>`).join("")}${del.map((m) => `<span class="chip w del">${esc(m.name)}</span>`).join("")}${!add.length && !del.length ? `<span class="muted">Состав тот же</span>` : ""}</div>
         ${ADMIN ? `<input id="mcomment" placeholder="Комментарий для Модератора КП (необязательно)" maxlength="140"><div class="row"><button class="btn btn-success" id="mok">${IC.check}Одобрить</button><button class="btn btn-danger" id="mno">${IC.x}Отклонить</button></div>` : `<div class="row"><button class="btn btn-ghost btn-sm" id="mwd">Отозвать заявку</button></div>`}</div>`;
     }
+    const ms = c.members || [];
     pane.innerHTML = `<div class="pane">${banner}
       ${mgr ? `<div class="row"><button class="btn btn-primary" id="roster">${IC.users}Изменить состав</button>${!ADMIN ? `<span class="muted">Изменения отправятся администратору на проверку</span>` : ""}</div>` : ""}
-      ${(c.members || []).length ? c.members.map((m, i) => `<div class="glass mem" style="--i:${i}"><span class="av">${initial(m.name)}</span><div><b>${esc(m.name)}</b><span class="muted">${(c.liaison_uids || []).includes(m.uid) ? "Модератор КП" : "Участник"}${m.uid === CP.myUid() ? " · это вы" : ""}</span></div>${(c.liaison_uids || []).includes(m.uid) ? `<span class="chip a">Модератор КП</span>` : ""}</div>`).join("") : `<div class="empty-box">В КП пока нет участников</div>`}</div>`;
+      ${ms.length ? `<div class="mem-grid">${ms.map((m, i) => { const mod = mods.has(m.uid); return `<div class="glass spot mem ${mod ? "mod" : ""}" style="--i:${i};--ah:${hashHue(m.name)}"><span class="av">${initial(m.name)}${mod ? `<span class="crown">${IC.crown}</span>` : ""}</span><div style="min-width:0"><b>${esc(m.name)}</b><span class="muted">${mod ? "Модератор КП" : "Участник"}${m.uid === CP.myUid() ? " · это вы" : ""}</span></div></div>`; }).join("")}</div>` : `<div class="empty-box">В КП пока нет участников</div>`}</div>`;
     $("#roster")?.addEventListener("click", () => rosterModal(c));
     $("#mok")?.addEventListener("click", (e) => busy(e.currentTarget, async () => { await CP.decideRoster(c, true, $("#mcomment").value.trim()); await reload(); toast("Состав одобрен"); renderCp(); }));
     $("#mno")?.addEventListener("click", (e) => busy(e.currentTarget, async () => { await CP.decideRoster(c, false, $("#mcomment").value.trim()); await reload(); toast("Заявка отклонена", "error"); renderCp(); }));
@@ -437,16 +571,24 @@
     host.onclick = (e) => { const b = e.target.closest(".opt"); if (!b) return; host.querySelectorAll(".opt").forEach((x) => x.classList.toggle("on", x === b)); onPick(b.dataset.u); };
   }
   function editCp(c) {
+    const cur = c?.contact && typeof c.contact === "object" ? c.contact : { type: "telegram", value: "" };
+    let type = cur.type, logo = c?.logo || "";
+    const T = CP.CONTACT_TYPES;
     const m = modal(c ? "Настройки КП" : "Новая КП", `
       ${ADMIN ? `<div class="form-group"><label>Название</label><input id="fn" maxlength="40" value="${esc(c?.name || "")}"></div>` : ""}
-      <div class="form-group"><label>Контакт для связи</label><input id="fc" maxlength="80" placeholder="Discord, Telegram…" value="${esc(c?.contact || "")}"></div>
+      <div class="form-group"><label>Контакт для связи</label>
+        <div class="ctypes">${Object.entries(T).map(([k, t]) => `<button type="button" class="ctype ${k === type ? "on" : ""}" data-t="${k}" style="--bc:${t.color}">${t.icon}<span>${t.label}</span></button>`).join("")}</div>
+        <input id="fc" maxlength="80" value="${esc(cur.value)}" placeholder="${esc(T[type].hint)}">
+        <small class="muted">Игрокам показывается только кнопка — сам контакт на странице не печатается. Пустое поле убирает контакт.</small></div>
       <div class="form-group"><label>Логотип</label><div id="fl"></div></div>
       <div class="foot"><button class="btn btn-ghost" id="cn">Отмена</button><button class="btn btn-primary" id="sv">Сохранить</button></div>`);
-    let logo = c?.logo || ""; logoPicker($("#fl", m.el), logo, (u) => { logo = u; });
+    m.el.querySelector(".ctypes").addEventListener("click", (e) => { const b = e.target.closest(".ctype"); if (!b) return; type = b.dataset.t; m.el.querySelectorAll(".ctype").forEach((x) => x.classList.toggle("on", x === b)); $("#fc", m.el).placeholder = T[type].hint; $("#fc", m.el).focus(); });
+    logoPicker($("#fl", m.el), logo, (u) => { logo = u; });
     $("#cn", m.el).onclick = m.close;
     $("#sv", m.el).onclick = (e) => busy(e.currentTarget, async () => {
       const name = ADMIN ? $("#fn", m.el).value.trim() : c.name; if (!name) return toast("Укажите название", "error");
-      const contact = $("#fc", m.el).value.trim();
+      const raw = $("#fc", m.el).value.trim(); let contact = null;
+      if (raw) { const r = CP.normalizeContact(type, raw); if (!r.ok) return toast(r.error, "error"); contact = { type, value: r.value }; }
       if (!c) { const id = await CP.createCp({ name, logo, contact }); await reload(); m.close(); toast("КП создана"); go(id); return; }
       await CP.updateCp(c.id, ADMIN ? { name, logo, contact } : { logo, contact }); await reload(); m.close(); toast("Сохранено"); renderCp();
     });
@@ -510,67 +652,114 @@
   }
 
   // ═════ Чат ═════
-  const seenKey = (id) => `tl_cpseen:${id}`;
-  function cleanupChat() { S.chat?.unsub?.(); S.chat = null; }
-  async function initChat(c) {
+  // История хранится бессрочно: ничего не удаляется автоматически. При открытии грузятся последние 60 сообщений,
+  // более ранние подгружаются кнопкой «Показать ранее». Новый участник видит всю историю, но счётчик начинается с нуля.
+  const seenKey = (id) => `tl_cpseen:${CP.myUid()}:${id}`;
+  const getSeen = (id) => { let v = +localStorage.getItem(seenKey(id)); if (!v) { v = Date.now(); localStorage.setItem(seenKey(id), v); } return v; };
+  const setSeen = (id) => localStorage.setItem(seenKey(id), Date.now());
+  const allMsgs = () => { const ch = S.chat; if (!ch) return []; const m = new Map(); [...ch.older, ...ch.msgs].forEach((x) => m.set(x.id, x)); return [...m.values()].sort((a, b) => a.ts - b.ts); };
+  function cleanupChat() {
+    const ch = S.chat; if (!ch) return;
+    ch.unsub?.(); ch.unsubUnread?.(); ch.els?.panel.remove(); ch.els?.scrim.remove(); document.removeEventListener("keydown", ch.esc);
+    S.chat = null;
+  }
+  function setBadge(n) {
+    const fab = $("#chatfab"); if (!fab) return;
+    const t = n > 99 ? "99+" : String(n), cnt = fab.querySelector(".cnt");
+    fab.classList.toggle("has", n > 0); if (cnt) cnt.textContent = n > 0 ? t : "";
+  }
+  // Пока чат не открывали: лёгкая подписка только на сообщения новее последнего просмотра (до 100)
+  function watchUnread(c) {
+    const ch = S.chat, uid = CP.myUid(); ch.unsubUnread?.();
+    ch.unsubUnread = onSnapshot(query(CP.msgCol(c.id), where("ts", ">", getSeen(c.id)), orderBy("ts", "asc"), limit(100)),
+      (snap) => { ch.unread = snap.size >= 100 ? 100 : snap.docs.filter((d) => d.data().author_uid !== uid).length; setBadge(ch.unread); }, () => {});
+  }
+  function startMain(c) {
+    const ch = S.chat; if (ch.unsub) return;
+    ch.unsub = onSnapshot(query(CP.msgCol(c.id), orderBy("ts", "desc"), limit(60)), (snap) => {
+      ch.msgs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).reverse();
+      if (ch.open) { setSeen(c.id); ch.unread = 0; }
+      else { const seen = +localStorage.getItem(seenKey(c.id)) || 0, uid = CP.myUid(); ch.unread = ch.msgs.filter((m) => m.ts > seen && m.author_uid !== uid).length; }
+      setBadge(ch.unread); paintChat();
+    }, (e) => { const l = $("#chl"); if (l) l.innerHTML = `<div class="empty-box" style="margin:auto">Нет доступа к чату</div>`; console.warn(e); });
+  }
+  function initChat(c) {
+    if (S.chat && S.chat.cp.id === c.id) {   // повторная отрисовка той же КП: панель не пересоздаём, только заново вешаем кнопку
+      S.chat.cp = c; $("#chatfab")?.addEventListener("click", () => S.chat.toggle(true)); setBadge(S.chat.unread || 0); return;
+    }
     cleanupChat();
-    S.chat = { cp: c, msgs: [], unsub: null, open: false };
+    const ch = S.chat = { cp: c, msgs: [], older: [], noMore: false, unsub: null, unsubUnread: null, open: false, unread: 0, ids: new Set() };
     const scrim = document.createElement("div"); scrim.className = "chat-scrim";
-    const panel = document.createElement("aside"); panel.className = "chat"; panel.setAttribute("aria-label", "Чат КП");
-    panel.innerHTML = `<div class="chat-h"><div><b>Чат КП</b><span class="muted">${esc(c.name)} · только для своих</span></div><button class="ibtn" id="chx" aria-label="Закрыть">${IC.x}</button></div>
+    const panel = document.createElement("aside"); panel.className = "chat"; panel.setAttribute("aria-label", "Чат КП"); panel.style.setProperty("--h", hueOf(c));
+    panel.innerHTML = `<div class="chat-h"><div><b>Чат КП</b><span class="muted">${esc(c.name)} · только для своих</span></div><button class="ibtn" id="chx" type="button" aria-label="Закрыть чат">${IC.x}</button></div>
       <div class="chat-list" id="chl"></div>
-      <div class="chat-f"><textarea id="cht" rows="1" maxlength="1000" placeholder="Сообщение…"></textarea><button class="btn btn-primary" id="chs" aria-label="Отправить">${IC.send}</button></div>`;
-    document.body.append(scrim, panel);
-    S.chat.els = { scrim, panel };
-    const fab = $("#chatfab");
+      <div class="chat-f"><textarea id="cht" rows="1" maxlength="1000" placeholder="Сообщение…"></textarea><button class="btn" id="chs" type="button" aria-label="Отправить">${IC.send}</button></div>`;
+    document.body.append(scrim, panel); ch.els = { scrim, panel };
     const toggle = (on) => {
-      S.chat.open = on; panel.classList.toggle("on", on); scrim.classList.toggle("on", on);
-      if (on) {
-        if (!S.chat.unsub) S.chat.unsub = onSnapshot(query(CP.msgCol(c.id), orderBy("ts", "desc"), limit(60)), (snap) => {
-          S.chat.msgs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).reverse(); paintChat();
-        }, (e) => { $("#chl").innerHTML = `<div class="empty-box">Нет доступа к чату</div>`; console.warn(e); });
-        localStorage.setItem(seenKey(c.id), Date.now()); fab?.classList.remove("unread"); setTimeout(() => $("#cht")?.focus(), 450);
-      }
+      ch.open = on; panel.classList.toggle("on", on); scrim.classList.toggle("on", on);
+      setSeen(c.id); ch.unread = 0; setBadge(0);
+      if (on) { ch.unsubUnread?.(); ch.unsubUnread = null; startMain(ch.cp); paintChat(); setTimeout(() => $("#cht", panel)?.focus(), 500); }
     };
-    S.chat.toggle = toggle;
-    fab?.addEventListener("click", () => toggle(true)); scrim.onclick = () => toggle(false); $("#chx").onclick = () => toggle(false);
+    ch.toggle = toggle;
+    $("#chatfab")?.addEventListener("click", () => toggle(true));
+    scrim.onclick = () => toggle(false); $("#chx", panel).onclick = () => toggle(false);
     const send = async () => {
-      const ta = $("#cht"), text = ta.value.trim(); if (!text) return; ta.value = ""; ta.style.height = "";
-      try { await CP.sendMessage(c.id, text, await CP.myDisplayName(S.cp)); localStorage.setItem(seenKey(c.id), Date.now()); } catch (e) { ta.value = text; toast("Не отправлено", "error"); }
+      const ta = $("#cht", panel), text = ta.value.trim(); if (!text) return; ta.value = ""; ta.style.height = "";
+      try { await CP.sendMessage(ch.cp.id, text, await CP.myDisplayName(ch.cp)); setSeen(ch.cp.id); } catch (e) { ta.value = text; toast("Не отправлено", "error"); }
     };
-    $("#chs").onclick = send;
-    $("#cht").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
-    $("#cht").addEventListener("input", (e) => { e.target.style.height = "auto"; e.target.style.height = Math.min(130, e.target.scrollHeight) + "px"; });
-    $("#chl").addEventListener("click", async (e) => { const x = e.target.closest("[data-mdel]"); if (x && await ask("Удалить сообщение?", "Оно исчезнет у всех.")) CP.deleteMessage(c.id, x.dataset.mdel).catch(() => toast("Нет прав", "error")); });
-    document.addEventListener("keydown", S.chat.esc = (e) => { if (e.key === "Escape" && S.chat?.open) toggle(false); });
-    // Непрочитанное — одним лёгким запросом, без подписки
-    try { const last = await CP.lastMessage(c.id); if (last && last.author_uid !== CP.myUid() && last.ts > +(localStorage.getItem(seenKey(c.id)) || 0)) fab?.classList.add("unread"); } catch {}
+    $("#chs", panel).onclick = send;
+    $("#cht", panel).addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+    $("#cht", panel).addEventListener("input", (e) => { e.target.style.height = "auto"; e.target.style.height = Math.min(130, e.target.scrollHeight) + "px"; });
+    $("#chl", panel).addEventListener("click", async (e) => {
+      const x = e.target.closest("[data-mdel]");
+      if (x && await ask("Удалить сообщение?", "Оно исчезнет у всех.")) CP.deleteMessage(ch.cp.id, x.dataset.mdel).catch(() => toast("Нет прав", "error"));
+      if (e.target.closest("#chmore")) loadOlder(e.target.closest("#chmore"));
+    });
+    document.addEventListener("keydown", ch.esc = (e) => { if (e.key === "Escape" && ch.open) toggle(false); });
+    getSeen(c.id); watchUnread(c);
     if (location.hash === "#chat") toggle(true);
   }
+  async function loadOlder(btn) {
+    const ch = S.chat, first = allMsgs()[0], list = $("#chl"); if (!ch || !first) return;
+    btn.disabled = true; btn.textContent = "Загружаем…";
+    try {
+      const rows = await CP.olderMessages(ch.cp.id, first.ts, 50);
+      ch.older = [...rows, ...ch.older]; if (rows.length < 50) ch.noMore = true;
+      ch.keepScroll = { h: list.scrollHeight, t: list.scrollTop };
+    } catch (e) { toast("Не удалось загрузить историю", "error"); }
+    paintChat();
+  }
   function paintChat() {
-    const list = $("#chl"); if (!list || !S.chat) return;
-    const near = list.scrollHeight - list.scrollTop - list.clientHeight < 80, uid = CP.myUid(), c = S.chat.cp;
-    const mgr = canManage(S.cp);
-    list.innerHTML = S.chat.msgs.length ? S.chat.msgs.map((m) => {
-      const mine = m.author_uid === uid;
-      return `<div class="msg ${mine ? "me" : ""}"><div class="bub">${linkify(m.text)}</div>
+    const list = $("#chl"), ch = S.chat; if (!list || !ch) return;
+    const near = list.scrollHeight - list.scrollTop - list.clientHeight < 80, uid = CP.myUid(), mgr = canManage(ch.cp), msgs = allMsgs();
+    let lastDay = "";
+    const more = !ch.noMore && (ch.older.length || ch.msgs.length >= 60) ? `<button class="btn btn-ghost btn-sm more" id="chmore" type="button">Показать ранее</button>` : "";
+    list.innerHTML = msgs.length ? more + msgs.map((m) => {
+      const mine = m.author_uid === uid, day = new Date(m.ts).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+      const sep = day !== lastDay ? `<div class="daysep">${day}</div>` : ""; lastDay = day;
+      const fresh = ch.ids.has(m.id) ? "" : " fresh"; ch.ids.add(m.id);
+      return `${sep}<div class="msg ${mine ? "me" : ""}${fresh}"><div class="bub">${linkify(m.text)}</div>
         <div class="who">${mine ? "" : `<b>${esc(m.author_name)}</b>`}<span>${timeOf(m.ts)}</span>${mine || mgr ? `<button class="x" data-mdel="${m.id}" aria-label="Удалить">${IC.trash}</button>` : ""}</div>
-        ${rxHtml(`cps/${c.id}/messages/${m.id}`, m)}</div>`;
+        ${rxHtml(`cps/${ch.cp.id}/messages/${m.id}`, m)}</div>`;
     }).join("") : `<div class="empty-box" style="margin:auto">Напишите первое сообщение</div>`;
-    if (near || !list.dataset.init) { list.scrollTop = list.scrollHeight; list.dataset.init = 1; }
-    if (S.chat.open) localStorage.setItem(seenKey(c.id), Date.now());
+    if (ch.keepScroll) { list.scrollTop = list.scrollHeight - ch.keepScroll.h + ch.keepScroll.t; ch.keepScroll = null; }
+    else if (near || !list.dataset.init) { list.scrollTop = list.scrollHeight; list.dataset.init = 1; }
   }
 
   // ═════ Навигация ═════
   function go(id, push = true) {
-    if (id) { S.cp = S.cps.find((c) => c.id === id); if (!S.cp) { toast("КП не найдена", "error"); return go(null, push); } }
+    if (id) {
+      S.cp = S.cps.find((c) => c.id === id);
+      if (!S.cp) { toast("КП не найдена", "error"); return go(null, push); }
+      if (!canChat(S.cp)) { S.cp = null; toast("Страница КП доступна только участникам", "error"); return go(null, push); }
+    }
     if (push) history.pushState(null, "", id ? `?id=${id}#${S.tab}` : "cp.html");
     id ? renderCp() : renderList(); window.scrollTo({ top: 0 });
   }
   function fromUrl() {
     const id = new URLSearchParams(location.search).get("id"), h = location.hash.slice(1);
     if (TABS.some(([k]) => k === h)) S.tab = h; else if (h !== "chat") S.tab = "members";
-    cleanupChat(); document.querySelectorAll(".chat, .chat-scrim").forEach((n) => n.remove());
+    if (!id || S.chat?.cp.id !== id) { cleanupChat(); document.querySelectorAll(".chat, .chat-scrim").forEach((n) => n.remove()); }
     id && S.cps.some((c) => c.id === id) ? go(id, false) : renderList();
   }
   addEventListener("popstate", fromUrl);
