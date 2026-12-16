@@ -11,7 +11,7 @@
 
     var nav = document.getElementById('main-nav');
     if (nav && !nav.firstElementChild) {
-      var html = localStorage.getItem('tl_nav3:' + location.pathname);
+      var html = localStorage.getItem('tl_nav4:' + location.pathname);
       if (html) nav.innerHTML = html;
     }
   } catch (e) {}
