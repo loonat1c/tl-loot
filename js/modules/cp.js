@@ -3,7 +3,7 @@
 //
 // cps/{id}                   — name, logo, contact, liaison_uids[], members[{uid,char_id,name}], member_uids[],
 //                              pending_roster{members,member_uids,by_uid,by_name,at}|null, upcoming[{id,title,at}]
-// cps/{id}/activities|builds|tips/{id} — контент вкладок (reactions: { like:[uid], ... })
+// cps/{id}/activities|builds|tips/{id} — контент вкладок (reactions: { like: { uid: имя }, ... })
 // cps/{id}/messages/{id}     — чат (только участники и админ)
 // cps/{id}/events/{id}       — уведомления участникам (см. notify.js)
 // settings/cp_logos          — { items: [{ id, url, label }] } — заготовленные логотипы (пишет админ)
@@ -15,7 +15,7 @@ import { cached, invalidate } from "./cache.js";
 import { notifyCp, notifyUser } from "./notify.js";
 import {
   collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy, limit,
-  arrayUnion, arrayRemove, where,
+  deleteField, where,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const MAX_MEMBERS = 6;
@@ -24,11 +24,11 @@ export const TABS = { activities: "activities", builds: "builds", tips: "tips" }
 // Реакции: строгие линейные иконки, без эмодзи
 const S = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const REACTIONS = [
-  { id: "like",  label: "Нравится", svg: S('<path d="M7 11v9H4v-9zM7 11l4-8c1.5 0 2.5 1 2.5 2.5V9H19a2 2 0 012 2.3l-1.2 7A2 2 0 0117.8 20H7"/>') },
-  { id: "heart", label: "Сердце",   svg: S('<path d="M12 20s-8-4.6-8-10.5A4.5 4.5 0 0112 7a4.5 4.5 0 018 2.5C20 15.4 12 20 12 20z"/>') },
-  { id: "fire",  label: "Огонь",    svg: S('<path d="M12 22c4 0 7-2.7 7-6.5 0-3-2-5-3.5-6.5C15 11 14 12 13 12c0-4-1-7-4-9 0 3-5 5.5-5 12 0 4 3.5 7 8 7z"/>') },
-  { id: "check", label: "Принято",  svg: S('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/>') },
-  { id: "star",  label: "Звезда",   svg: S('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>') },
+  { id: "like",  label: "Нравится", color: "#3b82f6", svg: S('<path d="M7 11v9H4v-9zM7 11l4-8c1.5 0 2.5 1 2.5 2.5V9H19a2 2 0 012 2.3l-1.2 7A2 2 0 0117.8 20H7"/>') },
+  { id: "heart", label: "Сердце",   color: "#f43f5e", svg: S('<path d="M12 20s-8-4.6-8-10.5A4.5 4.5 0 0112 7a4.5 4.5 0 018 2.5C20 15.4 12 20 12 20z"/>') },
+  { id: "fire",  label: "Огонь",    color: "#f97316", svg: S('<path d="M12 22c4 0 7-2.7 7-6.5 0-3-2-5-3.5-6.5C15 11 14 12 13 12c0-4-1-7-4-9 0 3-5 5.5-5 12 0 4 3.5 7 8 7z"/>') },
+  { id: "check", label: "Принято",  color: "#22c55e", svg: S('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/>') },
+  { id: "star",  label: "Звезда",   color: "#eab308", svg: S('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>') },
 ];
 
 // ── Права ────────────────────────────────────────────
@@ -107,7 +107,7 @@ export async function createCp({ name, logo, contact }) {
 export async function updateCp(id, patch) { await updateDoc(cpRef(id), { ...patch, updated_at: now() }); await refreshCps(); }
 export async function deleteCp(id) { await deleteDoc(cpRef(id)); await syncCpStats(); }
 
-// Связные (только админ): обычно один, но можно несколько; все должны быть среди участников
+// Модераторы КП (только админ): обычно один, но можно несколько; все должны быть среди участников
 export const setLiaisons = (cp, uids) => updateCp(cp.id, { liaison_uids: [...new Set(uids)].filter((u) => (cp.member_uids || []).includes(u)) });
 const keepLiaisons = (cp, uids) => (cp.liaison_uids || []).filter((u) => uids.includes(u));
 
@@ -167,10 +167,10 @@ export const announceActivity = (cp, a, by) => notifyCp(cp.id, {
 }, by);
 
 // ── Реакции ──────────────────────────────────────────
-export async function toggleReaction(path, reactions, rid_) {
-  const uid = myUid(), has = (reactions?.[rid_] || []).includes(uid);
-  await updateDoc(doc(db, ...path), { [`reactions.${rid_}`]: has ? arrayRemove(uid) : arrayUnion(uid) });
-  return !has;
+// Реакция хранится как { like: { uid: имя } } — так видно, кто поставил
+export const rxEntries = (v) => Array.isArray(v) ? v.map((u) => [u, ""]) : Object.entries(v || {});
+export async function toggleReaction(path, rid_, name, had) {
+  await updateDoc(doc(db, ...path), { [`reactions.${rid_}.${myUid()}`]: had ? deleteField() : (name || "Участник") });
 }
 
 // ── Чат ──────────────────────────────────────────────
