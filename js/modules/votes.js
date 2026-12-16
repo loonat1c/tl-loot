@@ -16,6 +16,7 @@
 // ====================================================
 
 import { db } from "../firebase.js";
+import { notifyAll } from "./notify.js";
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where,
   getDocs, onSnapshot, Timestamp, writeBatch,
@@ -175,6 +176,7 @@ export async function startPoll({ title, boss_ids, max_votes, slots, closes_ms, 
     updated_at: now.toDate().toISOString(),
   });
   await batch.commit();
+  notifyAll({ type: "vote", title: "Началось голосование за боссов", text: `${title || "Боссы следующего рейда"} · до ${new Date(closes_ms).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}`, link: "/pages/vote.html" }, uid);
   return poll_id;
 }
 
