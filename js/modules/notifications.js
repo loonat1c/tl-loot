@@ -25,10 +25,11 @@ const ICONS = {
   timer:       I('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>'),
   mod_ok:      I('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/>'),
   mod_no:      I('<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>'),
+  cp_offer:    I('<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8"/>'),
   moderation:  I('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>'),
   info:        I('<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/>'),
 };
-const TONE = { vote: "a", raid_done: "g", cp_activity: "a", timer: "w", mod_ok: "g", mod_no: "r", moderation: "w", info: "a" };
+const TONE = { vote: "a", raid_done: "g", cp_activity: "a", timer: "w", mod_ok: "g", mod_no: "r", cp_offer: "w", moderation: "w", info: "a" };
 
 let uid = null, st = null, cps = [], pendChars = [], timer = 0, lastSync = 0, open = false, booted = false, filter = "all";
 const KEY = () => `tl_ntf_v1:${uid}`;
@@ -60,6 +61,7 @@ async function sync() {
   // Заявки персонажей на модерацию — только админу (одно небольшое кэшированное чтение)
   try { pendChars = isAdmin() ? await cached("ntf_pend_chars", async () => (await getDocs(query(collection(db, "characters"), where("status", "==", "pending")))).docs.map((d) => ({ id: d.id, name: d.data().name || "—" })), { ttl: 60_000 }) : []; } catch { pendChars = []; }
   const mine = cps.filter((c) => (c.member_uids || []).includes(uid)).map((c) => c.id);
+  const modOf = new Set(cps.filter((c) => (c.liaison_uids || []).includes(uid)).map((c) => c.id));   // события «только для модераторов КП»
   const jobs = [
     ["b", fetchSince(collection(db, "broadcasts"), st.since.b)],
     ["u", fetchSince(collection(db, "inbox", uid, "items"), st.since.u)],
@@ -71,7 +73,7 @@ async function sync() {
     if (r.status !== "fulfilled") return;
     const k = jobs[i][0], rows = r.value.map((n) => ({ ...n, src: k === "b" ? "b" : k === "u" ? "u" : "c:" + k, id: (k === "b" ? "b:" : k === "u" ? "u:" : "c:") + n.id }));
     if (rows.length) st.since[k] = Math.max(st.since[k] || 0, ...rows.map((n) => n.ts));
-    fresh.push(...rows);
+    fresh.push(...rows.filter((n) => n.audience !== "mods" || modOf.has(k)));
   });
   const known = new Set(st.items.map((n) => n.id));
   const added = fresh.filter((n) => !known.has(n.id));
