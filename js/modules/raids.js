@@ -19,6 +19,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { freeKey } from "./loot-engine.js";
 import { refreshHomeStatsQuiet } from "./home-stats.js";
+import { notifyAll } from "./notify.js";
 
 const raidRef   = (id) => doc(db, "raids", id);
 const bidsCol   = (id) => collection(db, "raids", id, "bids");
@@ -151,6 +152,7 @@ export async function commitRoll(raidId, { result, locks, loot, userId }) {
     }));
   });
   refreshHomeStatsQuiet();   // статистика главной
+  notifyAll({ type: "raid_done", title: "Рейд завершён", text: "Ролл проведён, итоги уже доступны", link: "/pages/raids.html" }, userId);
 }
 
 // Откат результата: «перезапустить ролл» (toPhase = locked) или «открыть редактирование» (registration).
