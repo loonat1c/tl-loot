@@ -1043,3 +1043,15 @@ html[data-theme="light"] .ts-knob { transform: translateX(30px); }
 .nav-center { justify-content: stretch; }
 .nav-links { width: 100%; }
 }
+
+/* ── Колокольчик уведомлений (навбар) ─────────────── */
+.nav-bell { position: relative; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; cursor: pointer; color: var(--text-muted); background: var(--bg-card2); border: 1px solid var(--glass-line); border-radius: 14px; transition: border-color 0.25s, background-color 0.25s, color 0.25s, transform 0.3s var(--spring); }
+.nav-bell:hover { transform: translateY(-1px); background: var(--bg-hover); color: var(--text); }
+.nav-bell:active { transform: scale(0.94); }
+.nav-bell svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transform-origin: 50% 8%; }
+.nav-bell.has { color: var(--accent-soft); border-color: rgba(var(--accent-rgb), 0.45); }
+.nav-bell.ring svg { animation: bellRing 1s var(--ease); }
+.bell-badge { position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; font-size: 0.68rem; font-weight: 800; line-height: 1; color: #fff; background: linear-gradient(180deg, #ff6b78, var(--danger)); box-shadow: 0 4px 12px -3px var(--danger), 0 0 0 2px var(--solid); transform: scale(0); transition: transform 0.45s var(--spring); }
+.bell-badge.on { transform: scale(1); }
+@keyframes bellRing { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(16deg); } 30% { transform: rotate(-14deg); } 45% { transform: rotate(10deg); } 60% { transform: rotate(-7deg); } 75% { transform: rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .nav-bell.ring svg { animation: none; } }
