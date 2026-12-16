@@ -11,6 +11,10 @@
   <link rel="modulepreload" href="../js/modules/cp.js" />
   <link rel="preload" href="/assets/fonts/headerfont.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="../css/main.css" />
+  <script>
+    // Отмена межстраничного перехода — не ошибка; глушим необработанный промис
+    addEventListener("pagereveal", (e) => { const t = e.viewTransition; if (t) ["ready", "finished", "updateCallbackDone"].forEach((k) => t[k].catch(() => {})); });
+  </script>
   <style>
     /* ══════════════════════════════════════════════════
        КП · список команд и внутренняя страница с чатом
@@ -18,7 +22,7 @@
     ══════════════════════════════════════════════════ */
     .cp { --title-a: #1e3a8a; --title-b: #38bdf8; display: grid; gap: 1.3rem; }
     [data-theme="tl"] .cp { --title-a: var(--text); --title-b: var(--accent-soft); }
-    .cp .i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
     .glass { border: 1px solid var(--glass-line); background: var(--glass-fill), color-mix(in srgb, var(--solid) 62%, transparent); box-shadow: var(--glass-edge), var(--shadow-sm); -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%); border-radius: 26px; }
     .cp-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
     .cp-top h1 { font-size: clamp(2rem, 4.5vw, 3rem); background: linear-gradient(100deg, var(--title-a), var(--title-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -71,18 +75,35 @@
     .link { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.9rem; border-radius: 14px; color: var(--accent-soft); background: rgba(var(--accent-rgb), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.3); text-decoration: none; font-weight: 650; font-size: 0.88rem; width: fit-content; max-width: 100%; transition: transform 0.3s var(--spring), background-color 0.2s; }
     .link:hover { transform: translateY(-2px); background: rgba(var(--accent-rgb), 0.2); }
 
-    /* Реакции */
+    /* Реакции: у каждой свой цвет; при наведении видно, кто поставил */
     .rx { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
-    .rx button { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.22rem 0.6rem; font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); background: var(--bg-card2); border: 1px solid var(--border-soft); border-radius: 999px; cursor: pointer; transition: transform 0.3s var(--spring), background-color 0.2s, color 0.2s, border-color 0.2s; }
-    .rx button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .rx button:hover { transform: translateY(-2px) scale(1.06); color: var(--text); }
-    .rx button.me { color: var(--accent-soft); background: rgba(var(--accent-rgb), 0.16); border-color: rgba(var(--accent-rgb), 0.5); }
+    .rx button { --rc: var(--accent); position: relative; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.22rem 0.6rem; font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); background: color-mix(in srgb, var(--rc) 8%, var(--bg-card2)); border: 1px solid color-mix(in srgb, var(--rc) 28%, transparent); border-radius: 999px; cursor: pointer; transition: transform 0.3s var(--spring), background-color 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s; }
+    .rx button svg { width: 15px; height: 15px; fill: none; stroke: var(--rc); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .rx button:hover { transform: translateY(-2px) scale(1.06); color: var(--text); border-color: var(--rc); }
+    .rx button.me { color: var(--text); background: color-mix(in srgb, var(--rc) 22%, transparent); border-color: var(--rc); box-shadow: 0 6px 16px -8px var(--rc); }
     .rx button.pop { animation: rxPop 0.45s var(--spring); }
-    .rx .add { padding: 0.22rem 0.5rem; opacity: 0.65; } .rx .add:hover { opacity: 1; }
+    .rx .add { --rc: var(--text-faint); padding: 0.22rem 0.5rem; opacity: 0.7; } .rx .add:hover { opacity: 1; }
     .rx .pick { display: none; gap: 0.3rem; }
     .rx.open .pick { display: inline-flex; animation: cpIn 0.3s var(--ease) both; }
     .rx.open .add { display: none; }
+    .rx button[data-who]:hover::after { content: attr(data-who); position: absolute; z-index: 30; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 220px; padding: 0.4rem 0.7rem; border-radius: 12px; font-size: 0.74rem; font-weight: 600; line-height: 1.35; white-space: normal; text-align: left; color: var(--text); background: color-mix(in srgb, var(--solid) 90%, transparent); border: 1px solid color-mix(in srgb, var(--rc) 45%, var(--glass-line)); box-shadow: var(--shadow-md); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); pointer-events: none; }
+    .msg.me .rx button[data-who]:hover::after { left: auto; right: 0; transform: none; }
+    .rxwho { display: none; flex-basis: 100%; flex-wrap: wrap; gap: 0.2rem 0.8rem; font-size: 0.74rem; color: var(--text-muted); }
+    .rxwho span { display: inline-flex; align-items: center; gap: 0.35rem; } .rxwho i { width: 8px; height: 8px; border-radius: 50%; background: var(--rc); }
+    @media (hover: none) { .rxwho { display: flex; } .rx button[data-who]:hover::after { display: none; } }
     @keyframes rxPop { 40% { transform: scale(1.3); } }
+
+    /* Круглые чекбоксы с точкой */
+    input.rnd { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; padding: 0; flex: none; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--border); background: var(--bg-card2); cursor: pointer; transition: border-color 0.25s, box-shadow 0.25s, background-color 0.25s; }
+    input.rnd::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 50%, #fff), var(--accent)); box-shadow: 0 0 10px var(--accent); transform: scale(0); transition: transform 0.4s var(--spring); }
+    input.rnd:hover:not(:disabled) { border-color: var(--accent-soft); }
+    input.rnd:checked { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); }
+    input.rnd:checked::after { transform: scale(1); }
+    input.rnd:disabled { opacity: 0.4; cursor: not-allowed; }
+    .secthead { margin: 1.1rem 0 0.5rem; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); }
+    .picked { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .pk { padding-right: 0.3rem; } .pk button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(var(--accent-rgb), 0.2); color: inherit; cursor: pointer; transition: background-color 0.2s, transform 0.3s var(--spring); }
+    .pk button:hover { background: var(--danger); color: #fff; transform: scale(1.12); } .pk .i { width: 12px; height: 12px; }
 
     /* Участники */
     .mem { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 0.9rem; align-items: center; padding: 0.8rem 1rem; border-radius: 20px; animation: cpIn 0.5s var(--ease) both; animation-delay: calc(var(--i, 0) * 50ms); }
@@ -103,7 +124,7 @@
     .pickgrid .opt img { width: 100%; height: 100%; object-fit: cover; }
     .cand { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; padding: 0.5rem 0.7rem; border-radius: 14px; cursor: pointer; border: 1px solid transparent; transition: background-color 0.2s; }
     .cand:hover { background: var(--bg-hover); } .cand.dis { opacity: 0.45; cursor: not-allowed; } .cand.on { background: rgba(var(--accent-rgb), 0.12); border-color: rgba(var(--accent-rgb), 0.35); }
-    .cand input { width: 18px; height: 18px; padding: 0; accent-color: var(--accent); }
+    
     .candlist { max-height: 300px; overflow-y: auto; display: grid; gap: 2px; margin-top: 0.5rem; }
     .logorow { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; margin-bottom: 0.5rem; }
     .logorow .logo { width: 48px; height: 48px; border-radius: 14px; }
@@ -227,14 +248,14 @@
     const pending = S.cps.filter((c) => c.pending_roster).length;
     root.innerHTML = `
       <div class="cp-top">
-        <div><h1>КП</h1><p>Констант-пати — команды из шести игроков, которые всегда играют вместе и вместе закрывают активности. Внутри видны только участникам и администратору.</p></div>
+        <div><h1>КП</h1><p>Констант-пати — команды из шести игроков, которые всегда играют вместе и вместе закрывают активности. Только для своих.</p></div>
         ${ADMIN ? `<div class="row"><button class="btn btn-ghost" id="logos">${IC.img}Логотипы</button><button class="btn btn-primary" id="new">${IC.plus}Создать КП</button></div>` : ""}
       </div>
       ${ADMIN && pending ? `<div class="banner"><b>Заявок на модерацию состава: ${pending}</b><span class="muted">Откройте КП с отметкой «На модерации», чтобы принять или отклонить изменения.</span></div>` : ""}
       <div class="cp-grid">${S.cps.length ? S.cps.map((c, i) => {
         const up = slotNow(c), n = c.member_uids?.length || 0, ms = c.members || [];
         return `<button class="glass cp-card ${c.id === mine?.id ? "mine" : ""}" data-id="${esc(c.id)}" style="--i:${i}">
-          <div class="cp-card-h">${logoHtml(c)}<div style="min-width:0"><h3>${esc(c.name)}</h3><div class="muted">${liaisonNames(c).length ? `${liaisonNames(c).length > 1 ? "Связные" : "Связной"}: ${esc(liaisonNames(c).join(", "))}` : "Связной не назначен"}</div></div></div>
+          <div class="cp-card-h">${logoHtml(c)}<div style="min-width:0"><h3>${esc(c.name)}</h3><div class="muted">${liaisonNames(c).length ? `${liaisonNames(c).length > 1 ? "Модераторы КП" : "Модератор КП"}: ${esc(liaisonNames(c).join(", "))}` : "Модератор КП не назначен"}</div></div></div>
           <div class="avs">${Array.from({ length: MAX_MEMBERS }, (_, k) => ms[k] ? `<span class="av" title="${esc(ms[k].name)}">${initial(ms[k].name)}</span>` : `<span class="av empty"></span>`).join("")}</div>
           <div class="chips">
             <span class="chip">${n}/${MAX_MEMBERS} ${plural(n, "участник", "участника", "участников")}</span>
@@ -242,7 +263,7 @@
             ${c.pending_roster && (ADMIN || isLiaison(c)) ? `<span class="chip w">На модерации</span>` : ""}
             ${up ? `<span class="chip g">${ico('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/>')}<span class="cd" data-cd="${up.at}">${fmtCountdown(up.at - Date.now())}</span></span>` : ""}
           </div></button>`;
-      }).join("") : `<div class="empty-box" style="grid-column:1/-1">${ADMIN ? "КП пока не созданы — нажмите «Создать КП»." : "Вы пока не состоите ни в одной КП. КП закрыты для посторонних: состав назначает администратор."}</div>`}</div>`;
+      }).join("") : `<div class="empty-box" style="grid-column:1/-1">${ADMIN ? "КП пока не созданы — нажмите «Создать КП»." : "Вы пока не состоите ни в одной КП. Состав назначает администратор."}</div>`}</div>`;
     root.querySelectorAll(".cp-card").forEach((b) => b.addEventListener("click", () => go(b.dataset.id)));
     $("#new")?.addEventListener("click", () => editCp(null));
     $("#logos")?.addEventListener("click", logosModal);
@@ -260,7 +281,7 @@
           <h1>${esc(c.name)}</h1>
           <div class="meta">
             <span class="chip">${n}/${MAX_MEMBERS} ${plural(n, "участник", "участника", "участников")}</span>
-            ${liaisonNames(c).length ? `<span class="chip a">${liaisonNames(c).length > 1 ? "Связные" : "Связной"}: ${esc(liaisonNames(c).join(", "))}</span>` : `<span class="chip">Связной не назначен</span>`}
+            ${liaisonNames(c).length ? `<span class="chip a">${liaisonNames(c).length > 1 ? "Модераторы КП" : "Модератор КП"}: ${esc(liaisonNames(c).join(", "))}</span>` : `<span class="chip">Модератор КП не назначен</span>`}
             ${c.contact ? `<button class="chip" id="copyc" title="Скопировать" style="cursor:pointer">${IC.copy}${esc(c.contact)}</button>` : ""}
           </div>
         </div>
@@ -274,6 +295,7 @@
     $("#editcp")?.addEventListener("click", () => editCp(c));
     $("#delcp")?.addEventListener("click", async () => { if (await ask(`Удалить «${c.name}»?`, "КП исчезнет из списка. Контент внутри останется в базе, но будет недоступен.")) { await CP.deleteCp(c.id); toast("КП удалена"); go(null); } });
     $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) setTab(b.dataset.t); });
+    CP.myDisplayName(c).then((n) => { S.myName = n; });
     if (canChat(c)) initChat(c);
     renderPane();
   }
@@ -290,17 +312,23 @@
     const list = S.posts[c.id + t], mgr = canManage(c);
     const add = mgr ? `<div class="row"><button class="btn btn-primary" id="addpost">${IC.plus}${{ activities: "Добавить активность", builds: "Добавить билд", tips: "Добавить запись" }[t]}</button></div>` : "";
     let items = [...list];
-    if (t === "activities") items.sort((a, b) => { const fa = a.starts_at && a.starts_at > Date.now() - 36e5, fb = b.starts_at && b.starts_at > Date.now() - 36e5; return (fb - fa) || (fa ? a.starts_at - b.starts_at : b.ts - a.ts); });
+    if (t === "activities") {
+      // сначала ближайшие по времени, затем без даты, затем уже прошедшие (свежие выше)
+      const g = (x) => (x.starts_at && x.starts_at > Date.now() - 36e5) ? 0 : (x.starts_at ? 2 : 1);
+      items.sort((a, b) => g(a) - g(b) || (g(a) === 0 ? a.starts_at - b.starts_at : g(a) === 2 ? b.starts_at - a.starts_at : b.ts - a.ts));
+    }
     pane.innerHTML = `<div class="pane">${add}${items.length ? items.map((p, i) => postHtml(t, p, i, mgr)).join("") : `<div class="empty-box">${{ activities: "Активностей пока нет", builds: "Билдов пока нет", tips: "Записей пока нет" }[t]}</div>`}</div>`;
     $("#addpost")?.addEventListener("click", () => postForm(t, null));
   }
 
   function rxHtml(path, p) {
-    const uid = CP.myUid(), r = p.reactions || {};
-    const used = REACTIONS.filter((x) => (r[x.id] || []).length);
-    return `<div class="rx" data-path="${esc(path)}">${used.map((x) => `<button type="button" data-r="${x.id}" class="${r[x.id].includes(uid) ? "me" : ""}" title="${x.label}">${x.svg}${r[x.id].length}</button>`).join("")}
+    const uid = CP.myUid(), r = p.reactions || {}, ent = (id) => CP.rxEntries(r[id]);
+    const used = REACTIONS.filter((x) => ent(x.id).length);
+    const who = (x) => ent(x.id).map(([, n]) => n || "Участник").join(", ");
+    return `<div class="rx" data-path="${esc(path)}">${used.map((x) => `<button type="button" data-r="${x.id}" class="${ent(x.id).some(([u]) => u === uid) ? "me" : ""}" style="--rc:${x.color}" data-who="${esc(`${x.label}: ${who(x)}`)}" aria-label="${esc(`${x.label}: ${who(x)}`)}">${x.svg}${ent(x.id).length}</button>`).join("")}
       <button type="button" class="add" aria-label="Добавить реакцию">${IC.plusS.replace("<svg", '<svg style="width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round"')}</button>
-      <span class="pick">${REACTIONS.filter((x) => !used.includes(x)).map((x) => `<button type="button" data-r="${x.id}" title="${x.label}">${x.svg}</button>`).join("")}</span></div>`;
+      <span class="pick">${REACTIONS.filter((x) => !used.includes(x)).map((x) => `<button type="button" data-r="${x.id}" style="--rc:${x.color}" title="${x.label}">${x.svg}</button>`).join("")}</span>
+      ${used.length ? `<span class="rxwho">${used.map((x) => `<span style="--rc:${x.color}"><i></i>${esc(who(x))}</span>`).join("")}</span>` : ""}</div>`;
   }
   function postHtml(t, p, i, mgr) {
     const path = `cps/${S.cp.id}/${t}/${p.id}`;
@@ -322,7 +350,7 @@
   }
 
   // Делегирование: реакции и кнопки карточек
-  root.addEventListener("click", async (e) => {
+  document.addEventListener("click", async (e) => {
     const rx = e.target.closest(".rx");
     if (rx) {
       if (e.target.closest(".add")) { rx.classList.add("open"); return; }
@@ -330,11 +358,15 @@
       const path = rx.dataset.path.split("/"), rid = b.dataset.r;
       const holder = path[2] === "messages" ? null : (S.posts[path[1] + path[2]] || []).find((p) => p.id === path[3]);
       const target = holder || (S.chat?.msgs || []).find((p) => p.id === path[3]); if (!target) return;
-      target.reactions = target.reactions || {}; const arr = (target.reactions[rid] ||= []), uid = CP.myUid(), had = arr.includes(uid);
-      if (had) arr.splice(arr.indexOf(uid), 1); else arr.push(uid);   // оптимистично
-      if (holder) { rx.outerHTML = rxHtml(rx.dataset.path, target); } else paintChat();
+      target.reactions = target.reactions || {};
+      const cur = target.reactions[rid], map = Array.isArray(cur) ? Object.fromEntries(cur.map((u) => [u, ""])) : (cur || {});
+      target.reactions[rid] = map;
+      const uid = CP.myUid(), had = uid in map, name = S.myName || "Участник";
+      const repaint = () => { if (holder) { document.querySelector(`.rx[data-path="${path.join("/")}"]`)?.replaceWith(Object.assign(document.createElement("div"), { innerHTML: rxHtml(path.join("/"), target) }).firstElementChild); } else paintChat(); };
+      if (had) delete map[uid]; else map[uid] = name;   // оптимистично
+      repaint();
       document.querySelector(`.rx[data-path="${path.join("/")}"] [data-r="${rid}"]`)?.classList.add("pop");
-      try { await CP.toggleReaction(path, target.reactions, rid); } catch (er) { toast("Не удалось поставить реакцию", "error"); if (had) arr.push(uid); else arr.splice(arr.indexOf(uid), 1); }
+      try { await CP.toggleReaction(path, rid, name, had); } catch (er) { toast("Не удалось поставить реакцию", "error"); if (had) map[uid] = name; else delete map[uid]; repaint(); }
       return;
     }
     const post = e.target.closest(".post"); if (!post) return;
@@ -356,13 +388,13 @@
     let banner = "";
     if (p && (ADMIN || isLiaison(c))) {
       const add = p.members.filter((m) => !cur.has(m.uid)), del = (c.members || []).filter((m) => !p.member_uids.includes(m.uid));
-      banner = `<div class="banner"><b>Изменение состава на модерации</b><span class="muted">Предложил: ${esc(p.by_name || "Связной")} · ${fmtDT(p.at)}</span>
+      banner = `<div class="banner"><b>Изменение состава на модерации</b><span class="muted">Предложил: ${esc(p.by_name || "Модератор КП")} · ${fmtDT(p.at)}</span>
         <div class="diff">${add.map((m) => `<span class="chip g">+ ${esc(m.name)}</span>`).join("")}${del.map((m) => `<span class="chip w del">${esc(m.name)}</span>`).join("")}${!add.length && !del.length ? `<span class="muted">Состав тот же</span>` : ""}</div>
-        ${ADMIN ? `<input id="mcomment" placeholder="Комментарий для Связного (необязательно)" maxlength="140"><div class="row"><button class="btn btn-success" id="mok">${IC.check}Одобрить</button><button class="btn btn-danger" id="mno">${IC.x}Отклонить</button></div>` : `<div class="row"><button class="btn btn-ghost btn-sm" id="mwd">Отозвать заявку</button></div>`}</div>`;
+        ${ADMIN ? `<input id="mcomment" placeholder="Комментарий для Модератора КП (необязательно)" maxlength="140"><div class="row"><button class="btn btn-success" id="mok">${IC.check}Одобрить</button><button class="btn btn-danger" id="mno">${IC.x}Отклонить</button></div>` : `<div class="row"><button class="btn btn-ghost btn-sm" id="mwd">Отозвать заявку</button></div>`}</div>`;
     }
     pane.innerHTML = `<div class="pane">${banner}
       ${mgr ? `<div class="row"><button class="btn btn-primary" id="roster">${IC.users}Изменить состав</button>${!ADMIN ? `<span class="muted">Изменения отправятся администратору на проверку</span>` : ""}</div>` : ""}
-      ${(c.members || []).length ? c.members.map((m, i) => `<div class="glass mem" style="--i:${i}"><span class="av">${initial(m.name)}</span><div><b>${esc(m.name)}</b><span class="muted">${(c.liaison_uids || []).includes(m.uid) ? "Связной" : "Участник"}${m.uid === CP.myUid() ? " · это вы" : ""}</span></div>${(c.liaison_uids || []).includes(m.uid) ? `<span class="chip a">Связной</span>` : ""}</div>`).join("") : `<div class="empty-box">В КП пока нет участников</div>`}</div>`;
+      ${(c.members || []).length ? c.members.map((m, i) => `<div class="glass mem" style="--i:${i}"><span class="av">${initial(m.name)}</span><div><b>${esc(m.name)}</b><span class="muted">${(c.liaison_uids || []).includes(m.uid) ? "Модератор КП" : "Участник"}${m.uid === CP.myUid() ? " · это вы" : ""}</span></div>${(c.liaison_uids || []).includes(m.uid) ? `<span class="chip a">Модератор КП</span>` : ""}</div>`).join("") : `<div class="empty-box">В КП пока нет участников</div>`}</div>`;
     $("#roster")?.addEventListener("click", () => rosterModal(c));
     $("#mok")?.addEventListener("click", (e) => busy(e.currentTarget, async () => { await CP.decideRoster(c, true, $("#mcomment").value.trim()); await reload(); toast("Состав одобрен"); renderCp(); }));
     $("#mno")?.addEventListener("click", (e) => busy(e.currentTarget, async () => { await CP.decideRoster(c, false, $("#mcomment").value.trim()); await reload(); toast("Заявка отклонена", "error"); renderCp(); }));
@@ -377,12 +409,16 @@
     const liaisons = new Set(c.liaison_uids || []); let q = "";
     const draw = () => {
       const list = cands.filter((x) => x.name.toLowerCase().includes(q));
-      m.el.innerHTML = `<div class="form-group"><label>Выбрано ${sel.size} из ${MAX_MEMBERS}</label><input id="rq" placeholder="Поиск по нику" value="${esc(q)}"></div>
-        <div class="candlist">${list.map((x) => { const on = sel.get(x.uid)?.char_id === x.char_id, other = sel.has(x.uid) && !on, dis = taken.has(x.uid) || other || (!on && sel.size >= MAX_MEMBERS); return `<label class="cand ${on ? "on" : ""} ${dis ? "dis" : ""}"><input type="checkbox" data-c="${x.char_id}" ${on ? "checked" : ""} ${dis && !on ? "disabled" : ""}><span>${esc(x.name)}</span><span class="muted">${taken.has(x.uid) ? "в другой КП" : other ? "уже выбран другой персонаж" : ""}</span></label>`; }).join("") || `<div class="muted" style="padding:1rem">Никого не найдено</div>`}</div>
-        ${ADMIN && sel.size ? `<div class="form-group" style="margin-top:1rem"><label>Связной (обычно один, можно отметить нескольких)</label>${[...sel.values()].map((x) => `<label class="cand ${liaisons.has(x.uid) ? "on" : ""}"><input type="checkbox" data-l="${esc(x.uid)}" ${liaisons.has(x.uid) ? "checked" : ""}><span>${esc(x.name)}</span><span></span></label>`).join("")}</div>` : ""}
+      const picked = [...sel.values()];
+      m.el.innerHTML = `<div class="form-group"><label>Выберите игроков</label><input id="rq" placeholder="Поиск по нику" value="${esc(q)}"></div>
+        <div class="candlist">${list.map((x) => { const on = sel.get(x.uid)?.char_id === x.char_id, other = sel.has(x.uid) && !on, dis = taken.has(x.uid) || other || (!on && sel.size >= MAX_MEMBERS); return `<label class="cand ${on ? "on" : ""} ${dis ? "dis" : ""}"><input type="checkbox" class="rnd" data-c="${x.char_id}" ${on ? "checked" : ""} ${dis && !on ? "disabled" : ""}><span>${esc(x.name)}</span><span class="muted">${taken.has(x.uid) ? "в другой КП" : other ? "уже выбран другой персонаж" : ""}</span></label>`; }).join("") || `<div class="muted" style="padding:1rem">Никого не найдено</div>`}</div>
+        <div class="secthead">Выбраны: ${sel.size} из ${MAX_MEMBERS}</div>
+        <div class="picked">${picked.length ? picked.map((x) => `<span class="chip a pk">${esc(x.name)}<button type="button" data-rm="${esc(x.uid)}" aria-label="Убрать">${IC.x}</button></span>`).join("") : `<span class="muted">Пока никого</span>`}</div>
+        ${ADMIN && picked.length ? `<div class="secthead">Модератор КП <span style="font-weight:500">— обычно один, можно отметить нескольких</span></div><div class="candlist" style="max-height:none">${picked.map((x) => `<label class="cand ${liaisons.has(x.uid) ? "on" : ""}"><input type="checkbox" class="rnd" data-l="${esc(x.uid)}" ${liaisons.has(x.uid) ? "checked" : ""}><span>${esc(x.name)}</span><span></span></label>`).join("")}</div>` : ""}
         <div class="foot"><button class="btn btn-ghost" id="cn">Отмена</button><button class="btn btn-primary" id="sv">${ADMIN ? "Сохранить" : "Отправить на модерацию"}</button></div>`;
       const rq = $("#rq", m.el); rq.oninput = () => { q = rq.value.toLowerCase(); const pos = rq.selectionStart; draw(); const n = $("#rq", m.el); n.focus(); n.setSelectionRange(pos, pos); };
       m.el.querySelectorAll("[data-c]").forEach((cb) => cb.onchange = () => { const x = cands.find((y) => y.char_id === cb.dataset.c); if (cb.checked) sel.set(x.uid, x); else { sel.delete(x.uid); liaisons.delete(x.uid); } draw(); });
+      m.el.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => { sel.delete(b.dataset.rm); liaisons.delete(b.dataset.rm); draw(); });
       m.el.querySelectorAll("[data-l]").forEach((cb) => cb.onchange = () => { cb.checked ? liaisons.add(cb.dataset.l) : liaisons.delete(cb.dataset.l); cb.closest(".cand").classList.toggle("on", cb.checked); });
       $("#cn", m.el).onclick = m.close;
       $("#sv", m.el).onclick = (e) => busy(e.currentTarget, async () => {
@@ -419,7 +455,7 @@
     const items = [...await CP.getLogos()];
     const m = modal("Заготовленные логотипы", ""); 
     const draw = () => {
-      m.el.innerHTML = `<p class="muted" style="margin-bottom:1rem">Залейте картинку на GitHub и вставьте ссылку. Связной выбирает логотип только из этого списка.</p>
+      m.el.innerHTML = `<p class="muted" style="margin-bottom:1rem">Залейте картинку на GitHub и вставьте ссылку. Модератор КП выбирает логотип только из этого списка.</p>
         ${items.map((l, i) => `<div class="logorow"><span class="logo"><img src="${esc(l.url)}" alt=""></span><div style="min-width:0"><b>${esc(l.label || "Без названия")}</b><div class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.url)}</div></div><button class="ibtn danger" data-rm="${i}">${IC.trash}</button></div>`).join("") || `<div class="muted" style="margin-bottom:1rem">Пока пусто</div>`}
         <div class="form-group"><label>Ссылка на картинку</label><input id="lu" placeholder="https://raw.githubusercontent.com/…"></div>
         <div class="form-group"><label>Название</label><input id="ll" maxlength="30"></div>
@@ -438,7 +474,7 @@
       activities: `<div class="form-group"><label>Название</label><input id="f1" maxlength="80" value="${esc(p?.title || "")}" placeholder="Слив очков бездны"></div>
         <div class="form-group"><label>Описание</label><textarea id="f2" maxlength="600">${esc(p?.text || "")}</textarea></div>
         <div class="form-group"><label>Дата и время (таймер, необязательно)</label><input id="f3" type="datetime-local" value="${toInput(p?.starts_at)}"></div>
-        <label class="row" style="gap:.6rem"><input id="f4" type="checkbox" style="width:18px;height:18px" ${p ? "" : "checked"}>Уведомить участников КП</label>`,
+        <label class="row" style="gap:.7rem;cursor:pointer"><input id="f4" type="checkbox" class="rnd" ${p ? "" : "checked"}>Уведомить участников КП</label>`,
       builds: `<div class="form-group"><label>Название билда</label><input id="f1" maxlength="80" value="${esc(p?.title || "")}"></div>
         <div class="form-group"><label>Оружие</label><div class="row"><select id="w1" style="flex:1">${wopts(p?.weapons?.[0])}</select><select id="w2" style="flex:1">${wopts(p?.weapons?.[1])}</select></div></div>
         <div class="form-group"><label>Ссылка (questlog и подобные)</label><input id="f3" value="${esc(p?.url || "")}" placeholder="https://questlog.gg/…"></div>
@@ -481,7 +517,7 @@
     S.chat = { cp: c, msgs: [], unsub: null, open: false };
     const scrim = document.createElement("div"); scrim.className = "chat-scrim";
     const panel = document.createElement("aside"); panel.className = "chat"; panel.setAttribute("aria-label", "Чат КП");
-    panel.innerHTML = `<div class="chat-h"><div><b>Чат КП</b><span class="muted">${esc(c.name)} · только участники и администратор</span></div><button class="ibtn" id="chx" aria-label="Закрыть">${IC.x}</button></div>
+    panel.innerHTML = `<div class="chat-h"><div><b>Чат КП</b><span class="muted">${esc(c.name)} · только для своих</span></div><button class="ibtn" id="chx" aria-label="Закрыть">${IC.x}</button></div>
       <div class="chat-list" id="chl"></div>
       <div class="chat-f"><textarea id="cht" rows="1" maxlength="1000" placeholder="Сообщение…"></textarea><button class="btn btn-primary" id="chs" aria-label="Отправить">${IC.send}</button></div>`;
     document.body.append(scrim, panel);
