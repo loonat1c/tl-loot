@@ -18,6 +18,8 @@ const pack = (n, by) => ({
   link: n.link || "",
   ts: Date.now(),
   by: by || null,
+  audience: n.audience || "all",     // "mods" — только Модераторам КП
+  joint_id: n.joint_id || "",        // связь с совместной активностью (для правил)
 });
 const quiet = (p) => p.catch((e) => { console.warn("Уведомление не отправлено:", e?.message || e); return null; });
 
