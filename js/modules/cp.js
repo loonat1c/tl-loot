@@ -85,8 +85,8 @@ export async function hasApprovedCharacter() {
 const CI = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const CONTACT_TYPES = {
   telegram: { label: "Telegram", color: "#2aabee", cta: "Написать в Telegram", hint: "@username", icon: CI('<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>') },
-  vk:       { label: "VK",       color: "#2787f5", cta: "Профиль во VK",      hint: "vk.com/id или короткое имя", icon: CI('<rect x="2.5" y="5" width="19" height="14" rx="5"/><path d="M7.5 9.500l2.2 5M12.5 14.500l2.3-5M10 12.500h2.3"/>') },
-  discord:  { label: "Discord",  color: "#5865f2", cta: "Ник в Discord",      hint: "ваш ник в Discord", icon: CI('<rect x="2.5" y="6.5" width="19" height="11" rx="5.5"/><circle cx="8.8" cy="12" r="1.1"/><circle cx="15.2" cy="12" r="1.1"/>') },
+  vk:       { label: "VK",       color: "#2787f5", cta: "Написать во VK",        hint: "vk.com/id или короткое имя", icon: CI('<rect x="2.5" y="5" width="19" height="14" rx="5"/><path d="M7.5 9.500l2.2 5M12.5 14.500l2.3-5M10 12.500h2.3"/>') },
+  discord:  { label: "Discord",  color: "#5865f2", cta: "Скопировать ник Discord", hint: "ваш ник в Discord", icon: CI('<rect x="2.5" y="6.5" width="19" height="11" rx="5.5"/><circle cx="8.8" cy="12" r="1.1"/><circle cx="15.2" cy="12" r="1.1"/>') },
   email:    { label: "E-mail",   color: "#f59e0b", cta: "Написать на e-mail", hint: "name@example.com", icon: CI('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 8l9 6 9-6"/>') },
 };
 const strip = (v) => String(v || "").trim().replace(/^https?:\/\//i, "").replace(/^(www\.)?(t\.me|telegram\.me|vk\.com|vk\.ru)\//i, "").replace(/^@/, "").replace(/\/+$/, "");
@@ -102,10 +102,10 @@ export function normalizeContact(type, raw) {
 // Данные для кнопки: либо href (ссылка скрыта за кнопкой), либо copy (Discord)
 export function contactInfo(cp) {
   let c = cp?.contact; if (!c) return null;
-  if (typeof c === "string") return { type: "other", color: "#64748b", cta: "Скопировать контакт", icon: CONTACT_TYPES.discord.icon, copy: c };
+  if (typeof c === "string") return { type: "other", color: "#64748b", cta: "Связаться", title: "Скопировать контакт", icon: CONTACT_TYPES.discord.icon, copy: c };
   const t = CONTACT_TYPES[c.type]; if (!t || !c.value) return null;
   const href = { telegram: `https://t.me/${c.value}`, vk: `https://vk.com/${c.value}`, email: `mailto:${c.value}` }[c.type] || "";
-  return { type: c.type, color: t.color, cta: t.cta, icon: t.icon, href, copy: href ? "" : c.value };
+  return { type: c.type, color: t.color, cta: "Связаться", title: t.cta, icon: t.icon, href, copy: href ? "" : c.value };
 }
 
 // Публичная сводка для главной (сами КП обычным игрокам не видны): stats/cps = { count, members }
