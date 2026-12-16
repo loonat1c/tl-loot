@@ -161,6 +161,14 @@
     .wchip { display: inline-flex; padding: 0.28rem 0.8rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; color: hsl(var(--wh) 45% 36%); background: hsl(var(--wh) 55% 58% / 0.14); border: 1px solid hsl(var(--wh) 50% 52% / 0.32); }
     [data-theme="tl"] .wchip { color: hsl(var(--wh) 60% 78%); }
 
+    /* Совместные активности */
+    .offers { display: grid; gap: 0.7rem; padding: 1.1rem 1.3rem; border-radius: 24px; border-color: color-mix(in srgb, var(--warning) 40%, var(--glass-line)); background: color-mix(in srgb, var(--warning) 7%, transparent), var(--glass-fill); }
+    .offer { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 0.7rem 0.9rem; border-radius: 16px; background: color-mix(in srgb, var(--solid) 45%, transparent); border: 1px solid var(--border-soft); }
+    .offer-t { display: grid; gap: 0.15rem; min-width: 0; flex: 1 1 260px; } .offer-t .muted { overflow-wrap: anywhere; }
+    .tbadge { display: inline-grid; place-items: center; min-width: 19px; height: 19px; margin-left: 0.45rem; padding: 0 5px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; color: #fff; background: var(--danger); vertical-align: 1px; }
+    #jbox { display: grid; gap: 0.2rem; padding: 0.9rem; margin: 0.6rem 0; border-radius: 16px; border: 1px dashed var(--border); background: color-mix(in srgb, var(--solid) 40%, transparent); }
+    #jbox[hidden] { display: none; }
+
     /* Участники внутри КП */
     .mem-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1rem; }
     .mem { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 1rem; align-items: center; padding: 1.1rem 1.2rem; border-radius: 26px; animation: cpIn 0.55s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); transition: transform 0.4s var(--spring), box-shadow 0.35s;
@@ -463,7 +471,7 @@
         </div>
         <div class="actions row">${mgr ? `<button class="btn btn-ghost" id="editcp">${IC.edit}Изменить</button>` : ""}${ADMIN ? `<button class="btn btn-ghost" id="delcp" style="color:var(--danger)">${IC.trash}</button>` : ""}</div>
       </section>
-      <nav class="glass tabs" id="tabs"><i class="ind"></i>${TABS.map(([k, l]) => `<button data-t="${k}" class="${S.tab === k ? "on" : ""}">${l}</button>`).join("")}</nav>
+      <nav class="glass tabs" id="tabs"><i class="ind"></i>${TABS.map(([k, l]) => `<button data-t="${k}" class="${S.tab === k ? "on" : ""}">${l}${k === "activities" && pendingIn(c) ? `<span class="tbadge">${pendingIn(c)}</span>` : ""}</button>`).join("")}</nav>
       <section id="pane"></section>
       ${canChat(c) ? `<button class="chat-fab" id="chatfab">${IC.chat}Чат<span class="cnt"></span></button>` : ""}`;
     $("#back").onclick = () => go(null);
@@ -471,8 +479,21 @@
     $("#delcp")?.addEventListener("click", async () => { if (await ask(`Удалить «${c.name}»?`, "КП исчезнет из списка. Контент внутри останется в базе, но будет недоступен.")) { await CP.deleteCp(c.id); toast("КП удалена"); await reload(); go(null); } });
     $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) setTab(b.dataset.t); });
     CP.myDisplayName(c).then((nm) => { S.myName = nm; });
+    if (canManage(c)) loadOffers(c).then(paintTabBadge);   // бейдж с числом входящих предложений
     if (canChat(c)) initChat(c);
     renderPane(); requestAnimationFrame(moveInd); tuneLogos();
+  }
+  const pendingIn = (c) => canManage(c) ? (S.posts[c.id + "offers"] || []).filter((o) => o.status === "pending" && o.to_cp === c.id).length : 0;
+  function paintTabBadge() {
+    const b = $('#tabs [data-t="activities"]'); if (!b || !S.cp) return;
+    const n = pendingIn(S.cp); b.querySelector(".tbadge")?.remove();
+    if (n) b.insertAdjacentHTML("beforeend", `<span class="tbadge">${n}</span>`);
+    moveInd();
+  }
+  async function loadOffers(c, force = false) {
+    if (S.posts[c.id + "offers"] && !force) return S.posts[c.id + "offers"];
+    try { S.posts[c.id + "offers"] = await CP.getOffers(c.id); } catch (e) { console.warn("offers:", e?.message || e); S.posts[c.id + "offers"] = []; }
+    return S.posts[c.id + "offers"];
   }
   function moveInd() {
     const t = $("#tabs"), b = t?.querySelector("button.on"), ind = t?.querySelector(".ind"); if (!b || !ind) return;
@@ -486,10 +507,11 @@
     if (t === "members") return paneMembers(pane, c);
     if (!S.posts[c.id + t]) {
       pane.innerHTML = `<div class="pane"><div class="skeleton skeleton-row"></div><div class="skeleton skeleton-row"></div></div>`;
-      try { S.posts[c.id + t] = await CP.getPosts(c.id, t); } catch (e) { pane.innerHTML = `<div class="empty-box">Не удалось загрузить: ${esc(e.message)}</div>`; return; }
+      try { S.posts[c.id + t] = await CP.getPosts(c.id, t); if (t === "activities") await loadOffers(c); } catch (e) { pane.innerHTML = `<div class="empty-box">Не удалось загрузить: ${esc(e.message)}</div>`; return; }
       if (S.tab !== t || S.cp?.id !== c.id) return;
     }
-    const list = S.posts[c.id + t], mgr = canManage(c);
+    if (t === "activities") await loadOffers(c);
+    const list = t === "activities" ? [...S.posts[c.id + t], ...(S.posts[c.id + "offers"] || []).filter((o) => o.status === "accepted")] : S.posts[c.id + t], mgr = canManage(c);
     const add = (t === "activities" ? mgr : canChat(c)) ? `<div class="row"><button class="btn btn-primary" id="addpost">${IC.plus}${{ activities: "Добавить активность", builds: "Добавить билд", tips: "Добавить запись" }[t]}</button></div>` : "";
     let items = [...list];
     if (t === "activities") {
@@ -497,8 +519,21 @@
       const g = (x) => (x.starts_at && x.starts_at > Date.now() - 36e5) ? 0 : (x.starts_at ? 2 : 1);
       items.sort((a, b) => g(a) - g(b) || (g(a) === 0 ? a.starts_at - b.starts_at : g(a) === 2 ? b.starts_at - a.starts_at : b.ts - a.ts));
     }
-    pane.innerHTML = `<div class="pane">${add}${items.length ? items.map((p, i) => postHtml(t, p, i, mgr)).join("") : `<div class="empty-box">${{ activities: "Активностей пока нет", builds: "Билдов пока нет", tips: "Записей пока нет" }[t]}</div>`}</div>`;
+    pane.innerHTML = `<div class="pane">${add}${t === "activities" ? offersHtml(c) : ""}${items.length ? items.map((p, i) => postHtml(t, p, i, mgr)).join("") : `<div class="empty-box">${{ activities: "Активностей пока нет", builds: "Билдов пока нет", tips: "Записей пока нет" }[t]}</div>`}</div>`;
     $("#addpost")?.addEventListener("click", () => postForm(t, null));
+  }
+
+  // Блок «ждут ответа» — только Модераторам КП и админу
+  function offersHtml(c) {
+    if (!canManage(c)) return "";
+    const list = (S.posts[c.id + "offers"] || []).filter((o) => o.status === "pending");
+    if (!list.length) return "";
+    return `<div class="glass offers"><b>Совместные активности: ждут ответа</b>${list.map((o) => {
+      const inc = o.to_cp === c.id;
+      return `<div class="offer" data-oid="${esc(o.id)}"><div class="offer-t"><b>${esc(o.title)}</b>
+        <span class="muted">${inc ? `Предложение от КП «${esc(o.from_name)}»` : `Вы предложили КП «${esc(o.to_name)}»`} · ${fmtDT(o.starts_at)}${o.need ? ` · нужно ${o.need} игроков` : ""}</span>${o.text ? `<span class="muted">${esc(o.text)}</span>` : ""}</div>
+        <div class="row">${inc ? `<button class="btn btn-success btn-sm" data-oacc>${IC.check}Принять</button><button class="btn btn-danger btn-sm" data-orej>${IC.x}Отклонить</button>` : `<button class="btn btn-ghost btn-sm" data-ocan>Отозвать</button>`}</div></div>`;
+    }).join("")}</div>`;
   }
 
   function rxHtml(path, p) {
@@ -511,12 +546,12 @@
       ${used.length ? `<span class="rxwho">${used.map((x) => `<span style="--rc:${x.color}"><i></i>${esc(who(x))}</span>`).join("")}</span>` : ""}</div>`;
   }
   function postHtml(t, p, i, mgr) {
-    const path = `cps/${S.cp.id}/${t}/${p.id}`;
-    const tools = (mgr || (t !== "activities" && p.author_uid === CP.myUid())) ? `<div class="row"><button class="ibtn" data-edit="${p.id}" aria-label="Изменить">${IC.edit}</button><button class="ibtn danger" data-del="${p.id}" aria-label="Удалить">${IC.trash}</button></div>` : "";
-    const by = `<div class="by">${esc(p.author_name || "")} · ${fmtDT(p.ts)}</div>`;
+    const joint = !!p.from_cp, path = joint ? `cps/${S.cp.id}/offers/${p.id}` : `cps/${S.cp.id}/${t}/${p.id}`;
+    const tools = joint ? (ADMIN ? `<div class="row"><button class="ibtn danger" data-del="${p.id}" aria-label="Удалить">${IC.trash}</button></div>` : "") : (mgr || (t !== "activities" && p.author_uid === CP.myUid())) ? `<div class="row"><button class="ibtn" data-edit="${p.id}" aria-label="Изменить">${IC.edit}</button><button class="ibtn danger" data-del="${p.id}" aria-label="Удалить">${IC.trash}</button></div>` : "";
+    const by = `<div class="by">${esc(p.author_name || p.by_name || "")} · ${fmtDT(p.ts)}</div>`;
     if (t === "activities") {
       const live = p.starts_at && p.starts_at > Date.now() - 36e5;
-      return `<article class="glass post ${p.starts_at && !live ? "past" : ""}" style="--i:${i}" data-id="${p.id}"><div class="post-h"><div><h3>${esc(p.title)}</h3>${p.starts_at ? `<div class="muted">${IC.clock.replace('class="i"', 'class="i" style="width:14px;height:14px;vertical-align:-2px"')} ${fmtDT(p.starts_at)}</div>` : ""}</div>${tools}</div>
+      return `<article class="glass post ${p.starts_at && !live ? "past" : ""}" style="--i:${i}" data-id="${p.id}"><div class="post-h"><div><h3>${esc(p.title)}</h3>${joint ? `<div class="chips" style="margin:.35rem 0"><span class="chip a">${IC.users}<span class="t">Совместно с КП «${esc(p.from_cp === S.cp.id ? p.to_name : p.from_name)}»</span></span>${p.need ? `<span class="chip">Нужно ${p.need} игроков</span>` : ""}</div>` : ""}${p.starts_at ? `<div class="muted">${IC.clock.replace('class="i"', 'class="i" style="width:14px;height:14px;vertical-align:-2px"')} ${fmtDT(p.starts_at)}</div>` : ""}</div>${tools}</div>
         ${p.starts_at ? `<div class="cdtiles" data-cdt="${p.starts_at}"${p.starts_at <= Date.now() ? ' data-done="1"' : ""}>${p.starts_at > Date.now() ? tiles(p.starts_at - Date.now()) : (p.starts_at > Date.now() - 36e5 ? '<span class="chip g">Идёт сейчас</span>' : '<span class="chip">Завершено</span>')}</div>` : ""}
         ${p.text ? `<p>${linkify(p.text)}</p>` : ""}${by}${rxHtml(path, p)}</article>`;
     }
@@ -549,10 +584,27 @@
       try { await CP.toggleReaction(path, rid, name, had); } catch (er) { toast("Не удалось поставить реакцию", "error"); if (had) map[uid] = name; else delete map[uid]; repaint(); }
       return;
     }
+    const off = e.target.closest(".offer");
+    if (off && S.cp) {
+      const o = (S.posts[S.cp.id + "offers"] || []).find((x) => x.id === off.dataset.oid); if (!o) return;
+      const act = e.target.closest("[data-oacc]") ? "acc" : e.target.closest("[data-orej]") ? "rej" : e.target.closest("[data-ocan]") ? "can" : "";
+      if (!act) return;
+      await busy(e.target.closest("button"), async () => {
+        if (act === "can") await CP.cancelOffer(o); else await CP.decideOffer(o, act === "acc", S.myName || await CP.myDisplayName(S.cp));
+        await loadOffers(S.cp, true); await reload(false); paintTabBadge();
+        toast(act === "acc" ? "Активность зафиксирована в обеих КП" : act === "rej" ? "Предложение отклонено" : "Предложение отозвано", act === "rej" ? "error" : "success");
+        renderPane();
+      });
+      return;
+    }
     const post = e.target.closest(".post"); if (!post) return;
-    const t = S.tab, p = (S.posts[S.cp.id + t] || []).find((x) => x.id === post.dataset.id); if (!p) return;
-    if (e.target.closest("[data-edit]")) postForm(t, p);
-    if (e.target.closest("[data-del]") && await ask("Удалить запись?", "Это действие нельзя отменить.")) {
+    const t = S.tab, isJ = t === "activities" && !(S.posts[S.cp.id + t] || []).some((x) => x.id === post.dataset.id);
+    const p = (S.posts[S.cp.id + (isJ ? "offers" : t)] || []).find((x) => x.id === post.dataset.id); if (!p) return;
+    if (e.target.closest("[data-edit]") && !isJ) postForm(t, p);
+    if (isJ && e.target.closest("[data-del]") && await ask("Удалить совместную активность?", "Она исчезнет из обеих КП.")) {
+      await CP.deleteOffer(p); S.posts[S.cp.id + "offers"] = S.posts[S.cp.id + "offers"].filter((x) => x.id !== p.id); toast("Удалено"); renderPane(); return;
+    }
+    if (!isJ && e.target.closest("[data-del]") && await ask("Удалить запись?", "Это действие нельзя отменить.")) {
       await CP.deletePost(S.cp.id, t, p.id); S.posts[S.cp.id + t] = S.posts[S.cp.id + t].filter((x) => x.id !== p.id);
       if (t === "activities") await afterActivities();
       toast("Удалено"); renderPane();
@@ -663,7 +715,13 @@
       activities: `<div class="form-group"><label>Название</label><input id="f1" maxlength="80" value="${esc(p?.title || "")}" placeholder="Слив очков бездны"></div>
         <div class="form-group"><label>Описание</label><textarea id="f2" maxlength="600">${esc(p?.text || "")}</textarea></div>
         <div class="form-group"><label>Дата и время (таймер, необязательно)</label><input id="f3" type="datetime-local" value="${toInput(p?.starts_at)}"></div>
-        <label class="row" style="gap:.7rem;cursor:pointer"><input id="f4" type="checkbox" class="rnd" ${p ? "" : "checked"}>Уведомить участников КП</label>`,
+        <label class="row" style="gap:.7rem;cursor:pointer"><input id="f4" type="checkbox" class="rnd" ${p ? "" : "checked"}><span id="f4l">Уведомить участников КП</span></label>
+        ${!p && S.cps.length > 1 ? `<label class="row" style="gap:.7rem;cursor:pointer;margin-top:.7rem"><input id="fj" type="checkbox" class="rnd"><span>Совместная активность с другой КП</span></label>
+        <div id="jbox" hidden>
+          <div class="form-group"><label>С какой КП</label><select id="fjc">${S.cps.filter((x) => x.id !== c.id).map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></div>
+          <div class="form-group"><label>Сколько игроков нужно всего</label><input id="fjn" type="number" min="2" max="60" value="12"></div>
+          <small class="muted">Предложение получат Модераторы КП выбранной команды и админ. Пока оно не принято, активность не фиксируется. Время обязательно.</small>
+        </div>` : ""}`,
       builds: `<div class="form-group"><label>Название билда</label><input id="f1" maxlength="80" value="${esc(p?.title || "")}"></div>
         <div class="form-group"><label>Оружие</label><div class="row"><select id="w1" style="flex:1">${wopts(p?.weapons?.[0])}</select><select id="w2" style="flex:1">${wopts(p?.weapons?.[1])}</select></div></div>
         <div class="form-group"><label>Ссылка (questlog и подобные)</label><input id="f3" value="${esc(p?.url || "")}" placeholder="https://questlog.gg/…"></div>
@@ -674,9 +732,18 @@
     };
     const m = modal(p ? "Изменить" : "Добавить", `${forms[t]}<div class="foot"><button class="btn btn-ghost" id="cn">Отмена</button><button class="btn btn-primary" id="sv">Сохранить</button></div>`);
     $("#cn", m.el).onclick = m.close;
+    $("#fj", m.el)?.addEventListener("change", (e) => { $("#jbox", m.el).hidden = !e.target.checked; $("#f4l", m.el).textContent = e.target.checked ? "Уведомить участников обеих КП после принятия" : "Уведомить участников КП"; });
     $("#sv", m.el).onclick = (e) => busy(e.currentTarget, async () => {
       const v = (id) => $(id, m.el)?.value.trim() || "";
       let data, announce = false;
+      if (t === "activities" && !p && $("#fj", m.el)?.checked) {   // совместная: уходит предложением другой КП
+        if (!v("#f1")) return toast("Укажите название", "error");
+        if (!v("#f3")) return toast("Для совместной активности нужно время", "error");
+        const to = S.cps.find((x) => x.id === $("#fjc", m.el).value); if (!to) return toast("Выберите КП", "error");
+        const need = Math.max(2, Math.min(60, +v("#fjn") || 12));
+        await CP.createOffer(c, to, { title: v("#f1"), text: v("#f2"), starts_at: new Date(v("#f3")).getTime(), need, notify: $("#f4", m.el).checked }, await CP.myDisplayName(c));
+        await loadOffers(c, true); m.close(); toast(`Предложение отправлено КП «${to.name}»`); renderPane(); return;
+      }
       if (t === "activities") {
         if (!v("#f1")) return toast("Укажите название", "error");
         const at = v("#f3") ? new Date(v("#f3")).getTime() : null;
