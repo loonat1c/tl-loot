@@ -121,6 +121,16 @@
     .mb .av { width: 100%; max-width: 40px; height: auto; aspect-ratio: 1; font-size: 0.9rem; transition: transform 0.4s var(--spring); }
     .mb:hover .av { transform: translateY(-3px) scale(1.06); }
     .mb small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.68rem; color: var(--text-muted); }
+    .rrow { display: flex; align-items: center; gap: 0.8rem; flex-wrap: nowrap; padding: 0.45rem 0.7rem; border-radius: 16px; border: 1px dashed var(--border); background: color-mix(in srgb, var(--solid) 38%, transparent); }
+    .rrow .rl { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+    .rb { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; flex: 1; }
+    .rb .av { width: 28px; height: 28px; font-size: 0.75rem; } .rb small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.72rem; color: var(--text-muted); }
+    .seg { display: inline-flex; gap: 3px; padding: 4px; border-radius: 14px; background: var(--bg-card2); border: 1px solid var(--border-soft); }
+    .seg button { border: 0; background: transparent; font: inherit; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); padding: 0.4rem 0.9rem; border-radius: 10px; cursor: pointer; transition: background-color 0.25s, color 0.25s; }
+    .seg button.on { background: var(--accent); color: var(--accent-text); }
+    .pk.res { background: color-mix(in srgb, var(--solid) 45%, transparent); color: var(--text-muted); border-style: dashed; }
+    .pk .mv { background: transparent; } .pk .mv:hover { background: var(--accent); color: #fff; }
+    .mem.reserve { opacity: 0.88; border-style: dashed; }
     .kp-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: nowrap; margin-top: auto; padding-top: 0.2rem; }
     .kp-foot > * { min-width: 0; } .kp-foot .cbtn, .kp-foot .btn { flex: none; } .kp-foot .chip { font-size: 0.72rem; padding: 0.28rem 0.65rem; }
     @media (max-width: 1100px) { .kp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -272,7 +282,7 @@
   import { fmtCountdown } from "../js/modules/cp-ui.js";
   import { query, orderBy, limit, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-  const { MAX_MEMBERS, REACTIONS, safeUrl, hostOf, canManage, canChat, isMember, isLiaison, liaisonNames } = CP;
+  const { MAX_MEMBERS, MAX_RESERVE, REACTIONS, safeUrl, hostOf, canManage, canChat, isMember, isLiaison, liaisonNames } = CP;
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ico = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -284,6 +294,7 @@
     check: ico('<path d="M20 6L9 17l-5-5"/>'), x: ico('<path d="M18 6L6 18M6 6l12 12"/>'), send: ico('<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>'),
     img: ico('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>'), clock: ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
     lock: ico('<rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V8a4 4 0 018 0v3"/>'), crown: ico('<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>'),
+    swap: ico('<path d="M7 7h11l-3-3M17 17H6l3 3"/>'),
     plusS: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
   };
   const toast = (msg, type = "success") => { const t = document.createElement("div"); t.className = `toast ${type}`; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); };
@@ -423,6 +434,7 @@
         <div class="mgrid">${Array.from({ length: MAX_MEMBERS }, (_, k) => ms[k]
           ? `<div class="mb" title="${esc(ms[k].name)}"><span class="av" style="--ah:${hashHue(ms[k].name)}">${initial(ms[k].name)}${mods.has(ms[k].uid) ? `<span class="crown">${IC.crown}</span>` : ""}</span><small>${esc(ms[k].name)}</small></div>`
           : `<div class="mb"><span class="av empty"></span><small>свободно</small></div>`).join("")}</div>
+        <div class="rrow"><span class="rl">Резерв</span>${[0, 1].map((k) => (c.reserves || [])[k] ? `<span class="rb" title="${esc(c.reserves[k].name)}"><span class="av" style="--ah:${hashHue(c.reserves[k].name)}">${initial(c.reserves[k].name)}</span><small>${esc(c.reserves[k].name)}</small></span>` : `<span class="rb"><span class="av empty"></span><small>свободно</small></span>`).join("")}</div>
         <div class="kp-foot">
           ${contactBtn(c) || `<span class="muted">Контакт не указан</span>`}
           ${can ? `<button type="button" class="btn btn-primary btn-sm open">Открыть${IC.arrow.replace('class="i"', 'class="i" style="margin:0 0 0 .35rem"')}</button>` : `<span class="chip">${IC.lock}Только для участников</span>`}
@@ -467,7 +479,7 @@
         <div style="min-width:0">
           <span class="eyebrow">Констант-пати</span>
           <h1>${esc(c.name)}</h1>
-          <div class="hero-line"><span class="chip">${n}/${MAX_MEMBERS} ${plural(n, "участник", "участника", "участников")}</span>${modChip(c)}${contactBtn(c)}</div>
+          <div class="hero-line"><span class="chip">${n}/${MAX_MEMBERS} ${plural(n, "участник", "участника", "участников")}</span>${(c.reserves || []).length ? `<span class="chip">Резерв ${(c.reserves || []).length}/${MAX_RESERVE}</span>` : ""}${modChip(c)}${contactBtn(c)}</div>
         </div>
         <div class="actions row">${mgr ? `<button class="btn btn-ghost" id="editcp">${IC.edit}Изменить</button>` : ""}${ADMIN ? `<button class="btn btn-ghost" id="delcp" style="color:var(--danger)">${IC.trash}</button>` : ""}</div>
       </section>
@@ -619,15 +631,21 @@
     const mgr = canManage(c), p = c.pending_roster, cur = new Set(c.member_uids || []), mods = new Set(c.liaison_uids || []);
     let banner = "";
     if (p && (ADMIN || isLiaison(c))) {
-      const add = p.members.filter((m) => !cur.has(m.uid)), del = (c.members || []).filter((m) => !p.member_uids.includes(m.uid));
+      const curM = new Set(c.member_uids || []), curR = new Set(c.reserve_uids || []), pm = new Set(p.member_uids || []), pr = new Set(p.reserve_uids || []), ch = [];
+      [...(p.members || []), ...(p.reserves || [])].forEach((m) => { const inR = pr.has(m.uid);
+        if (!curM.has(m.uid) && !curR.has(m.uid)) ch.push(`<span class="chip g">+ ${esc(m.name)}${inR ? " · резерв" : ""}</span>`);
+        else if (curM.has(m.uid) && inR) ch.push(`<span class="chip a">${esc(m.name)} → в резерв</span>`);
+        else if (curR.has(m.uid) && pm.has(m.uid)) ch.push(`<span class="chip a">${esc(m.name)} → в основной</span>`); });
+      [...(c.members || []), ...(c.reserves || [])].forEach((m) => { if (!pm.has(m.uid) && !pr.has(m.uid)) ch.push(`<span class="chip w del">${esc(m.name)}</span>`); });
       banner = `<div class="banner"><b>Изменение состава на модерации</b><span class="muted">Предложил: ${esc(p.by_name || "Модератор КП")} · ${fmtDT(p.at)}</span>
-        <div class="diff">${add.map((m) => `<span class="chip g">+ ${esc(m.name)}</span>`).join("")}${del.map((m) => `<span class="chip w del">${esc(m.name)}</span>`).join("")}${!add.length && !del.length ? `<span class="muted">Состав тот же</span>` : ""}</div>
+        <div class="diff">${ch.length ? ch.join("") : `<span class="muted">Состав тот же</span>`}</div>
         ${ADMIN ? `<input id="mcomment" placeholder="Комментарий для Модератора КП (необязательно)" maxlength="140"><div class="row"><button class="btn btn-success" id="mok">${IC.check}Одобрить</button><button class="btn btn-danger" id="mno">${IC.x}Отклонить</button></div>` : `<div class="row"><button class="btn btn-ghost btn-sm" id="mwd">Отозвать заявку</button></div>`}</div>`;
     }
     const ms = c.members || [];
     pane.innerHTML = `<div class="pane">${banner}
       ${mgr ? `<div class="row"><button class="btn btn-primary" id="roster">${IC.users}Изменить состав</button>${!ADMIN ? `<span class="muted">Изменения отправятся администратору на проверку</span>` : ""}</div>` : ""}
-      ${ms.length ? `<div class="mem-grid">${ms.map((m, i) => { const mod = mods.has(m.uid); return `<div class="glass spot mem ${mod ? "mod" : ""}" style="--i:${i};--ah:${hashHue(m.name)}"><span class="av">${initial(m.name)}${mod ? `<span class="crown">${IC.crown}</span>` : ""}</span><div style="min-width:0"><b>${esc(m.name)}</b><span class="muted">${mod ? "Модератор КП" : "Участник"}${m.uid === CP.myUid() ? " · это вы" : ""}</span></div></div>`; }).join("")}</div>` : `<div class="empty-box">В КП пока нет участников</div>`}</div>`;
+      ${ms.length ? `<div class="secthead" style="margin:.2rem 0 0">Основной состав · ${ms.length} из ${MAX_MEMBERS}</div><div class="mem-grid">${ms.map((m, i) => { const mod = mods.has(m.uid); return `<div class="glass spot mem ${mod ? "mod" : ""}" style="--i:${i};--ah:${hashHue(m.name)}"><span class="av">${initial(m.name)}${mod ? `<span class="crown">${IC.crown}</span>` : ""}</span><div style="min-width:0"><b>${esc(m.name)}</b><span class="muted">${mod ? "Модератор КП" : "Участник"}${m.uid === CP.myUid() ? " · это вы" : ""}</span></div></div>`; }).join("")}</div>` : `<div class="empty-box">В КП пока нет участников</div>`}
+      ${(c.reserves || []).length || mgr ? `<div class="secthead" style="margin:.4rem 0 0">Резерв · ${(c.reserves || []).length} из ${MAX_RESERVE}</div>${(c.reserves || []).length ? `<div class="mem-grid">${c.reserves.map((m, i) => `<div class="glass spot mem reserve" style="--i:${i};--ah:${hashHue(m.name)}"><span class="av">${initial(m.name)}</span><div style="min-width:0"><b>${esc(m.name)}</b><span class="muted">Резервный участник${m.uid === CP.myUid() ? " · это вы" : ""}</span></div></div>`).join("")}</div>` : `<div class="muted">Резервных участников нет</div>`}` : ""}</div>`;
     $("#roster")?.addEventListener("click", () => rosterModal(c));
     $("#mok")?.addEventListener("click", (e) => busy(e.currentTarget, async () => { await CP.decideRoster(c, true, $("#mcomment").value.trim()); await reload(); toast("Состав одобрен"); renderCp(); }));
     $("#mno")?.addEventListener("click", (e) => busy(e.currentTarget, async () => { await CP.decideRoster(c, false, $("#mcomment").value.trim()); await reload(); toast("Заявка отклонена", "error"); renderCp(); }));
@@ -637,27 +655,43 @@
   async function rosterModal(c) {
     const m = modal("Состав КП", `<div class="skeleton skeleton-row"></div>`);
     let cands; try { cands = await CP.getCandidates(); } catch (e) { m.el.innerHTML = `<div class="empty-box">${esc(e.message)}</div>`; return; }
-    const taken = new Set(S.cps.filter((x) => x.id !== c.id).flatMap((x) => x.member_uids || []));
-    const sel = new Map((c.pending_roster && !ADMIN ? c.pending_roster.members : c.members || []).map((x) => [x.uid, x]));
-    const liaisons = new Set(c.liaison_uids || []); let q = "";
+    const taken = new Set(S.cps.filter((x) => x.id !== c.id).flatMap((x) => [...(x.member_uids || []), ...(x.reserve_uids || [])]));
+    const base = c.pending_roster && !ADMIN ? c.pending_roster : c;
+    const sel = new Map((base.members || []).map((x) => [x.uid, x])), res = new Map((base.reserves || []).map((x) => [x.uid, x]));
+    const liaisons = new Set(c.liaison_uids || []); let q = "", target = "main";
+    const chip = (x, isRes) => `<span class="chip ${isRes ? "res" : "a"} pk">${esc(x.name)}<button type="button" class="mv" data-mv="${esc(x.uid)}" title="${isRes ? "В основной состав" : "В резерв"}" aria-label="Переместить">${IC.swap}</button><button type="button" data-rm="${esc(x.uid)}" aria-label="Убрать">${IC.x}</button></span>`;
     const draw = () => {
-      const list = cands.filter((x) => x.name.toLowerCase().includes(q));
-      const picked = [...sel.values()];
+      const list = cands.filter((x) => x.name.toLowerCase().includes(q)), picked = [...sel.values()];
+      const full = target === "main" ? sel.size >= MAX_MEMBERS : res.size >= MAX_RESERVE;
       m.el.innerHTML = `<div class="form-group"><label>Выберите игроков</label><input id="rq" placeholder="Поиск по нику" value="${esc(q)}"></div>
-        <div class="candlist">${list.map((x) => { const on = sel.get(x.uid)?.char_id === x.char_id, other = sel.has(x.uid) && !on, dis = taken.has(x.uid) || other || (!on && sel.size >= MAX_MEMBERS); return `<label class="cand ${on ? "on" : ""} ${dis ? "dis" : ""}"><input type="checkbox" class="rnd" data-c="${x.char_id}" ${on ? "checked" : ""} ${dis && !on ? "disabled" : ""}><span>${esc(x.name)}</span><span class="muted">${taken.has(x.uid) ? "в другой КП" : other ? "уже выбран другой персонаж" : ""}</span></label>`; }).join("") || `<div class="muted" style="padding:1rem">Никого не найдено</div>`}</div>
-        <div class="secthead">Выбраны: ${sel.size} из ${MAX_MEMBERS}</div>
-        <div class="picked">${picked.length ? picked.map((x) => `<span class="chip a pk">${esc(x.name)}<button type="button" data-rm="${esc(x.uid)}" aria-label="Убрать">${IC.x}</button></span>`).join("") : `<span class="muted">Пока никого</span>`}</div>
-        ${ADMIN && picked.length ? `<div class="secthead">Модератор КП <span style="font-weight:500">— обычно один, можно отметить нескольких</span></div><div class="candlist" style="max-height:none">${picked.map((x) => `<label class="cand ${liaisons.has(x.uid) ? "on" : ""}"><input type="checkbox" class="rnd" data-l="${esc(x.uid)}" ${liaisons.has(x.uid) ? "checked" : ""}><span>${esc(x.name)}</span><span></span></label>`).join("")}</div>` : ""}
+        <div class="row" style="margin-bottom:.5rem"><span class="muted">Добавлять в:</span><div class="seg"><button type="button" data-tg="main" class="${target === "main" ? "on" : ""}">Основной состав ${sel.size}/${MAX_MEMBERS}</button><button type="button" data-tg="res" class="${target === "res" ? "on" : ""}">Резерв ${res.size}/${MAX_RESERVE}</button></div></div>
+        <div class="candlist">${list.map((x) => { const inM = sel.get(x.uid)?.char_id === x.char_id, inR = res.get(x.uid)?.char_id === x.char_id, on = inM || inR, other = (sel.has(x.uid) || res.has(x.uid)) && !on, dis = taken.has(x.uid) || other || (!on && full); return `<label class="cand ${on ? "on" : ""} ${dis ? "dis" : ""}"><input type="checkbox" class="rnd" data-c="${x.char_id}" ${on ? "checked" : ""} ${dis && !on ? "disabled" : ""}><span>${esc(x.name)}</span><span class="muted">${taken.has(x.uid) ? "в другой КП" : other ? "уже выбран другой персонаж" : inR ? "резерв" : ""}</span></label>`; }).join("") || `<div class="muted" style="padding:1rem">Никого не найдено</div>`}</div>
+        <div class="secthead">Основной состав: ${sel.size} из ${MAX_MEMBERS}</div>
+        <div class="picked">${picked.length ? picked.map((x) => chip(x, false)).join("") : `<span class="muted">Пока никого</span>`}</div>
+        <div class="secthead">Резерв: ${res.size} из ${MAX_RESERVE}</div>
+        <div class="picked">${res.size ? [...res.values()].map((x) => chip(x, true)).join("") : `<span class="muted">Резервных нет</span>`}</div>
+        ${ADMIN && picked.length ? `<div class="secthead">Модератор КП <span style="font-weight:500">— из основного состава, обычно один, можно нескольких</span></div><div class="candlist" style="max-height:none">${picked.map((x) => `<label class="cand ${liaisons.has(x.uid) ? "on" : ""}"><input type="checkbox" class="rnd" data-l="${esc(x.uid)}" ${liaisons.has(x.uid) ? "checked" : ""}><span>${esc(x.name)}</span><span></span></label>`).join("")}</div>` : ""}
         <div class="foot"><button class="btn btn-ghost" id="cn">Отмена</button><button class="btn btn-primary" id="sv">${ADMIN ? "Сохранить" : "Отправить на модерацию"}</button></div>`;
       const rq = $("#rq", m.el); rq.oninput = () => { q = rq.value.toLowerCase(); const pos = rq.selectionStart; draw(); const n = $("#rq", m.el); n.focus(); n.setSelectionRange(pos, pos); };
-      m.el.querySelectorAll("[data-c]").forEach((cb) => cb.onchange = () => { const x = cands.find((y) => y.char_id === cb.dataset.c); if (cb.checked) sel.set(x.uid, x); else { sel.delete(x.uid); liaisons.delete(x.uid); } draw(); });
-      m.el.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => { sel.delete(b.dataset.rm); liaisons.delete(b.dataset.rm); draw(); });
+      m.el.querySelectorAll("[data-tg]").forEach((b) => b.onclick = () => { target = b.dataset.tg; draw(); });
+      m.el.querySelectorAll("[data-c]").forEach((cb) => cb.onchange = () => {
+        const x = cands.find((y) => y.char_id === cb.dataset.c);
+        if (cb.checked) (target === "main" ? sel : res).set(x.uid, x); else { sel.delete(x.uid); res.delete(x.uid); liaisons.delete(x.uid); }
+        draw();
+      });
+      m.el.querySelectorAll("[data-mv]").forEach((b) => b.onclick = () => {
+        const u = b.dataset.mv;
+        if (sel.has(u)) { if (res.size >= MAX_RESERVE) return toast("В резерве уже двое", "error"); res.set(u, sel.get(u)); sel.delete(u); liaisons.delete(u); }
+        else { if (sel.size >= MAX_MEMBERS) return toast("Основной состав заполнен", "error"); sel.set(u, res.get(u)); res.delete(u); }
+        draw();
+      });
+      m.el.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => { sel.delete(b.dataset.rm); res.delete(b.dataset.rm); liaisons.delete(b.dataset.rm); draw(); });
       m.el.querySelectorAll("[data-l]").forEach((cb) => cb.onchange = () => { cb.checked ? liaisons.add(cb.dataset.l) : liaisons.delete(cb.dataset.l); cb.closest(".cand").classList.toggle("on", cb.checked); });
       $("#cn", m.el).onclick = m.close;
       $("#sv", m.el).onclick = (e) => busy(e.currentTarget, async () => {
-        const by = await CP.myDisplayName(c), res = await CP.proposeRoster(c, [...sel.values()], by);
+        const by = await CP.myDisplayName(c), r = await CP.proposeRoster(c, [...sel.values()], by, [...res.values()]);
         if (ADMIN) await CP.setLiaisons({ ...c, member_uids: [...sel.keys()] }, [...liaisons]);
-        await reload(); m.close(); toast(res === "applied" ? "Состав сохранён" : "Отправлено на модерацию"); renderCp();
+        await reload(); m.close(); toast(r === "applied" ? "Состав сохранён" : "Отправлено на модерацию"); renderCp();
       });
     };
     draw();
