@@ -1,7 +1,7 @@
 // ====================================================
 // cp.js — КП (констант-пати): данные, права, действия
 //
-// cps/{id}                   — ПУБЛИЧНО для вошедших (список КП): name, logo, contact{type,value}, liaison_uids[], members[], member_uids[]
+// cps/{id}                   — ПУБЛИЧНО для вошедших (список КП): name, logo, contact{type,value}, liaison_uids[], members[], member_uids[], reserves[], reserve_uids[]
 // cps/{id}/offers/{jid}      — совместные активности: одинаковая копия лежит в обеих КП (from_cp, to_cp, status pending|accepted|declined|cancelled)
 // cps/{id}/meta/state        — ЗАКРЫТО (участники и админ): pending_roster{members,member_uids,by_uid,by_name,at}|null, upcoming[{id,title,at}]
 // cps/{id}/activities|builds|tips/{id} — контент вкладок (reactions: { like: { uid: имя }, ... })
@@ -20,6 +20,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const MAX_MEMBERS = 6;
+export const MAX_RESERVE = 2;   // резервные участники
 export const TABS = { activities: "activities", builds: "builds", tips: "tips" };
 
 // Реакции: строгие линейные иконки, без эмодзи
@@ -36,7 +37,8 @@ export const REACTIONS = [
 
 // ── Права ────────────────────────────────────────────
 export const myUid = () => currentUser?.uid || null;
-export const isMember  = (cp) => !!cp && !!myUid() && (cp.member_uids || []).includes(myUid());
+export const isReserve = (cp) => !!cp && !!myUid() && (cp.reserve_uids || []).includes(myUid());
+export const isMember  = (cp) => !!cp && !!myUid() && ((cp.member_uids || []).includes(myUid()) || isReserve(cp));   // резерв тоже имеет доступ в КП
 export const isLiaison = (cp) => !!cp && !!myUid() && (cp.liaison_uids || []).includes(myUid());
 export const liaisonNames = (cp) => (cp.members || []).filter((m) => (cp.liaison_uids || []).includes(m.uid)).map((m) => m.name);
 export const canManage = (cp) => isAdmin() || isLiaison(cp);
@@ -55,7 +57,7 @@ export const rid = () => Date.now().toString(36) + Math.random().toString(36).sl
 const sortCps = (a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || String(a.name).localeCompare(String(b.name), "ru");
 
 // Список КП маленький, поэтому читаем целиком; кэш в памяти + IndexedDB, свежие данные подтягиваются в фоне
-const isParticipantOf = (c) => isAdmin() || (c.member_uids || []).includes(myUid());
+const isParticipantOf = (c) => isAdmin() || (c.member_uids || []).includes(myUid()) || (c.reserve_uids || []).includes(myUid());
 // Список КП читают все вошедшие. Закрытые данные (заявка на состав, ближайшие активности) лежат в cps/{id}/meta/state
 // и подмешиваются только участникам и админу.
 export const getCps = (force = false) => {
@@ -173,15 +175,16 @@ const keepLiaisons = (cp, uids) => (cp.liaison_uids || []).filter((u) => uids.in
 
 // ── Состав и модерация ───────────────────────────────
 const slim = (m) => ({ uid: m.uid, char_id: m.char_id || "", name: m.name });
-export async function proposeRoster(cp, members, by) {
-  const list = members.slice(0, MAX_MEMBERS).map(slim);
+export async function proposeRoster(cp, members, by, reserves = []) {
+  const list = members.slice(0, MAX_MEMBERS).map(slim), main = new Set(list.map((m) => m.uid));
+  const res = reserves.filter((m) => !main.has(m.uid)).slice(0, MAX_RESERVE).map(slim);
+  const uids = list.map((m) => m.uid), ruids = res.map((m) => m.uid);
   if (isAdmin()) {   // админ применяет сразу
-    const uids = list.map((m) => m.uid);
-    await updateCp(cp.id, { members: list, member_uids: uids, pending_roster: null, liaison_uids: keepLiaisons(cp, uids) });
+    await updateCp(cp.id, { members: list, member_uids: uids, reserves: res, reserve_uids: ruids, pending_roster: null, liaison_uids: keepLiaisons(cp, uids) });
     await syncCpStats();
     return "applied";
   }
-  await updateCp(cp.id, { pending_roster: { members: list, member_uids: list.map((m) => m.uid), by_uid: myUid(), by_name: by || "", at: now() } });
+  await updateCp(cp.id, { pending_roster: { members: list, member_uids: uids, reserves: res, reserve_uids: ruids, by_uid: myUid(), by_name: by || "", at: now() } });
   return "pending";
 }
 export const withdrawRoster = (cp) => updateCp(cp.id, { pending_roster: null });
@@ -189,7 +192,7 @@ export const withdrawRoster = (cp) => updateCp(cp.id, { pending_roster: null });
 export async function decideRoster(cp, approve, comment = "") {
   const p = cp.pending_roster; if (!p) return;
   if (approve) {
-    await updateCp(cp.id, { members: p.members, member_uids: p.member_uids, pending_roster: null, liaison_uids: keepLiaisons(cp, p.member_uids) });
+    await updateCp(cp.id, { members: p.members, member_uids: p.member_uids, reserves: p.reserves || [], reserve_uids: p.reserve_uids || [], pending_roster: null, liaison_uids: keepLiaisons(cp, p.member_uids) });
     await syncCpStats();
   } else await updateCp(cp.id, { pending_roster: null });
   await notifyUser(p.by_uid, {
@@ -283,7 +286,7 @@ export const deleteMessage = (cpId, id) => deleteDoc(doc(db, "cps", cpId, "messa
 
 // Имя автора: персонаж из состава, иначе логин (админ)
 export async function myDisplayName(cp) {
-  const m = (cp?.members || []).find((x) => x.uid === myUid());
+  const m = [...(cp?.members || []), ...(cp?.reserves || [])].find((x) => x.uid === myUid());
   if (m) return m.name;
   const d = await getUserData(myUid());
   return d?.displayName || d?.username || (currentUser?.email || "").split("@")[0] || "Админ";
