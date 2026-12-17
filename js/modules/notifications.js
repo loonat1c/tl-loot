@@ -60,7 +60,7 @@ async function sync() {
   try { cps = await getCps(); } catch { cps = []; }
   // Заявки персонажей на модерацию — только админу (одно небольшое кэшированное чтение)
   try { pendChars = isAdmin() ? await cached("ntf_pend_chars", async () => (await getDocs(query(collection(db, "characters"), where("status", "==", "pending")))).docs.map((d) => ({ id: d.id, name: d.data().name || "—" })), { ttl: 60_000 }) : []; } catch { pendChars = []; }
-  const mine = cps.filter((c) => (c.member_uids || []).includes(uid)).map((c) => c.id);
+  const mine = cps.filter((c) => (c.member_uids || []).includes(uid) || (c.reserve_uids || []).includes(uid)).map((c) => c.id);
   const modOf = new Set(cps.filter((c) => (c.liaison_uids || []).includes(uid)).map((c) => c.id));   // события «только для модераторов КП»
   const jobs = [
     ["b", fetchSince(collection(db, "broadcasts"), st.since.b)],
