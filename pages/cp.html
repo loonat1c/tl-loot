@@ -123,6 +123,7 @@
     .mb small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.68rem; color: var(--text-muted); }
     .rrow { display: flex; align-items: center; gap: 0.8rem; flex-wrap: nowrap; padding: 0.45rem 0.7rem; border-radius: 16px; border: 1px dashed var(--border); background: color-mix(in srgb, var(--solid) 38%, transparent); }
     .rrow .rl { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+    .rav { display: flex; gap: 0.35rem; flex-wrap: nowrap; margin-left: auto; } .rav .av { width: 28px; height: 28px; font-size: 0.75rem; }
     .rb { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; flex: 1; }
     .rb .av { width: 28px; height: 28px; font-size: 0.75rem; } .rb small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.72rem; color: var(--text-muted); }
     .seg { display: inline-flex; gap: 3px; padding: 4px; border-radius: 14px; background: var(--bg-card2); border: 1px solid var(--border-soft); }
@@ -434,7 +435,7 @@
         <div class="mgrid">${Array.from({ length: MAX_MEMBERS }, (_, k) => ms[k]
           ? `<div class="mb" title="${esc(ms[k].name)}"><span class="av" style="--ah:${hashHue(ms[k].name)}">${initial(ms[k].name)}${mods.has(ms[k].uid) ? `<span class="crown">${IC.crown}</span>` : ""}</span><small>${esc(ms[k].name)}</small></div>`
           : `<div class="mb"><span class="av empty"></span><small>свободно</small></div>`).join("")}</div>
-        <div class="rrow"><span class="rl">Резерв</span>${[0, 1].map((k) => (c.reserves || [])[k] ? `<span class="rb" title="${esc(c.reserves[k].name)}"><span class="av" style="--ah:${hashHue(c.reserves[k].name)}">${initial(c.reserves[k].name)}</span><small>${esc(c.reserves[k].name)}</small></span>` : `<span class="rb"><span class="av empty"></span><small>свободно</small></span>`).join("")}</div>
+        <div class="rrow"><span class="rl">Резерв</span><span class="rav">${Array.from({ length: MAX_RESERVE }, (_, k) => (c.reserves || [])[k] ? `<span class="av" title="${esc(c.reserves[k].name)}" style="--ah:${hashHue(c.reserves[k].name)}">${initial(c.reserves[k].name)}</span>` : `<span class="av empty" title="свободно"></span>`).join("")}</span></div>
         <div class="kp-foot">
           ${contactBtn(c) || `<span class="muted">Контакт не указан</span>`}
           ${can ? `<button type="button" class="btn btn-primary btn-sm open">Открыть${IC.arrow.replace('class="i"', 'class="i" style="margin:0 0 0 .35rem"')}</button>` : `<span class="chip">${IC.lock}Только для участников</span>`}
@@ -681,7 +682,7 @@
       });
       m.el.querySelectorAll("[data-mv]").forEach((b) => b.onclick = () => {
         const u = b.dataset.mv;
-        if (sel.has(u)) { if (res.size >= MAX_RESERVE) return toast("В резерве уже двое", "error"); res.set(u, sel.get(u)); sel.delete(u); liaisons.delete(u); }
+        if (sel.has(u)) { if (res.size >= MAX_RESERVE) return toast("Резерв заполнен", "error"); res.set(u, sel.get(u)); sel.delete(u); liaisons.delete(u); }
         else { if (sel.size >= MAX_MEMBERS) return toast("Основной состав заполнен", "error"); sel.set(u, res.get(u)); res.delete(u); }
         draw();
       });
