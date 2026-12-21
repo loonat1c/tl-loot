@@ -20,7 +20,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const MAX_MEMBERS = 6;
-export const MAX_RESERVE = 2;   // резервные участники
+export const MAX_RESERVE = 5;   // резервные участники
 export const TABS = { activities: "activities", builds: "builds", tips: "tips" };
 
 // Реакции: строгие линейные иконки, без эмодзи
