@@ -593,7 +593,7 @@
   const POLL_CACHE = "tl_vote_poll_v1";
   const onPollErr = (e) => { console.error(e); $("hero").innerHTML = `<div class="hero-info"><h2>Не удалось загрузить голосование</h2><div class="hero-sub">Проверьте подключение и обновите страницу.</div></div>`; };
   V.watchPoll((p) => {
-    try { p ? localStorage.setItem(POLL_CACHE, JSON.stringify({ poll_id: p.poll_id, title: p.title, boss_ids: p.boss_ids, max_votes: p.max_votes, winners: p.winners, slots: p.slots, bonus: p.bonus, starts_ms: p.starts_ms, closes_ms: p.closes_ms })) : localStorage.removeItem(POLL_CACHE); } catch {}
+    try { p ? localStorage.setItem(POLL_CACHE, JSON.stringify({ poll_id: p.poll_id, title: p.title, boss_ids: p.boss_ids, max_votes: p.max_votes, winners: p.winners, slots: p.slots, starts_ms: p.starts_ms, closes_ms: p.closes_ms })) : localStorage.removeItem(POLL_CACHE); } catch {}
     pollReady ? applyPoll(p) : (pendingPoll = { p });
   }, onPollErr);
 
@@ -648,19 +648,10 @@
       </div>
       <div class="prog" id="prog"><i style="--w:0%"></i></div>
       <div class="mine" id="mine"></div>
-      <div class="bstrip" id="bstrip" hidden></div>
       <div class="anon">${IC.eye}<span>${S.admin ? "Голосование анонимное. Имена участников видите только вы — в блоке «Кто проголосовал» на вкладке результатов." : "Голосование анонимное: кто за кого голосовал, видит только администратор."}</span></div>`;
     tick(true);
     paintMine();
-    paintBonusStrip();
     paintView();
-  }
-
-  function paintBonusStrip() {
-    const el = $("bstrip"), p = S.poll; if (!el) return;
-    const list = Object.entries(p?.bonus || {}).map(([id, n]) => [S.bossById.get(id), n]).filter(([b]) => b && p.boss_ids.includes(b.id)).sort((a, b) => b[1] - a[1] || bySeniority(a[0], b[0]));
-    el.hidden = !list.length;
-    el.innerHTML = list.length ? `<span>${IC.plusc}Бонус за пропуск в прошлый раз</span>${list.map(([b, n]) => `<span class="bchip">${b.image ? `<img src="${esc(bossThumb(b.image))}" data-fb="${esc(bossFb(b.image))}" alt="" />` : ""}${esc(b.name)} <b>+${n}</b></span>`).join("")}` : "";
   }
 
   function tick(first) {
@@ -730,14 +721,13 @@
   const dropCount = (b) => (S.items === null ? "…" : (S.byBoss.get(b.id) || []).length);
 
   function cardHtml(b, i) {
-    const open = S.open.has(b.id), N = S.poll?.slots || 0, bonus = S.poll?.bonus?.[b.id] || 0;
+    const open = S.open.has(b.id), N = S.poll?.slots || 0;
     return `
-    <article class="bc${open ? " open" : ""}${bonus ? " has-bonus" : ""}" data-id="${esc(b.id)}" data-cls="${esc(b.boss_class || "")}" style="--i:${i}">
+    <article class="bc${open ? " open" : ""}" data-id="${esc(b.id)}" data-cls="${esc(b.boss_class || "")}" style="--i:${i}">
       <span class="spec"></span>
       <button class="bc-pick" type="button" aria-pressed="false" aria-label="Голосовать за босса ${esc(b.name)}">
         <span class="bc-glow"></span>
         <span class="bc-art${b.image ? "" : " empty"}" data-ch="${esc(initial(b.name))}">${b.image ? `<img src="${esc(bossThumb(b.image))}" data-fb="${esc(bossFb(b.image))}" alt="" loading="lazy" decoding="async" />` : ""}</span>
-        ${bonus ? `<span class="bc-bonus" title="За босса голосовали в прошлый раз, но трая он не получил">${IC.plusc}+${bonus} за пропуск</span>` : ""}
         <span class="bc-win">${IC.crown}<span class="wt">В рейд</span></span>
         <span class="bc-place" hidden></span>
         <span class="bc-state"><span class="off">${IC.plus}Выбрать</span><span class="on">${IC.check}Ваш выбор</span></span>
@@ -745,8 +735,7 @@
       <div class="bc-body">
         <h3>${esc(b.name)}</h3>
         <div class="chips">${b.level ? `<span class="chip">Ур. ${esc(b.level)}</span>` : ""}${b.boss_class ? `<span class="chip cls">${esc(CLS[b.boss_class] || "")}</span>` : ""}${b.era ? `<span class="chip">${esc(ERA[b.era] || b.era)}</span>` : ""}</div>
-        ${bonus ? `<div class="bnote">${IC.plusc}<span class="bn-t"></span></div>` : ""}
-        <div class="res"><div class="bar"><i class="v"></i>${N ? `<i class="b"></i>` : ""}</div><div class="nums"><span class="np">0%</span><span><b class="nn">0</b> <span class="nl">голосов</span><em class="nb"></em></span></div>${N ? `<div class="sl"><span class="pips" aria-hidden="true">${"<i></i>".repeat(Math.min(N, 20))}</span><span class="sl-t"></span></div>` : ""}</div>
+        <div class="res"><div class="bar"><i class="v"></i></div><div class="nums"><span class="np">0%</span><span><b class="nn">0</b> <span class="nl">голосов</span></span></div>${N ? `<div class="sl"><span class="pips" aria-hidden="true">${"<i></i>".repeat(Math.min(N, 20))}</span><span class="sl-t"></span></div>` : ""}</div>
         <button class="dbtn" type="button" aria-expanded="${open}"><span>${IC.bag}Что падает <em class="dc">· ${dropCount(b)}</em></span>${IC.chev}</button>
         <div class="dd"><div class="dd-in"><div class="dd-list">${open ? dropsHtml(b) : ""}</div></div></div>
       </div>
@@ -779,26 +768,17 @@
   function paintResults() {
     const t = S.t, p = S.poll, ended = S.state === "ended", total = t?.total || 0, sm = !!p?.slots;
     document.querySelectorAll(".bc").forEach((c) => {
-      const id = c.dataset.id, r = t?.rows.get(id), n = r?.count || 0, bonus = r?.bonus || 0, pend = p?.bonus?.[id] || 0;
+      const id = c.dataset.id, r = t?.rows.get(id), n = r?.count || 0;
       const nn = c.querySelector(".nn");
       if (nn.textContent !== String(n)) { nn.textContent = n; if (!reduce) { nn.classList.remove("bump"); void nn.offsetWidth; nn.classList.add("bump"); } }
       c.querySelector(".nl").textContent = votesWord(n);
-      const nb = c.querySelector(".nb"); nb.textContent = bonus ? `+${bonus}` : ""; nb.title = bonus ? "Бонус за пропуск в прошлый раз" : "";
-      c.querySelector(".np").textContent = sm ? `${Math.round((r?.pct || 0) * 100)}% веса` : `${Math.round((r?.pct || 0) * 100)}% участников`;
+      c.querySelector(".np").textContent = `${Math.round((r?.pct || 0) * 100)}% ${sm ? "голосов" : "участников"}`;
       const bar = c.querySelector(".bar");
       bar.style.setProperty("--w", ((r?.relV || 0) * 100).toFixed(1) + "%");
-      bar.style.setProperty("--bw", ((r?.relB || 0) * 100).toFixed(1) + "%");
       const pl = c.querySelector(".bc-place"), place = t?.place.get(id);
       const show = total > 0 && n > 0 && place <= 3;
       pl.hidden = !show; pl.textContent = show ? `#${place}` : ""; pl.className = `bc-place${show ? " p" + place : ""}`;
       c.classList.toggle("win", ended && !!t?.winnerIds.has(id));
-      c.classList.toggle("bonus-on", bonus > 0);
-      if (pend) {
-        c.querySelector(".bnote").classList.toggle("idle", n === 0);
-        c.querySelector(".bn-t").innerHTML = n > 0
-          ? `<b>Бонус +${pend} к голосам:</b> ${pend === 1 ? "босс не попал в рейд в прошлый раз" : `босс не попадал в рейд ${pend} раза подряд`}`
-          : `<b>Бонус +${pend} ждёт:</b> он добавится, как только за босса проголосует хотя бы один человек`;
-      }
       if (sm) {
         const s2 = r?.slots || 0;
         c.querySelectorAll(".pips i").forEach((i, k) => i.classList.toggle("on", k < s2));
@@ -886,8 +866,8 @@
 
   // Таблица расчёта: одна и та же для текущего голосования и для архива
   function tableHtml(rows) {
-    return `<div class="tbl"><table><thead><tr><th>Босс</th><th>Голоса</th><th>Бонус</th><th>Вес</th><th>Точная доля</th><th>Траев</th></tr></thead><tbody>${rows.map((r) =>
-      `<tr class="${r.weight ? "" : "z"}"><td title="${esc(r.name)}">${esc(r.name)}</td><td>${r.count}</td><td class="${r.bonus ? "pl" : ""}">${r.bonus ? "+" + r.bonus : "–"}</td><td>${r.weight}</td><td>${r.weight ? fmt2(r.quota) : "–"}</td><td><b>${r.slots}</b>${r.extra ? ` <small>по остатку</small>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
+    return `<div class="tbl"><table><thead><tr><th>Босс</th><th>Голоса</th><th>Траев</th></tr></thead><tbody>${rows.map((r) =>
+      `<tr class="${r.count ? "" : "z"}"><td title="${esc(r.name)}">${esc(r.name)}</td><td>${r.count}</td><td><b>${r.slots}</b></td></tr>`).join("")}</tbody></table></div>`;
   }
 
   function lineupHtml(t, p, ended) {
@@ -897,20 +877,6 @@
       <div class="lu-grid" style="--n:${p.slots}">${list.map((r, k) => { const b = S.bossById.get(r.id); return `<div class="lu" data-cls="${esc(b?.boss_class || "")}" style="grid-column:span ${r.slots};animation-delay:${k * 60}ms" title="${esc(bossName(r.id))} — ${r.slots} ${trWord(r.slots)}">${bossImgHtml(b)}<span class="lu-n">${esc(bossName(r.id))}</span><span class="lu-x">×${r.slots}</span></div>`; }).join("")}</div></div>`;
   }
 
-  // Что изменится в бонусах к следующему голосованию — всё видно заранее
-  function nextBonusHtml(t, p, sorted) {
-    const R = V.RULES, gain = [], used = [];
-    for (const b of sorted) {
-      const r = t.rows.get(b.id), before = p.bonus?.[b.id] || 0;
-      if (r.count > 0 && r.slots === 0) gain.push({ b, before, next: Math.min(R.CAP, before + R.STEP) });
-      else if (r.count > 0 && r.slots > 0 && before > 0) used.push({ b, before });
-    }
-    if (!gain.length && !used.length) return "";
-    const chip = (b, inner, off) => `<span class="bchip${off ? " off" : ""}">${off ? "" : bossImgHtml(b)}${esc(b.name)} ${inner}</span>`;
-    return `<div class="nextb"><div class="nb-h">${IC.plusc}К следующему голосованию</div>
-      ${gain.length ? `<div class="nb-l"><span>Голосовали, но трая нет — получат бонус:</span><div class="nb-c">${gain.map((x) => chip(x.b, `<b>+${x.next}</b>${x.next === x.before ? "<small>максимум</small>" : x.before ? `<small>было +${x.before}</small>` : ""}`)).join("")}</div><span>Бонус сработает, если за босса снова проголосуют. Если ${V.RULES.IDLE} ${plural(V.RULES.IDLE, "голосование", "голосования", "голосований")} подряд за него никто не голосует, бонус сгорает.</span></div>` : ""}
-      ${used.length ? `<div class="nb-l"><span>Босс получил трай — бонус обнуляется:</span><div class="nb-c">${used.map((x) => chip(x.b, `<small>был +${x.before}</small>`, true)).join("")}</div></div>` : ""}</div>`;
-  }
 
   function renderBoard(force) {
     const el = $("board"), p = S.poll;
@@ -931,9 +897,10 @@
         S.voters.filter((v) => (v.boss_ids || []).some((id) => p.boss_ids.includes(id))).sort((a, b) => String(a.character_name).localeCompare(String(b.character_name), "ru"))
           .map((v) => `<span class="chip" title="${esc((v.boss_ids || []).map(bossName).join(", "))}">${esc(v.character_name || "—")} · ${(v.boss_ids || []).filter((id) => p.boss_ids.includes(id)).length}</span>`).join("")
       }</div></details>` : "";
+    const sh = V.split(p.slots, V.RULES.RATIO.length);
     const calc = sm ? `<details class="calc"${S.calcOpen ? " open" : ""}><summary><span>Как посчитано</span>${IC.chev}</summary><div class="calc-in">
-        <p>Точная доля = <b>${p.slots} × вес босса ÷ ${t.W}</b> (сумма всех весов). Целая часть достаётся боссу сразу, оставшиеся траи отдаются тем, у кого дробная часть больше${ended ? "" : ". Пока голосование идёт, это прогноз"}.</p>
-        ${tableHtml(sorted.map((b) => { const r = t.rows.get(b.id); return { name: b.name, count: r.count, bonus: r.bonus, weight: r.weight, quota: r.quota, slots: r.slots, extra: r.extra }; }))}
+        <p>Боссы ранжируются по голосам. Траи (${p.slots}) получают три лучших в пропорции <b>${V.RULES.RATIO.join(" – ")}</b>: ${sh.map((x, i) => `${i + 1}-е место — ${x}`).join(", ")}. Бонусов за пропуск нет. При равенстве голосов выше босс, который раньше стоит в списке голосования${ended ? "" : ". Пока голосование идёт, это прогноз"}.</p>
+        ${tableHtml(sorted.map((b) => { const r = t.rows.get(b.id); return { name: b.name, count: r.count, slots: r.slots }; }))}
       </div></details>` : "";
     el.innerHTML = `
       <div class="glass board">
@@ -943,10 +910,9 @@
         ${sm ? lineupHtml(t, p, ended) : ""}
         <div class="rows">${sorted.map((b) => {
           const r = t.rows.get(b.id), pl = t.place.get(b.id), isWin = ended && t.winnerIds.has(b.id), prev = S.prevRel.get(b.id) || { v: 0, b: 0 };
-          const tags = (isWin ? `<span class="tag">${IC.crown}В рейд${sm ? ` ×${r.slots}` : ""}</span>` : sm && r.slots ? `<span class="tag soft">×${r.slots}</span>` : "")
-            + (r.bonus ? `<span class="tag bonus" title="Бонус за пропуск в прошлый раз">${IC.plusc}+${r.bonus} бонус</span>` : r.pending ? `<span class="tag bonus dim" title="Бонус добавится, когда за босса проголосуют">${IC.plusc}бонус +${r.pending} ждёт голоса</span>` : "");
+          const tags = (isWin ? `<span class="tag">${IC.crown}В рейд${sm ? ` ×${r.slots}` : ""}</span>` : sm && r.slots ? `<span class="tag soft">×${r.slots}</span>` : "");
           const rv = sm
-            ? `<b>${r.slots ? "×" + r.slots : "–"}</b><small>${r.count}${r.bonus ? ` <em>+${r.bonus}</em> = ${r.weight}` : ""} ${votesWord(r.bonus ? r.weight : r.count)}</small>`
+            ? `<b>${r.slots ? "×" + r.slots : "–"}</b><small>${r.count} ${votesWord(r.count)}</small>`
             : `<b>${r.count}</b>${Math.round(r.pct * 100)}%`;
           return `<div class="br p${r.count > 0 ? pl : 0}${isWin ? " win" : ""}" data-id="${esc(b.id)}" data-cls="${esc(b.boss_class || "")}">
             <span class="br-n">${r.weight > 0 ? pl : "–"}</span>
@@ -955,7 +921,6 @@
             <span class="br-v">${rv}</span></div>`;
         }).join("")}</div>
         ${calc}
-        ${ended && sm ? nextBonusHtml(t, p, sorted) : ""}
         ${names}
       </div>`;
     el.querySelector(".calc")?.addEventListener("toggle", (e) => { S.calcOpen = e.target.open; });
@@ -971,51 +936,43 @@
   function renderRules() {
     const el = $("rules"), p = S.poll;
     if (!p || S.state === "none" || !p.slots) { el.innerHTML = ""; return; }
-    const R = V.RULES, n = p.slots, was = el.querySelector("details")?.open;
+    const R = V.RULES, n = p.slots, was = el.querySelector("details")?.open, sh = V.split(n, R.RATIO.length);
     const cnt = [7, 4, 3, 2, 2, 1], ids = cnt.map((_, i) => "x" + i);
-    const ex = V.tally({ boss_ids: ids, slots: n, bonus: {} }, ids.flatMap((id, i) => Array.from({ length: cnt[i] }, () => ({ boss_ids: [id] })))), exs = ids.map((id) => ex.rows.get(id).slots);
+    const ex = V.tally({ boss_ids: ids, slots: n }, ids.flatMap((id, i) => Array.from({ length: cnt[i] }, () => ({ boss_ids: [id] })))), exs = ids.map((id) => ex.rows.get(id).slots);
     el.innerHTML = `<details class="glass rules"${was ? " open" : ""}>
-      <summary><span class="ru-ic">${IC.scale}</span><span class="ru-t"><b>Как распределяются траи</b><small>${n} ${trWord(n)} на рейд делятся честно: боссы, которым не хватило, получают бонус</small></span>${IC.chev}</summary>
+      <summary><span class="ru-ic">${IC.scale}</span><span class="ru-t"><b>Как распределяются траи</b><small>${n} ${trWord(n)} на рейд: три лучших босса получают ${sh.join(" – ")}</small></span>${IC.chev}</summary>
       <div class="ru-body">
-        <div class="ru"><span class="ru-n">1</span><b>Траи делятся по весу</b><p>На рейд ${n} ${trWord(n)}. Каждый босс получает долю траев, пропорциональную его весу. Остаток отдаётся тем, у кого дробная часть больше.</p></div>
-        <div class="ru"><span class="ru-n">2</span><b>Вес = голоса + бонус</b><p>Один голос — один балл веса. Бонус прибавляется к боссу, за которого проголосовал хотя бы один человек.</p></div>
-        <div class="ru bn"><span class="ru-n">3</span><b>+${R.STEP} за каждый пропуск</b><p>Если за босса голосовали, а трая он не получил, в следующий раз у него бонус +${R.STEP} (максимум +${R.CAP}). Получил трай — бонус обнуляется.</p></div>
-        <div class="ru"><span class="ru-n">4</span><b>Бонус не копится вечно</b><p>Если ${R.IDLE} ${plural(R.IDLE, "голосование", "голосования", "голосований")} подряд за босса никто не голосует, его бонус сгорает.</p></div>
-        <p class="ru-ex">Пример: ${n} ${trWord(n)}, голоса 7 / 4 / 3 / 2 / 2 / 1 дают траи ${exs.join(" / ")}.${exs.includes(0) ? " Босс без трая получает бонус на следующее голосование." : ""} Голоса анонимны: видно, сколько голосов у босса, но не кто за него голосовал.</p>
+        <div class="ru"><span class="ru-n">1</span><b>Три лучших босса</b><p>Боссы ранжируются по числу голосов. Траи получают только первые три.</p></div>
+        <div class="ru"><span class="ru-n">2</span><b>Делим ${sh.join(" – ")}</b><p>${sh.map((x, i) => `${i + 1}-е место — ${x} ${trWord(x)}`).join(", ")}.</p></div>
+        <div class="ru"><span class="ru-n">3</span><b>Без компенсации</b><p>Бонусов за пропуск нет: каждое голосование считается с нуля.</p></div>
+        <div class="ru"><span class="ru-n">4</span><b>Равенство и мало боссов</b><p>При равенстве голосов выше босс, который раньше стоит в списке голосования. Если голоса получили меньше трёх боссов, траи делятся между ними в тех же пропорциях.</p></div>
+        <p class="ru-ex">Пример: ${n} ${trWord(n)}, голоса 7 / 4 / 3 / 2 / 2 / 1 дают траи ${exs.join(" / ")}. Голоса анонимны: видно, сколько голосов у босса, но не кто за него голосовал.</p>
       </div></details>`;
   }
 
   // ════════════════════════ ВКЛАДКА «ПРАВИЛА» ════════════════════════
   function renderRulesView() {
-    const el = $("rulesview"), p = S.poll, R = V.RULES, n = p?.slots || R.SLOTS, mv = p?.max_votes || 1;
-    const idle = `${R.IDLE} ${plural(R.IDLE, "голосование", "голосования", "голосований")}`;
+    const el = $("rulesview"), p = S.poll, R = V.RULES, n = p?.slots || R.SLOTS, mv = p?.max_votes || 1, sh = V.split(n, R.RATIO.length);
     const cnt = [7, 4, 3, 2, 2, 1], ids = cnt.map((_, i) => "x" + i), L = "ABCDEF";
-    const ballots = ids.flatMap((id, i) => Array.from({ length: cnt[i] }, () => ({ boss_ids: [id] })));
-    const t1 = V.tally({ boss_ids: ids, slots: n, bonus: {} }, ballots), t2 = V.tally({ boss_ids: ids, slots: n, bonus: { x5: R.STEP } }, ballots);
-    const ex = `<div class="tbl"><table><thead><tr><th>Босс</th><th>Голоса</th><th>1-е: траев</th><th>2-е: бонус</th><th>2-е: вес</th><th>2-е: траев</th></tr></thead><tbody>${ids.map((id, i) => {
-      const a = t1.rows.get(id), b = t2.rows.get(id);
-      return `<tr><td>Босс ${L[i]}</td><td>${cnt[i]}</td><td><b>${a.slots}</b></td><td class="${b.bonus ? "pl" : ""}">${b.bonus ? "+" + b.bonus : "–"}</td><td>${b.weight}</td><td><b>${b.slots}</b></td></tr>`;
-    }).join("")}</tbody></table></div>`;
+    const t1 = V.tally({ boss_ids: ids, slots: n }, ids.flatMap((id, i) => Array.from({ length: cnt[i] }, () => ({ boss_ids: [id] }))));
+    const ex = `<div class="tbl"><table><thead><tr><th>Босс</th><th>Голоса</th><th>Место</th><th>Траев</th></tr></thead><tbody>${ids.map((id, i) => `<tr><td>Босс ${L[i]}</td><td>${cnt[i]}</td><td>${t1.place.get(id)}</td><td><b>${t1.rows.get(id).slots}</b></td></tr>`).join("")}</tbody></table></div>`;
     const ok = (txt) => `<div>${IC.check}<span>${txt}</span></div>`;
     const sec = (k, title, body, cls = "") => `<div class="rv-sec"><span class="ru-n">${k}</span><h5>${title}</h5><div>${body}</div></div>`;
     el.innerHTML = `<div class="glass board">
-      <div class="board-h"><div><h3>Правила голосования</h3><p>Как делятся траи и откуда берутся бонусы. Всё считается автоматически и одинаково для всех</p></div><span class="pill">${IC.scale}${n} ${trWord(n)} на рейд</span></div>
+      <div class="board-h"><div><h3>Правила голосования</h3><p>Как делятся траи. Всё считается автоматически и одинаково для всех</p></div><span class="pill">${IC.scale}${n} ${trWord(n)} на рейд</span></div>
       <div class="rv-short"><h4>Коротко</h4><div class="rv-chk">
-        ${ok(`Один рейд — <b>${n} ${trWord(n)}</b>. Мы делим их между боссами пропорционально голосам, а не отправляем всех на победителя.`)}
+        ${ok(`Один рейд — <b>${n} ${trWord(n)}</b>. Их получают три босса с наибольшим числом голосов: <b>${sh.join(" – ")}</b>.`)}
         ${ok(`У каждого участника <b>${mv} ${plural(mv, "голос", "голоса", "голосов")}</b>, его можно менять до конца голосования. Кто как голосовал, не видно никому, кроме администратора.`)}
-        ${ok(`Босс, за которого голосовали, но трая не дали, получает в следующий раз <b>бонус +${R.STEP}</b> к голосам (максимум +${R.CAP}).`)}
-        ${ok(`Получил трай — бонус обнуляется. Если за босса ${idle} подряд никто не голосует — бонус сгорает.`)}
-        ${ok(`Бонусы, расчёт и итоги открыты всем: на карточках, во вкладках «Результаты» и «Архив».`)}
+        ${ok(`Компенсации нет: если босс не попал в рейд, в следующем голосовании это ничего ему не добавляет.`)}
+        ${ok(`Голоса, места и итоги открыты всем: на карточках, во вкладках «Результаты» и «Архив».`)}
       </div></div>
       <div class="rv-full"><h4>Полностью</h4>
         ${sec(1, "Кто голосует", `<ul><li>Голосуют участники гильдии с <b>одобренным персонажем</b>. Смотреть результаты и дроп можно без входа.</li><li>У каждого <b>${mv} ${plural(mv, "голос", "голоса", "голосов")}</b>${mv === 1 ? ": выбор одного босса" : ": можно выбрать до " + mv + " разных боссов"}. Голос можно изменить или отозвать, пока голосование идёт.</li><li>После завершения голоса не принимаются.</li></ul>`)}
-        ${sec(2, "Анонимность и прозрачность", `<ul><li>Администратор видит имена проголосовавших. Остальные видят только <b>число голосов за каждого босса</b>.</li><li>Открыты для всех: голоса, бонусы, вес каждого босса, точная доля и итоговое число траев.</li></ul>`)}
-        ${sec(3, "Вес босса", `<p>Вес = <b>голоса + бонус</b>. Один голос даёт один балл. Бонус прибавляется только к боссу, за которого проголосовал <b>хотя бы один человек</b>: без голосов бонус не работает, и босс в рейд не попадает.</p>`)}
-        ${sec(4, "Как делятся траи", `<ul><li>Точная доля босса: <code>траи × вес ÷ сумма весов всех боссов</code>.</li><li>Целая часть доли достаётся боссу сразу.</li><li>Оставшиеся траи отдаются боссам с <b>наибольшим остатком</b> (дробной частью).</li><li>При равных остатках побеждает босс с большим бонусом, затем с большим числом голосов. Если и это равно, решает порядок в списке голосования, без жребия.</li><li>Один босс может получить несколько траев подряд.</li></ul>`)}
-        ${sec(5, "Бонус за пропуск", `<ul><li>Если за босса голосовали, но трая он не получил, в следующем голосовании у него <b>+${R.STEP}</b> к голосам.</li><li>Каждый следующий подряд пропуск добавляет ещё +${R.STEP}, но не больше <b>+${R.CAP}</b>.</li><li>Босс получил хотя бы один трай, бонус <b>обнуляется</b>.</li><li>Бонус виден заранее: на карточке босса, в шапке голосования и во вкладке результатов.</li></ul>`)}
-        ${sec(6, "Когда бонус сгорает", `<ul><li>Если за босса <b>никто не голосовал</b> в голосовании (или его не было в списке), бонус не растёт, но и не сбрасывается: он «замораживается».</li><li>После <b>${idle} подряд</b> без единого голоса за босса бонус сгорает. Если за него проголосовали раньше, отсчёт начинается заново.</li></ul>`)}
-        ${sec(7, "Когда всё пересчитывается", `<ul><li>Итоги и бонусы фиксируются, когда администратор запускает <b>следующее голосование</b>: прошлое уходит в архив, а бонусы боссов обновляются.</li><li>Отменённое досрочно голосование в архив и в расчёт бонусов не попадает.</li><li>Администратор может вручную поправить бонус босса перед запуском (например, при ошибке или переходе на новые правила). Такой бонус виден всем так же, как обычный.</li></ul>`)}
-        ${sec(8, "Пример", `<p>${n} ${trWord(n)}, шесть боссов. В первом голосовании у босса F один голос, и трая ему не хватает. Во втором голосовании за всех те же голоса, но у F появляется бонус +${R.STEP}, и вес вырастает до 2.</p>${ex}<p>Босс F во втором голосовании попадает в рейд, а лидер A отдаёт ему один трай.</p>`)}
+        ${sec(2, "Анонимность и прозрачность", `<ul><li>Администратор видит имена проголосовавших. Остальные видят только <b>число голосов за каждого босса</b>.</li><li>Открыты для всех: голоса, место каждого босса и итоговое число траев.</li></ul>`)}
+        ${sec(3, "Как делятся траи", `<ul><li>Боссы ранжируются по числу голосов.</li><li>Траи получают три лучших: 1-е место — <b>${sh[0]}</b>, 2-е — <b>${sh[1]}</b>, 3-е — <b>${sh[2]}</b>.</li><li>Если голоса получили меньше трёх боссов, траи делятся между ними в тех же пропорциях (например, 4 и 3 или все ${n} одному).</li><li>При равенстве голосов выше босс, который раньше стоит в списке голосования, без жребия.</li><li>Один босс может получить несколько траев подряд.</li></ul>`)}
+        ${sec(4, "Без компенсации", `<p>Баллов за пропуск нет. Каждое голосование считается с нуля, прошлые голосования на результат не влияют.</p>`)}
+        ${sec(5, "Когда всё фиксируется", `<ul><li>Итоги уходят в архив, когда администратор запускает <b>следующее голосование</b>.</li><li>Отменённое досрочно голосование в архив не попадает.</li></ul>`)}
+        ${sec(6, "Пример", `<p>${n} ${trWord(n)}, шесть боссов. Три лучших по голосам получают траи, остальные остаются без трая.</p>${ex}`)}
       </div></div>`;
   }
 
@@ -1035,8 +992,8 @@
 
   function arItem(h) {
     const d = new Date(h.closes_ms), nm = (r) => r.name || bossName(r.id);
-    const rows = h.rows.map((r) => ({ name: nm(r), count: r.votes, bonus: r.bonus, weight: r.weight, quota: r.quota, slots: r.slots, extra: !!r.x }));
-    const bon = h.rows.filter((r) => r.bonus > 0), skip = h.rows.filter((r) => r.votes > 0 && r.slots === 0);
+    const rows = h.rows.map((r) => ({ name: nm(r), count: r.votes, slots: r.slots }));
+    const skip = h.rows.filter((r) => r.votes > 0 && r.slots === 0);
     return `<details class="ar" data-pid="${esc(h.poll_id)}"${S.arcOpen.has(h.poll_id) ? " open" : ""}>
       <summary>
         <span class="ar-d"><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString("ru-RU", { month: "short" }).replace(".", ""))} ${d.getFullYear()}</small></span>
@@ -1045,7 +1002,7 @@
       </summary>
       <div class="ar-in">
         ${tableHtml(rows)}
-        <span>Сумма весов ${h.W}, траев ${h.slots}.${bon.length ? ` Бонус сработал: ${bon.map((r) => `<b>${esc(nm(r))}</b> +${r.bonus}`).join(", ")}.` : ""}${skip.length ? ` Не попали в рейд: ${skip.map((r) => `<b>${esc(nm(r))}</b>`).join(", ")}.` : ""}</span>
+        <span>Траев ${h.slots}.${skip.length ? ` Не попали в рейд: ${skip.map((r) => `<b>${esc(nm(r))}</b>`).join(", ")}.` : ""}</span>
       </div></details>`;
   }
 
@@ -1054,7 +1011,7 @@
     const note = S.state === "ended" && S.poll?.slots && !hist.some((h) => h.poll_id === S.poll.poll_id)
       ? `<p class="arc-note">Итоги последнего голосования смотрите на вкладке «Результаты»: в архив оно переедет, когда администратор запустит следующее.</p>` : "";
     el.innerHTML = `<div class="glass board">
-      <div class="board-h"><div><h3>Архив голосований</h3><p>Как делились траи в прошлых рейдах и откуда брались бонусы</p></div>${hist.length ? `<span class="pill">${IC.archive}${hist.length}</span>` : ""}</div>
+      <div class="board-h"><div><h3>Архив голосований</h3><p>Как делились траи в прошлых рейдах</p></div>${hist.length ? `<span class="pill">${IC.archive}${hist.length}</span>` : ""}</div>
       ${!st ? `<div class="ar-list"><span class="sk skeleton" style="height:76px"></span><span class="sk skeleton" style="height:76px"></span></div>`
         : st.error ? `<div class="arc-empty">Не удалось загрузить архив. Обновите страницу.</div>`
         : hist.length ? `<div class="ar-list">${hist.map(arItem).join("")}</div>`
@@ -1126,8 +1083,8 @@
   function resetDraft() {
     const p = S.poll;
     S.draft = p
-      ? { title: p.title || "", ids: new Set(p.boss_ids), max: p.max_votes, slots: p.slots || V.RULES.SLOTS, end: p.closes_ms, edits: {} }
-      : { title: "", ids: new Set(), max: 1, slots: V.RULES.SLOTS, end: defaultEnd(), edits: {} };
+      ? { title: p.title || "", ids: new Set(p.boss_ids), max: p.max_votes, slots: p.slots || V.RULES.SLOTS, end: p.closes_ms }
+      : { title: "", ids: new Set(), max: 1, slots: V.RULES.SLOTS, end: defaultEnd() };
     S.draftTouched = false;
   }
   function syncAdmin() {
@@ -1144,9 +1101,6 @@
     const q = S.q.trim().toLowerCase();
     return S.bosses.filter((b) => (!S.eraFilter || b.era === S.eraFilter) && (!q || (b.name || "").toLowerCase().includes(q)));
   }
-  // Бонус босса в черновике: ручная правка → иначе то, что получится по итогам прошлого голосования
-  const projected = () => (S.stateDoc ? V.project(S.stateDoc, S.poll, S.t) : {});
-  const draftBonus = (id) => S.draft.edits[id] ?? Math.min(V.RULES.CAP, projected()[id]?.miss || 0);
   function paintAdmin() {
     const d = S.draft; if (!d) return;
     if (document.activeElement !== $("a-title")) $("a-title").value = d.title;
@@ -1161,7 +1115,6 @@
         <span class="pk-i">${b.image ? `<img src="${esc(bossThumb(b.image))}" data-fb="${esc(bossFb(b.image))}" alt="" loading="lazy" decoding="async" />` : ""}</span>
         <span class="pk-n"><span>${esc(b.name)}</span><small>${esc([ERA[b.era], CLS[b.boss_class], b.level ? "ур. " + b.level : ""].filter(Boolean).join(" · "))}</small></span>
         <span class="pk-c">${IC.check}</span>
-        <span class="pk-b"><span>Бонус за пропуск</span><span class="pk-bs"><button type="button" data-bd="-1" aria-label="Меньше">−</button><b>${draftBonus(b.id)}</b><button type="button" data-bd="1" aria-label="Больше">+</button></span></span>
       </div>`).join("") || `<div class="dd-empty" style="grid-column:1/-1">Боссы не найдены</div>`;
     const hasPoll = !!S.poll;
     $("a-save").hidden = !hasPoll; $("a-del").hidden = !hasPoll; $("a-end-now").hidden = S.state !== "open";
@@ -1193,11 +1146,9 @@
   });
   $("admin").addEventListener("click", (e) => {
     const d = S.draft; if (!d) return;
-    const st = e.target.closest("[data-st]"), pr = e.target.closest("[data-h]"), pk = e.target.closest(".pk"), era = e.target.closest("[data-era]"), bd = e.target.closest("[data-bd]");
-    if (bd) { const id = pk.dataset.id, v = Math.min(V.RULES.CAP, Math.max(0, draftBonus(id) + Number(bd.dataset.bd))); d.edits[id] = v; S.draftTouched = true; pk.querySelector(".pk-bs b").textContent = v; }
-    else if (st) { const k = st.dataset.st, v = Math.min(k === "slots" ? 20 : 10, Math.max(1, d[k] + Number(st.dataset.d))); d[k] = v; S.draftTouched = true; paintAdmin(); }
+    const st = e.target.closest("[data-st]"), pr = e.target.closest("[data-h]"), pk = e.target.closest(".pk"), era = e.target.closest("[data-era]");
+    if (st) { const k = st.dataset.st, v = Math.min(k === "slots" ? 20 : 10, Math.max(1, d[k] + Number(st.dataset.d))); d[k] = v; S.draftTouched = true; paintAdmin(); }
     else if (pr) { d.end = Math.ceil((Date.now() + Number(pr.dataset.h) * 3600e3) / 60e3) * 60e3; S.draftTouched = true; paintAdmin(); }
-    else if (e.target.closest(".pk-b")) { /* подпись рядом со счётчиком бонуса — ничего не делаем */ }
     else if (pk) { const on = !d.ids.has(pk.dataset.id); on ? d.ids.add(pk.dataset.id) : d.ids.delete(pk.dataset.id); pk.classList.toggle("on", on); $("a-count").textContent = d.ids.size; S.draftTouched = true; }
     else if (era) { S.eraFilter = era.dataset.era; paintAdmin(); }
   });
@@ -1210,11 +1161,11 @@
     const r = readDraft();
     if (r.boss_ids.length < 2) return toast("Выберите хотя бы двух боссов", "error");
     if (!(r.closes_ms > Date.now())) return toast("Время завершения должно быть в будущем", "error");
-    const ask = S.state === "open" ? "Текущее голосование ещё идёт. Запустить НОВОЕ? Текущее будет отменено, его голоса не пойдут в архив и в расчёт бонусов."
-      : S.state === "ended" && S.poll?.slots ? "Запустить новое голосование? Итоги прошлого уйдут в архив, а бонусы боссов пересчитаются." : "";
+    const ask = S.state === "open" ? "Текущее голосование ещё идёт. Запустить НОВОЕ? Текущее будет отменено, его голоса не пойдут в архив."
+      : S.state === "ended" && S.poll?.slots ? "Запустить новое голосование? Итоги прошлого уйдут в архив." : "";
     if (ask && !confirm(ask)) return;
     const names = Object.fromEntries(S.bosses.map((b) => [b.id, b.name]));
-    adminDo(() => V.startPoll({ ...r, uid: S.user.uid, names, edits: S.draft.edits }), "Голосование запущено", $("a-start"));
+    adminDo(() => V.startPoll({ ...r, uid: S.user.uid, names }), "Голосование запущено", $("a-start"));
   });
   $("a-save").addEventListener("click", () => {
     const r = readDraft();
