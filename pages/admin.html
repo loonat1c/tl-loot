@@ -150,7 +150,7 @@
     /* ── Диалог ── */
     .modal.dlg { max-width: 440px; background: var(--glass-fill), color-mix(in srgb, var(--solid) 90%, transparent); border: 1px solid var(--glass-line); box-shadow: var(--glass-edge), var(--shadow-md); -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); }
     .dlg p { margin: -0.7rem 0 1rem; color: var(--text-muted); font-size: 0.92rem; }
-    .dlg .ch { display: grid; gap: 0.5rem; margin-bottom: 1rem; }
+    .dlg .ch { display: grid; gap: 0.5rem; margin-bottom: 1rem; max-height: 50vh; overflow-y: auto; padding: 2px; }
     .opt { display: grid; gap: 0.1rem; padding: 0.7rem 1rem; text-align: left; cursor: pointer; font: inherit; color: inherit; border-radius: 14px; background: var(--bg-card2); border: 1px solid var(--border-soft); transition: border-color 0.2s, background-color 0.2s, transform 0.3s var(--spring); }
     .opt:hover { transform: translateY(-1px); border-color: rgba(var(--accent-rgb), 0.4); }
     .opt.on { border-color: var(--accent); background: var(--accent-glow); }
@@ -228,8 +228,8 @@
   import { initNavbar } from "../js/modules/navbar.js";
   import { getUser, getRole, isAdmin } from "../js/modules/auth.js";
   import { getItems } from "../js/modules/items.js";
-  import { SLOTS } from "../js/constants.js";
-  import { lockKeys } from "../js/modules/loot-engine.js";
+  import { SLOTS, QUALITY } from "../js/constants.js";
+  import { lockKeys, ownsItem } from "../js/modules/loot-engine.js";
   import { countUp } from "../js/modules/fx.js";
   import { db } from "../js/firebase.js";
   import { collection, doc, getDoc, getDocs, updateDoc, deleteDoc, deleteField, writeBatch, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -406,7 +406,7 @@
   const openRows = new Set();
   const slotChip = (c, k) => {
     const id = wonId(c.won_items?.[k.key]), it = id ? S.items?.get(id) : null, q = it?.quality || "epic";
-    if (!id) return `<div class="sc free"><span class="sp">${ico('<path d="M5 11h14v10H5z"/><path d="M8 11V7a4 4 0 017.5-2"/>')}</span><div><small>${esc(k.label)}</small><b>свободен</b></div></div>`;
+    if (!id) return `<div class="sc free"><span class="sp">${ico('<path d="M5 11h14v10H5z"/><path d="M8 11V7a4 4 0 017.5-2"/>')}</span><div><small>${esc(k.label)}</small><b>свободен</b></div>${ADMIN ? `<button class="x" data-act="lock" data-id="${esc(c.id)}" data-key="${esc(k.key)}" title="Заблокировать слот" aria-label="Заблокировать слот">${ico('<path d="M5 11h14v10H5z"/><path d="M8 11V7a4 4 0 018 0v4"/>')}</button>` : ""}</div>`;
     return `<div class="sc q-${esc(q)}"><span class="sp">${it?.image ? `<img src="${esc(it.image)}" alt="" loading="lazy" decoding="async">` : ""}</span><div><small>${esc(k.label)}</small><b title="${esc(it?.name || id)}">${esc(it?.name || "Предмет вне каталога")}</b></div>${ADMIN ? `<button class="x" data-act="unlock" data-id="${esc(c.id)}" data-key="${esc(k.key)}" title="Освободить слот" aria-label="Освободить слот">${CROSS}</button>` : ""}</div>`;
   };
   function rosterBody(c) {
@@ -441,12 +441,29 @@
     openRows.add(id); $(`rb-${id}`).innerHTML = rosterBody(c);
     if (!S.items) { await ensureItems(); renderOpenRoster(); }
   }, true);
+  // Ручная блокировка слота предметом из каталога
+  async function lockSlot(c, key) {
+    const k = KEYS.find((x) => x.key === key);
+    await ensureItems();
+    const list = [...S.items.values()].filter((it) => it.slot === k.slot && !ownsItem(c.won_items, it.id));
+    if (!list.length) return toast("Нет доступных предметов для этого слота", "error");
+    const choices = list.map((it) => ({ id: it.id, label: it.name, hint: QUALITY.find((q) => q.id === it.quality)?.label }));
+    const itemId = await ask({ title: `Заблокировать: ${k.label}`, text: `Персонаж ${c.name}. Выберите предмет.`, ok: "Заблокировать", choices });
+    if (!itemId) return;
+    await reloadOne(c.id);                          // пока выбирали, слот мог занять ролл
+    const won = S.chars.find((x) => x.id === c.id)?.won_items;
+    if (won?.[key] || ownsItem(won, itemId)) { renderRoster(); renderOpenRoster(); return toast("Слот уже занят или предмет уже получен", "error"); }
+    await updateDoc(doc(db, "characters", c.id), { [`won_items.${key}`]: itemId, updated_at: new Date().toISOString() });
+    await refreshRoster(c.id); toast("Слот заблокирован");
+  }
   async function refreshRoster(id) { await reloadOne(id); renderRoster(); renderOpenRoster(); renderTiles(); }
   $("list-roster").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-act]"); if (!b || !ADMIN) return;
     const c = S.chars.find((x) => x.id === b.dataset.id); if (!c) return;
     try {
-      if (b.dataset.act === "unlock") {
+      if (b.dataset.act === "lock") {
+        await lockSlot(c, b.dataset.key);
+      } else if (b.dataset.act === "unlock") {
         const it = S.items?.get(wonId(c.won_items?.[b.dataset.key]));
         if (!(await ask({ title: "Освободить слот?", text: `«${KEY_LABEL[b.dataset.key] || b.dataset.key}» у персонажа ${c.name}${it ? ` (${it.name})` : ""} снова станет свободным. Тот же предмет можно будет получить заново.`, ok: "Освободить", danger: true }))) return;
         await updateDoc(doc(db, "characters", c.id), { [`won_items.${b.dataset.key}`]: deleteField(), updated_at: new Date().toISOString() });
